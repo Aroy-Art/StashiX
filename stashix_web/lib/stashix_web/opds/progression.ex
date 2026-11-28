@@ -62,7 +62,7 @@ defmodule StashixWeb.Opds.Progression do
 
     %{
       modified: StashixWeb.Opds.timestamp(progress.updated_at),
-      device: %{id: "urn:stashix:server", name: "Stashix"},
+      device: %{id: "urn:stashix:server", name: "StashiX"},
       locator: %{
         href: href,
         type: type,

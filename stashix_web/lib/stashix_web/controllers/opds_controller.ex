@@ -38,7 +38,7 @@ defmodule StashixWeb.OpdsController do
       nav("libraries", gettext("Libraries"), "/libraries", :navigation, gettext("Browse one library"))
     ]
 
-    send_feed(conn, %{id: "urn:stashix:root", title: "Stashix", self: "/catalog", kind: :navigation, entries: entries})
+    send_feed(conn, %{id: "urn:stashix:root", title: "StashiX", self: "/catalog", kind: :navigation, entries: entries})
   end
 
   def libraries(conn, _params) do
