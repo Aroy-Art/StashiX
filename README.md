@@ -1,7 +1,7 @@
 <h1 align="center">
   <img src="docs/assets/logo.svg" alt="" height="72">
   <br>
-  <img src="docs/assets/wordmark.svg" alt="Stashix" height="88">
+  <img src="docs/assets/wordmark.svg" alt="StashiX" height="88">
 </h1>
 
 Self-hosted comic book and ebook library server. Built with Elixir/Phoenix LiveView.
@@ -9,7 +9,7 @@ Self-hosted comic book and ebook library server. Built with Elixir/Phoenix LiveV
 Documentation: **[stashix.net](https://stashix.net/docs/)**: [installation](https://stashix.net/docs/get-started/installation/), [configuration](https://stashix.net/docs/reference/configuration/), [monitoring](https://stashix.net/docs/admin-guide/monitoring/).
 
 > [!WARNING]
-> **Stashix is early software.** Expect bugs, and back up your database before upgrading.
+> **StashiX is early software.** Expect bugs, and back up your database before upgrading.
 > [Here's how you can help](https://stashix.net/blog/post/how-to-help/).
 
 ## Features
@@ -37,14 +37,14 @@ Open `http://localhost:4000` and follow the setup wizard. The
 generating secrets, file permissions and troubleshooting.
 
 > [!WARNING]
-> Stashix is pre-1.0: the database schema can change between any two releases.
+> StashiX is pre-1.0: the database schema can change between any two releases.
 > Back up the database before every upgrade:
 >
 > ```bash
 > docker compose exec db pg_dump -U stashix stashix > stashix-backup.sql
 > ```
 >
-> See [Update Stashix](https://stashix.net/docs/get-started/installation/#update)
+> See [Update StashiX](https://stashix.net/docs/get-started/installation/#update)
 > for the full steps.
 
 ## Development
@@ -86,18 +86,18 @@ Commits must be signed off (`git commit -s`) under the
 
 [![Translation status](https://hosted.weblate.org/widget/stashix/multi-auto.svg)](https://hosted.weblate.org/engage/stashix/)
 
-Stashix is translated on [Hosted Weblate](https://hosted.weblate.org/engage/stashix/),
+StashiX is translated on [Hosted Weblate](https://hosted.weblate.org/engage/stashix/),
 in the browser; no Git or Elixir needed.
 
 1. Sign in to Hosted Weblate (an account there, or GitHub/GitLab login).
-2. Open the [Stashix project](https://hosted.weblate.org/projects/stashix/), pick
+2. Open the [StashiX project](https://hosted.weblate.org/projects/stashix/), pick
    your language, or choose **Start new translation** to add one.
 3. Translate. Keep placeholders such as `%{count}` and `%{name}` exactly as
    they are, and fill in every plural form.
 
 Weblate commits translations, with your name on them, to the `translations`
 branch, and they're merged into `main` from there. A new language shows up in
-Stashix once enough of it is done. Spotted a mistake in the English text
+StashiX once enough of it is done. Spotted a mistake in the English text
 itself? Leave a comment on the string in Weblate or open an issue.
 
 Code contributors: don't edit the translated `.po` files by hand, as that
@@ -107,7 +107,7 @@ clashes with Weblate. After adding or changing UI text, run
 
 ## License
 
-Stashix is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
+StashiX is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE).
 
 ---
 
