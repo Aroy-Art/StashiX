@@ -215,7 +215,7 @@ defmodule StashixWeb.SeriesEditComponent do
         <:description>
           <%= if @calibre_keys != [] do %>
             {gettext(
-              "This series comes from a Calibre library. Its name is edited in Calibre and comes back on every sync; the rest is kept in Stashix only."
+              "This series comes from a Calibre library. Its name is edited in Calibre and comes back on every sync; the rest is kept in StashiX only."
             )}
           <% else %>
             {gettext(

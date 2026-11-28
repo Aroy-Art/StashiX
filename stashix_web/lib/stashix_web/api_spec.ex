@@ -11,7 +11,7 @@ defmodule StashixWeb.ApiSpec do
     %OpenApi{
       servers: [%Server{url: "/"}],
       info: %Info{
-        title: "Stashix API",
+        title: "StashiX API",
         version: "1.0.0",
         description: "Comic book library management API"
       },

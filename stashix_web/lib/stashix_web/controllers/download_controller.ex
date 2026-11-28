@@ -109,7 +109,7 @@ defmodule StashixWeb.DownloadController do
 
     access = conn.assigns.access
     files = Library.download_files(access, Library.picked_books(access, items), requested_formats(params))
-    send_numbered(conn, files, "Stashix.zip")
+    send_numbered(conn, files, "StashiX.zip")
   end
 
   # One ZIP of `[{book, file}]`, numbered in order ("001 - name").

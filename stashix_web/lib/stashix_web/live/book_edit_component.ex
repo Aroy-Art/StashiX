@@ -360,7 +360,7 @@ defmodule StashixWeb.BookEditComponent do
         <:description>
           <%= if @calibre_keys != [] do %>
             {gettext(
-              "This book comes from a Calibre library. Fields marked Calibre are edited in Calibre and come back on every sync; the rest are kept in Stashix only."
+              "This book comes from a Calibre library. Fields marked Calibre are edited in Calibre and come back on every sync; the rest are kept in StashiX only."
             )}
           <% else %>
             {gettext(

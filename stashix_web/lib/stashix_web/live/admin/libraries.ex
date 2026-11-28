@@ -74,7 +74,7 @@ defmodule StashixWeb.AdminLive.Libraries do
                 <span class="block font-medium text-fg">{gettext("Calibre library")}</span>
                 <span class="block text-fg-soft">
                   {gettext(
-                    "This folder has a Calibre metadata.db. Stashix will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
+                    "This folder has a Calibre metadata.db. StashiX will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
                   )}
                 </span>
               </span>
@@ -336,7 +336,7 @@ defmodule StashixWeb.AdminLive.Libraries do
       </p>
       <p :if={!@synced_at and !@error} class="text-muted">{gettext("Not synced yet")}</p>
       <p :if={@skipped != ""} class="text-muted">
-        {gettext("Formats Stashix can't read: %{formats}", formats: @skipped)}
+        {gettext("Formats StashiX can't read: %{formats}", formats: @skipped)}
       </p>
       <p :if={@error} class="text-danger">{gettext("Last sync failed: %{error}", error: @error)}</p>
     </div>

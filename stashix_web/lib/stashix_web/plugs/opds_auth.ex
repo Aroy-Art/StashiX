@@ -21,7 +21,7 @@ defmodule StashixWeb.Plugs.OpdsAuth do
     else
       _ ->
         conn
-        |> put_resp_header("www-authenticate", ~s(Basic realm="Stashix OPDS", charset="UTF-8"))
+        |> put_resp_header("www-authenticate", ~s(Basic realm="StashiX OPDS", charset="UTF-8"))
         |> unauthorized(conn.path_info)
         |> halt()
     end

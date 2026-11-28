@@ -158,7 +158,7 @@ defmodule StashixWeb.Opds.Feed2 do
   def authentication_document do
     %{
       id: @base <> "/auth",
-      title: "Stashix",
+      title: "StashiX",
       description: "Sign in with your user name and an app password from Settings > Security.",
       authentication: [
         %{type: "http://opds-spec.org/auth/basic", labels: %{login: "User name", password: "App password"}}

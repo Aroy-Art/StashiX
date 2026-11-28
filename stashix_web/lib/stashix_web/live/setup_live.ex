@@ -200,7 +200,7 @@ defmodule StashixWeb.SetupLive do
             <span class="block font-medium text-fg">{gettext("Calibre library")}</span>
             <span class="block text-fg-soft">
               {gettext(
-                "This folder has a Calibre metadata.db. Stashix will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
+                "This folder has a Calibre metadata.db. StashiX will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
               )}
             </span>
           </span>

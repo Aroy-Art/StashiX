@@ -235,7 +235,7 @@ defmodule StashixWeb.OpdsControllerTest do
       assert type =~ "application/opds+json"
 
       body = Jason.decode!(response(conn, 200))
-      assert %{"metadata" => %{"title" => "Stashix"}, "navigation" => nav, "links" => links} = body
+      assert %{"metadata" => %{"title" => "StashiX"}, "navigation" => nav, "links" => links} = body
       assert Enum.any?(nav, &(&1["href"] == "/opds/v2/series"))
       assert %{"href" => "/opds/v2/search{?query}", "templated" => true} = Enum.find(links, &(&1["rel"] == "search"))
     end

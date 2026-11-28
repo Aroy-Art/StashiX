@@ -168,7 +168,7 @@ defmodule StashixWeb.DownloadTest do
 
     conn = post(conn, ~p"/api/download", %{"_csrf_token" => token, "items" => items})
     assert [disposition] = get_resp_header(conn, "content-disposition")
-    assert disposition =~ "Stashix.zip"
+    assert disposition =~ "StashiX.zip"
     assert unzip(conn) == %{"001 - Kickdown.cbz" => "cbz two", "002 - Kickdown 1.pdf" => "pdf one"}
 
     # Without the token: refused.

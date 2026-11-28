@@ -791,7 +791,7 @@ defmodule StashixWeb.SettingsLive do
       <p class="max-w-xl -mt-1 text-sm text-muted">
         <.rich_text text={
           gettext(
-            "Stashix is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}.",
+            "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}.",
             license: rich_marker("license"),
             source: rich_marker("source")
           )

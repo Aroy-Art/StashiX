@@ -879,11 +879,6 @@ msgid "Source"
 msgstr "Quelle"
 
 #: lib/stashix_web/components/layouts/app.html.heex
-#, elixir-autogen, elixir-format, fuzzy
-msgid "Stashix home"
-msgstr "Stashix-Startseite"
-
-#: lib/stashix_web/components/layouts/app.html.heex
 #: lib/stashix_web/live/stats_live.ex
 #, elixir-autogen, elixir-format
 msgid "Stats"
@@ -2851,14 +2846,6 @@ msgstr "Quellcode"
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Stamp"
 msgstr "Stempel"
-
-#: lib/stashix_web/live/settings_live.ex
-#, elixir-autogen, elixir-format, fuzzy
-msgid "Stashix is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}."
-msgstr ""
-"Stashix ist freie Software: Du kannst sie unter den Bedingungen der %{license}"
-", Version 3 oder neuer, weitergeben und verändern. Den Quellcode dieses Server"
-"s findest du unter %{source}."
 
 #: lib/stashix_web/live/settings_live.ex
 #, elixir-autogen, elixir-format
@@ -5303,11 +5290,6 @@ msgstr ""
 
 #: lib/stashix_web/live/admin/libraries.ex
 #, elixir-autogen, elixir-format
-msgid "Formats Stashix can't read: %{formats}"
-msgstr ""
-
-#: lib/stashix_web/live/admin/libraries.ex
-#, elixir-autogen, elixir-format
 msgid "Full resync"
 msgstr ""
 
@@ -5503,12 +5485,6 @@ msgstr ""
 msgid "This browser has no voices to read aloud with."
 msgstr ""
 
-#: lib/stashix_web/live/admin/libraries.ex
-#: lib/stashix_web/live/setup_live.ex
-#, elixir-autogen, elixir-format
-msgid "This folder has a Calibre metadata.db. Stashix will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
-msgstr ""
-
 #: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format
 msgid "This link leads out of the book to:"
@@ -5578,16 +5554,6 @@ msgstr ""
 #: lib/stashix_web/live/series_live.ex
 #, elixir-autogen, elixir-format
 msgid "Sync with Calibre"
-msgstr ""
-
-#: lib/stashix_web/live/book_edit_component.ex
-#, elixir-autogen, elixir-format
-msgid "This book comes from a Calibre library. Fields marked Calibre are edited in Calibre and come back on every sync; the rest are kept in Stashix only."
-msgstr ""
-
-#: lib/stashix_web/live/series_edit_component.ex
-#, elixir-autogen, elixir-format
-msgid "This series comes from a Calibre library. Its name is edited in Calibre and comes back on every sync; the rest is kept in Stashix only."
 msgstr ""
 
 #: lib/stashix_web/live/book_live.ex
@@ -6140,4 +6106,38 @@ msgstr ""
 #: lib/stashix_web/controllers/opds_controller.ex
 #, elixir-autogen, elixir-format
 msgid "Yours and shared ones"
+msgstr ""
+
+#: lib/stashix_web/live/admin/libraries.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Formats StashiX can't read: %{formats}"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "StashiX home"
+msgstr "Stashix-Startseite"
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}."
+msgstr ""
+"Stashix ist freie Software: Du kannst sie unter den Bedingungen der %{license}"
+", Version 3 oder neuer, weitergeben und verändern. Den Quellcode dieses Server"
+"s findest du unter %{source}."
+
+#: lib/stashix_web/live/book_edit_component.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "This book comes from a Calibre library. Fields marked Calibre are edited in Calibre and come back on every sync; the rest are kept in StashiX only."
+msgstr ""
+
+#: lib/stashix_web/live/admin/libraries.ex
+#: lib/stashix_web/live/setup_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "This folder has a Calibre metadata.db. StashiX will follow it: books, metadata and covers come from Calibre and update when it changes. Keep editing in Calibre."
+msgstr ""
+
+#: lib/stashix_web/live/series_edit_component.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "This series comes from a Calibre library. Its name is edited in Calibre and comes back on every sync; the rest is kept in StashiX only."
 msgstr ""

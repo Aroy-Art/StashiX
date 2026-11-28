@@ -20,7 +20,7 @@ defmodule StashixWeb.KoreaderController do
   def create_user(conn, _params) do
     conn
     |> put_status(:forbidden)
-    |> json(%{code: 2005, message: "Make an app password in Stashix (Settings > Security) and log in with it."})
+    |> json(%{code: 2005, message: "Make an app password in StashiX (Settings > Security) and log in with it."})
   end
 
   def auth(conn, _params), do: json(conn, %{authorized: "OK"})
@@ -36,7 +36,7 @@ defmodule StashixWeb.KoreaderController do
         document: document,
         percentage: progress.progression,
         progress: progress_string(book, file, progress),
-        device: locator["device"] || "Stashix",
+        device: locator["device"] || "StashiX",
         device_id: locator["device_id"] || "stashix",
         timestamp: progress.updated_at |> DateTime.from_naive!("Etc/UTC") |> DateTime.to_unix()
       })
@@ -61,7 +61,7 @@ defmodule StashixWeb.KoreaderController do
         timestamp: saved.updated_at |> DateTime.from_naive!("Etc/UTC") |> DateTime.to_unix()
       })
     else
-      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{message: "No such book in Stashix"})
+      {:error, :not_found} -> conn |> put_status(:not_found) |> json(%{message: "No such book in StashiX"})
       {:error, :ambiguous} -> conn |> put_status(:conflict) |> json(%{message: "More than one book has this file"})
       _ -> conn |> put_status(:bad_request) |> json(%{message: "Invalid progress"})
     end
