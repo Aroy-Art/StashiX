@@ -24,7 +24,10 @@ pkg=$tmp/package
 
 rm -rf "$dest"
 mkdir -p "$dest/wasm"
-cp "$pkg/LICENSE" "$pkg/build/pdf.min.mjs" "$pkg/build/pdf.worker.min.mjs" "$dest/"
+# The legacy build: the same code with polyfills for the newer JS it uses
+# (Map.getOrInsertComputed, Math.sumPrecise, ...), so older Safari (iOS
+# before 26.2) can open PDFs. The modern build/ throws there.
+cp "$pkg/LICENSE" "$pkg/legacy/build/pdf.min.mjs" "$pkg/legacy/build/pdf.worker.min.mjs" "$dest/"
 # Fonts a PDF names without embedding, CJK character maps, colour profiles.
 cp -r "$pkg/standard_fonts" "$pkg/cmaps" "$pkg/iccs" "$dest/"
 # Image decoders (JPEG 2000, JBIG2) and colour management. QuickJS runs PDF
