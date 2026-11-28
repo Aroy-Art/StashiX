@@ -14,11 +14,14 @@ Documentation: **[stashix.net](https://stashix.net/docs/)**: [installation](http
 
 ## Features
 
-- Multiple libraries, with admin and user roles, per-library access and age ratings
-- In-browser readers for CBZ, CBR, CB7, EPUB and PDF, including a webtoon mode
-- Metadata from filenames, ComicInfo.xml and MetronInfo.xml, plus matching against ComicVine, Metron and GCD
-- Full-text search, folder watching, publisher aliases
-- Installable as a PWA
+- Comic and book libraries, with admin and user roles, per-library access, download rights and age ratings
+- In-browser readers: a page reader for CBZ, CBR, CB7 and image-based EPUB and PDF, with a webtoon mode, and a text reader for EPUB, PDF, MOBI, AZW3, AZW, FB2 and FBZ with highlights, notes, bookmarks and read aloud
+- Reading sync with Kobo eReaders, KOReader and OPDS 1.2 and 2.0 apps
+- Calibre libraries, read from Calibre's database and kept in sync
+- Collections of books and series: ordered, shareable, downloadable, and shelves on a Kobo
+- Metadata from filenames, ComicInfo.xml, MetronInfo.xml and OPF, plus matching against ComicVine, Metron and GCD
+- Search, including inside EPUB and PDF books, folder watching, publisher aliases
+- A translatable interface, a data saver, and installable as a PWA
 
 See [stashix.net](https://stashix.net/docs/get-started/) for the full list.
 
@@ -120,12 +123,13 @@ Stashix is licensed under the [GNU Affero General Public License v3.0 or later](
 - [ ] Cover art fetching from external sources
 - [ ] Use ComicInfo `<Pages>`: `FrontCover` as the cover, skip `Deleted`/ad pages, `DoublePage` for spreads in the reader (today Pages is only preserved on write)
 - [ ] Generate ComicInfo `<Pages>` (image size/dimensions, cover, spreads) when writing ComicInfo.xml
+- [ ] Write edited metadata back to Calibre libraries
 
 ### Formats
 
-- [ ] Text EPUB reader (EPUBs are read image-only today)
-- [ ] Full PDF reader (text selection and search)
-- [ ] MOBI / AZW3 reader
+- [x] Text EPUB reader
+- [x] Text PDF reader (text selection and search)
+- [x] MOBI / AZW3 / FB2 reader
 - [ ] CBT (tar-based) support
 - [x] Webtoon / long-strip reader mode
 
@@ -134,7 +138,7 @@ Stashix is licensed under the [GNU Affero General Public License v3.0 or later](
 - [ ] OAuth2 / SSO (Google, GitHub)
 - [ ] Invite links
 - [ ] User self-registration with admin approval
-- [ ] Reading lists / shelves per user
+- [x] Reading lists / shelves per user (collections)
 
 ### Library
 
@@ -142,17 +146,19 @@ Stashix is licensed under the [GNU Affero General Public License v3.0 or later](
 - [ ] Duplicate detection
 - [ ] Missing issue detection (series gap analysis)
 - [ ] Smart collections (saved dynamic filters)
-- [ ] Import from Kavita / Komga / Calibre
+- [x] Calibre libraries
+- [ ] Import from Kavita / Komga
 
 ### Infrastructure
 
 - [ ] S3 / object storage backend
 - [x] Metrics endpoint (Prometheus)
-- [ ] OPDS catalog support
+- [x] OPDS catalog support (1.2 and 2.0)
+- [x] Kobo and KOReader sync
 - [ ] Webhook notifications (Discord, Slack)
 
 ### Localization
 
-- [ ] Translatable UI (all user-facing strings extracted)
-- [ ] Translations into other languages
-- [ ] Locale-aware dates and numbers
+- [x] Translatable UI (all user-facing strings extracted)
+- [ ] Translations into other languages ([help on Weblate](https://hosted.weblate.org/engage/stashix/))
+- [x] Locale-aware dates and numbers
