@@ -11,7 +11,11 @@ defmodule Stashix.Calibre.SnapshotTest do
 
   setup %{tmp_dir: tmp} do
     root = CalibreFixtures.make_library(Path.join(tmp, "Calibre"), [%{title: "Dune", authors: ["Frank Herbert"]}])
-    %{root: root, id: "lib-#{System.unique_integer([:positive])}"}
+    # Snapshots share one cache dir across runs, and unique_integer restarts
+    # each run, so an integer id can find a snapshot an earlier run left.
+    id = "lib-#{Ecto.UUID.generate()}"
+    on_exit(fn -> Snapshot.delete(id) end)
+    %{root: root, id: id}
   end
 
   test "copies the database and reads the copy", %{root: root, id: id} do
