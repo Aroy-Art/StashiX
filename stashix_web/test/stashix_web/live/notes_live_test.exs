@@ -77,4 +77,18 @@ defmodule StashixWeb.NotesLiveTest do
     {:ok, view, _html} = live(conn, ~p"/notes")
     assert has_element?(view, "#notes-empty", "No notes yet")
   end
+
+  test "a marked area's picture opens a lightbox; the row opens the reader", %{conn: conn, saga: saga, note: note} do
+    Stashix.Repo.update!(Ecto.Changeset.change(note, preview: "#{note.id}.jpg"))
+    {:ok, view, _html} = live(conn, ~p"/notes")
+
+    assert has_element?(
+             view,
+             ~s|#annotation-#{note.id} button[phx-click*="annotation-#{note.id}-lightbox"] img[src="/api/annotations/#{note.id}/preview"]|
+           )
+
+    assert has_element?(view, ~s|dialog#annotation-#{note.id}-lightbox img|)
+    assert has_element?(view, ~s|#annotation-#{note.id} a[href^="/read/#{Phoenix.Param.to_param(saga)}"]|, "Page 7")
+    refute has_element?(view, ~s|#annotation-#{note.id} a button|)
+  end
 end

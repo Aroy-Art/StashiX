@@ -347,6 +347,23 @@ defmodule StashixWeb.Dev.UiLive do
         </.dialog>
       </.specimen>
 
+      <.specimen title="Lightbox" note="lightbox, show_lightbox — opened and closed in the browser">
+        <% picture =
+          "data:image/svg+xml," <>
+            URI.encode(
+              "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='600'><rect width='300' height='600' fill='rebeccapurple'/><circle cx='150' cy='240' r='80' fill='rgba(0,0,0,.25)'/></svg>"
+            ) %>
+        <button
+          type="button"
+          phx-click={show_lightbox("ui-lightbox")}
+          class="cursor-zoom-in rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          aria-label="View the picture full screen"
+        >
+          <img src={picture} alt="" class="h-32 rounded-sm ring-1 ring-fg/10" />
+        </button>
+        <.lightbox id="ui-lightbox" src={picture} label="Sample picture" />
+      </.specimen>
+
       <.specimen title="Panels and figures" note="panel, stat_list, stat, progress_bar, run_bar">
         <.panel variant="indicia" class="w-full max-w-2xl">
           <.stat_list class="px-6 py-5">

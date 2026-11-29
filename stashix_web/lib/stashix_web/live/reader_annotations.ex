@@ -281,31 +281,63 @@ defmodule StashixWeb.Live.ReaderAnnotations do
   def annotation_list(assigns) do
     ~H"""
     <ol class={["divide-y divide-fg/10 border-y border-fg/10", @class]}>
-      <li :for={a <- @annotations} id={"annotation-#{a.id}"}>
-        <.link navigate={~p"/read/#{@book}?#{[at: a.id]}"} class="flex gap-3 py-3 px-1 hover:bg-fg/5 transition-colors">
-          <span class={["w-1 self-stretch rounded-full flex-shrink-0", swatch_class(a)]} aria-hidden="true"></span>
-          <span class="flex-1 min-w-0">
-            <span class="block text-[11px] uppercase tracking-[0.14em] text-muted">{where_label(a)}</span>
-            <img
+      <%!-- The row is one link to the reader (stretched over it from the
+           label); a picture sits above it and opens in a lightbox. Picture
+           and words wrap: a tall, narrow picture keeps the words beside it,
+           a wide one pushes them under. --%>
+      <li
+        :for={a <- @annotations}
+        id={"annotation-#{a.id}"}
+        class="relative flex gap-3 py-3 px-1 hover:bg-fg/5 transition-colors"
+      >
+        <span class={["w-1 self-stretch rounded-full flex-shrink-0", swatch_class(a)]} aria-hidden="true"></span>
+        <div class="flex-1 min-w-0">
+          <.link
+            navigate={~p"/read/#{@book}?#{[at: a.id]}"}
+            class="block text-[11px] uppercase tracking-[0.14em] text-muted after:absolute after:inset-0"
+          >
+            {where_label(a)}
+          </.link>
+          <div class={[a.preview && "mt-1.5 flex flex-wrap items-start gap-x-4 gap-y-2"]}>
+            <button
               :if={a.preview}
-              src={~p"/api/annotations/#{a.id}/preview"}
-              alt=""
-              loading="lazy"
-              class="mt-1.5 max-h-40 rounded-sm ring-1 ring-fg/10"
-            />
-            <span :if={a.text} class="mt-1 block text-[15px] text-fg-soft leading-6 line-clamp-4">{a.text}</span>
-            <span :if={a.note && a.kind != :bookmark} class="mt-1 block text-sm text-fg whitespace-pre-line">
-              {a.note}
-            </span>
-            <span
-              :if={a.kind == :bookmark}
-              class={["mt-1 flex items-center gap-1 text-sm", if(a.note, do: "font-semibold text-fg", else: "text-fg-soft")]}
+              type="button"
+              phx-click={show_lightbox("annotation-#{a.id}-lightbox")}
+              class="relative z-10 max-w-full cursor-zoom-in rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+              aria-label={gettext("View the marked area full screen")}
             >
-              <.icon name="lucide-bookmark" class="w-3.5 h-3.5 flex-shrink-0" />
-              <span class="min-w-0 break-words">{a.note || gettext("Bookmark")}</span>
-            </span>
-          </span>
-        </.link>
+              <img
+                src={~p"/api/annotations/#{a.id}/preview"}
+                alt=""
+                loading="lazy"
+                class="max-h-40 max-w-full rounded-sm ring-1 ring-fg/10"
+              />
+            </button>
+            <div :if={a.text || a.note || a.kind == :bookmark} class="flex-1 min-w-48">
+              <span :if={a.text} class="mt-1 block text-[15px] text-fg-soft leading-6 line-clamp-4">{a.text}</span>
+              <span :if={a.note && a.kind != :bookmark} class="mt-1 block text-sm text-fg whitespace-pre-line">
+                {a.note}
+              </span>
+              <span
+                :if={a.kind == :bookmark}
+                class={[
+                  "mt-1 flex items-center gap-1 text-sm",
+                  if(a.note, do: "font-semibold text-fg", else: "text-fg-soft")
+                ]}
+              >
+                <.icon name="lucide-bookmark" class="w-3.5 h-3.5 flex-shrink-0" />
+                <span class="min-w-0 break-words">{a.note || gettext("Bookmark")}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <.lightbox
+          :if={a.preview}
+          id={"annotation-#{a.id}-lightbox"}
+          src={~p"/api/annotations/#{a.id}/preview"}
+          label={gettext("Marked area")}
+        />
       </li>
     </ol>
     """

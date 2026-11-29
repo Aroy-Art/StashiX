@@ -9,7 +9,8 @@ defmodule StashixWeb.DetailComponents do
   alias Phoenix.LiveView.JS
   import StashixWeb.UI.Icon, only: [icon: 1]
   import StashixWeb.CoreComponents, only: [blurhash_image: 1]
-  import StashixWeb.UI.Ink, only: [icon_button: 1, panel: 1, stat_list: 1, stat: 1]
+  import StashixWeb.UI.Ink, only: [panel: 1, stat_list: 1, stat: 1]
+  import StashixWeb.UI.Dialog, only: [lightbox: 1, show_lightbox: 1]
 
   @doc """
   Hero cover with a zoom lightbox. `stack` is a list of extra cover URLs fanned
@@ -43,7 +44,7 @@ defmodule StashixWeb.DetailComponents do
         <%= if @src do %>
           <.blurhash_image id={@id} src={@src} alt={@alt} blurhash={@blurhash} />
           <button
-            phx-click={JS.dispatch("stashix:show-modal", to: "##{@id}-lightbox")}
+            phx-click={show_lightbox("#{@id}-lightbox")}
             class="absolute inset-0 flex items-center justify-center bg-black/0 hover:bg-black/30 transition-colors cursor-zoom-in"
             aria-label={gettext("View cover full screen")}
           >
@@ -60,19 +61,13 @@ defmodule StashixWeb.DetailComponents do
       </div>
     </div>
 
-    <%!-- Native modal: Escape and focus handling come with it. A click
-         anywhere, image included, closes it. --%>
-    <dialog
+    <.lightbox
       :if={@src}
       id={"#{@id}-lightbox"}
-      phx-mounted={JS.ignore_attributes(["open"])}
-      phx-click={JS.dispatch("stashix:close-modal")}
-      aria-label={gettext("%{title} cover", title: @alt)}
-      class="lightbox scheme-dark"
-    >
-      <img src={@full_src || @src} alt={@alt} loading="lazy" class="max-h-[90vh] max-w-[90vw] object-contain rounded-md" />
-      <.icon_button icon="lucide-x" label={gettext("Close")} class="fixed top-4 right-4" />
-    </dialog>
+      src={@full_src || @src}
+      alt={@alt}
+      label={gettext("%{title} cover", title: @alt)}
+    />
     """
   end
 
