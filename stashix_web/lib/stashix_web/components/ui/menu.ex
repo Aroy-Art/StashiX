@@ -100,10 +100,16 @@ defmodule StashixWeb.UI.Menu do
 
   Pass `active` (true or false) for items that are one of several choices: the
   current one gets the ink bar and a check.
+
+  Pass `checked` (true or false) for items that each switch something on or
+  off: they lead with the checkbox of `checkbox/1` instead of an icon.
+  `"partial"` draws it half set (held through something else) and reads as
+  unchecked.
   """
   attr :icon, :string, default: nil
   attr :icon_class, :string, default: nil
   attr :active, :boolean, default: nil
+  attr :checked, :any, default: nil, values: [nil, true, false, "partial"]
   attr :tone, :string, default: "default", values: ~w(default warning danger)
   attr :keep_open, :boolean, default: false
   attr :class, :any, default: nil
@@ -114,7 +120,18 @@ defmodule StashixWeb.UI.Menu do
     assigns =
       assign(assigns,
         link?: Enum.any?(~w(navigate patch href)a, &Map.has_key?(assigns.rest, &1)),
-        role: if(is_nil(assigns.active), do: "menuitem", else: "menuitemradio"),
+        role:
+          cond do
+            !is_nil(assigns.checked) -> "menuitemcheckbox"
+            !is_nil(assigns.active) -> "menuitemradio"
+            true -> "menuitem"
+          end,
+        aria_checked:
+          cond do
+            !is_nil(assigns.checked) -> to_string(assigns.checked == true)
+            !is_nil(assigns.active) -> to_string(assigns.active)
+            true -> nil
+          end,
         item_class: [item_class(assigns.active == true, assigns.tone), assigns.class]
       )
 
@@ -122,13 +139,13 @@ defmodule StashixWeb.UI.Menu do
     <.link
       :if={@link?}
       role={@role}
-      aria-checked={@active != nil && to_string(@active)}
+      aria-checked={@aria_checked}
       data-menu-item
       data-keep-open={@keep_open}
       class={@item_class}
       {@rest}
     >
-      <.item_body icon={@icon} icon_class={@icon_class} tone={@tone}>
+      <.item_body icon={@icon} icon_class={@icon_class} tone={@tone} checked={@checked}>
         {render_slot(@inner_block)}
       </.item_body>
     </.link>
@@ -136,13 +153,13 @@ defmodule StashixWeb.UI.Menu do
       :if={!@link?}
       type="button"
       role={@role}
-      aria-checked={@active != nil && to_string(@active)}
+      aria-checked={@aria_checked}
       data-menu-item
       data-keep-open={@keep_open}
       class={@item_class}
       {@rest}
     >
-      <.item_body icon={@icon} icon_class={@icon_class} tone={@tone}>
+      <.item_body icon={@icon} icon_class={@icon_class} tone={@tone} checked={@checked}>
         {render_slot(@inner_block)}
       </.item_body>
     </button>
@@ -152,12 +169,21 @@ defmodule StashixWeb.UI.Menu do
   attr :icon, :string, default: nil
   attr :icon_class, :string, default: nil
   attr :tone, :string, default: "default"
+  attr :checked, :any, default: nil
   slot :inner_block, required: true
 
   defp item_body(assigns) do
     ~H"""
+    <%!-- The look of checkbox/1; an input cannot sit inside the item's button. --%>
+    <span
+      :if={!is_nil(@checked)}
+      class="ink-check"
+      data-checked={@checked == true}
+      data-partial={@checked == "partial"}
+      aria-hidden="true"
+    ></span>
     <.icon
-      :if={@icon}
+      :if={@icon && is_nil(@checked)}
       name={@icon}
       class={"ink-menu-icon w-4 h-4 flex-shrink-0 #{if @tone == "default", do: "text-muted"} #{@icon_class}"}
     />

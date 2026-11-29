@@ -280,13 +280,11 @@ defmodule StashixWeb.CardMenu do
             :for={c <- @collections}
             id={"#{@id}-#{c.id}"}
             keep_open
-            icon={tick_icon(@containing[c.id])}
-            icon_class={@containing[c.id] && "text-ink"}
+            checked={check_state(@containing[c.id])}
             phx-click="toggle"
             phx-value-id={c.id}
             phx-target={@myself}
             data-label={c.name}
-            aria-checked={to_string(@containing[c.id] == :direct)}
           >
             <span class="flex items-baseline justify-between gap-3">
               <span class="truncate">{c.name}</span>
@@ -334,9 +332,9 @@ defmodule StashixWeb.CardMenu do
     """
   end
 
-  defp tick_icon(:direct), do: "lucide-square-check"
-  defp tick_icon(:series), do: "lucide-square-dot"
-  defp tick_icon(_), do: "lucide-square"
+  defp check_state(:direct), do: true
+  defp check_state(:series), do: "partial"
+  defp check_state(_), do: false
 
   defp name_error(form) do
     case form[:name].errors do

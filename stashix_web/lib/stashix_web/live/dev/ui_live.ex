@@ -205,7 +205,7 @@ defmodule StashixWeb.Dev.UiLive do
         </.segmented>
       </.specimen>
 
-      <.specimen title="Menu" note="ink_menu, menu_label, menu_item, menu_separator">
+      <.specimen title="Menu" note="ink_menu, menu_label, menu_item (active, checked), menu_filter, menu_separator">
         <.ink_menu id="ui-menu-choice" align="start" panel_class="w-60">
           <:trigger class="ink-segmented h-8 items-center gap-1.5 px-2.5 text-fg-soft hover:text-fg font-display font-bold uppercase tracking-wide text-sm">
             <.icon name="lucide-rectangle-vertical" class="w-4 h-4" /> View
@@ -251,6 +251,19 @@ defmodule StashixWeb.Dev.UiLive do
           </:trigger>
           <.menu_label>Modal menu</.menu_label>
           <.menu_item icon="lucide-check" phx-click="noop">Dismiss click is swallowed</.menu_item>
+        </.ink_menu>
+
+        <.ink_menu id="ui-menu-checks" align="start" panel_class="w-64">
+          <:trigger class={ink_button_class("ghost", "md")}>
+            <.icon name="lucide-gallery-vertical-end" class="w-4 h-4" /> Collections
+          </:trigger>
+          <.menu_filter placeholder="Find a collection" />
+          <.menu_item keep_open checked={true} data-label="Cyberpunk" phx-click="noop">Cyberpunk</.menu_item>
+          <.menu_item keep_open checked="partial" data-label="Favourites" phx-click="noop">
+            Favourites (via series)
+          </.menu_item>
+          <.menu_item keep_open checked={false} data-label="To read" phx-click="noop">To read</.menu_item>
+          <p data-menu-empty hidden class="px-2 py-2 text-sm text-muted">No matches</p>
         </.ink_menu>
       </.specimen>
 
