@@ -203,6 +203,25 @@ defmodule StashixWeb.ReaderLiveTest do
       view |> element("#bookmark-toggle") |> render_click()
       assert Stashix.Annotations.list(user.id, book.id) == []
     end
+
+    test "a bookmark is named in the Notes panel", %{conn: conn, user: user, first: book} do
+      {:ok, view, _html} = live_canonical(conn, ~p"/read/#{book.id}")
+      view |> element("#bookmark-toggle") |> render_click()
+      [%{id: id}] = Stashix.Annotations.list(user.id, book.id)
+
+      render_click(view, "open_panel", %{"panel" => "notes"})
+      view |> element("#note-#{id} button[phx-click=annotation_edit]", "Name") |> render_click()
+      assert has_element?(view, ~s|#note-form-#{id} input[name="note"]|)
+      refute has_element?(view, "#note-form-#{id} textarea")
+
+      view |> form("#note-form-#{id}", %{"note" => "The big fight"}) |> render_submit()
+      assert has_element?(view, "#note-#{id}", "The big fight")
+      assert has_element?(view, "#note-#{id} button[phx-click=annotation_edit]", "Rename")
+      assert [%{note: "The big fight"}] = Stashix.Annotations.list(user.id, book.id)
+
+      {:ok, page, _html} = live(conn, ~p"/notes")
+      assert has_element?(page, "#annotation-#{id}", "The big fight")
+    end
   end
 
   defp write_cbz(dir, filename, pages) do

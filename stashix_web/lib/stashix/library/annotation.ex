@@ -9,7 +9,7 @@ defmodule Stashix.Library.Annotation do
   - highlight: quoted text (`text`) or an image region, in a `color`, maybe
     with a `note`
   - note: like a highlight, but the note is the point (no colour shown)
-  - bookmark: a spot, no text
+  - bookmark: a spot, no text; its `note`, if any, is its name
 
   `locator` is a `Stashix.Library.Locator`; `progression` (0..1) orders
   annotations through the book. `preview` is the file name of an image

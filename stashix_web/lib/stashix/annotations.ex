@@ -211,12 +211,12 @@ defmodule Stashix.Annotations do
         quote_ = a.text && Enum.map_join(String.split(a.text, "\n"), "\n", &"> #{&1}")
 
         [
-          "## #{kind_label(a.kind)}#{where && " — #{where}"}",
+          "## #{heading(a)}#{where && " — #{where}"}",
           quote_,
-          a.note,
+          a.kind != :bookmark && a.note,
           a.preview && "_(picture of the marked area)_"
         ]
-        |> Enum.reject(&is_nil/1)
+        |> Enum.reject(&(&1 in [nil, false]))
         |> Enum.join("\n\n")
         |> Kernel.<>("\n")
       end)
@@ -250,6 +250,10 @@ defmodule Stashix.Annotations do
 
   @doc "Every book's annotations (an `overview/3` result) as JSON-ready maps."
   def to_export_all(groups), do: %{books: Enum.map(groups, fn {book, items} -> to_export(book, items) end)}
+
+  # A bookmark's note is its name.
+  defp heading(%{kind: :bookmark, note: name}) when is_binary(name), do: "Bookmark: #{name}"
+  defp heading(a), do: kind_label(a.kind)
 
   defp kind_label(:highlight), do: "Highlight"
   defp kind_label(:note), do: "Note"

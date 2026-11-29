@@ -161,4 +161,17 @@ defmodule Stashix.AnnotationsTest do
     assert [] = Annotations.overview(user.id, Access.all(), q: "100%")
     assert [] = Annotations.overview(user.id, Access.narrow(Access.all(), []))
   end
+
+  test "a named bookmark exports under its name", %{user: user, book: book} do
+    {:ok, _} =
+      Annotations.create(Access.all(), user.id, book, %{
+        "kind" => "bookmark",
+        "locator" => %{"type" => "image", "page" => 2},
+        "note" => "The big fight"
+      })
+
+    md = Annotations.to_markdown(book, Annotations.list(user.id, book.id))
+    assert md =~ "## Bookmark: The big fight — page 3\n"
+    refute md =~ "\n\nThe big fight"
+  end
 end

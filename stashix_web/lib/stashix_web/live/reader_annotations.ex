@@ -161,7 +161,18 @@ defmodule StashixWeb.Live.ReaderAnnotations do
                   class="mt-1.5 max-h-28 rounded-sm ring-1 ring-fg/10"
                 />
                 <span :if={a.text} class="mt-1 block text-sm text-fg-soft line-clamp-4">{a.text}</span>
-                <span :if={a.note && @editing_note != a.id} class="mt-1 block text-sm text-fg whitespace-pre-line">{a.note}</span>
+                <span
+                  :if={a.note && a.kind == :bookmark && @editing_note != a.id}
+                  class="mt-1 block text-sm font-semibold text-fg break-words"
+                >
+                  {a.note}
+                </span>
+                <span
+                  :if={a.note && a.kind != :bookmark && @editing_note != a.id}
+                  class="mt-1 block text-sm text-fg whitespace-pre-line"
+                >
+                  {a.note}
+                </span>
               </span>
             </button>
 
@@ -172,7 +183,19 @@ defmodule StashixWeb.Live.ReaderAnnotations do
               class="px-4 pb-2.5 pl-8"
             >
               <input type="hidden" name="annotation" value={a.id} />
+              <input
+                :if={a.kind == :bookmark}
+                type="text"
+                name="note"
+                value={a.note}
+                maxlength="200"
+                autofocus
+                placeholder={gettext("Name this bookmark")}
+                aria-label={gettext("Bookmark name")}
+                class="w-full mt-1 px-2.5 py-1.5 rounded-md bg-fg/5 ring-1 ring-fg/15 text-sm text-fg placeholder:text-muted focus:outline-none focus:ring-ink"
+              />
               <textarea
+                :if={a.kind != :bookmark}
                 name="note"
                 rows="3"
                 autofocus
@@ -209,17 +232,20 @@ defmodule StashixWeb.Live.ReaderAnnotations do
                 ]}
               />
               <button
-                :if={a.kind != :bookmark}
                 phx-click="annotation_edit"
                 phx-value-id={a.id}
-                class="ml-2 inline-flex items-center gap-1 px-1.5 h-6 rounded text-xs text-muted hover:text-fg hover:bg-fg/10"
+                class={[
+                  "inline-flex items-center gap-1 px-1.5 h-6 rounded text-xs text-muted hover:text-fg hover:bg-fg/10",
+                  a.kind == :bookmark && "-ml-1.5",
+                  a.kind != :bookmark && "ml-2"
+                ]}
               >
-                <.icon name="lucide-pencil" class="w-3 h-3" /> {if a.note, do: gettext("Edit note"), else: gettext("Note")}
+                <.icon name="lucide-pencil" class="w-3 h-3" /> {edit_label(a)}
               </button>
               <button
                 phx-click="annotation_delete"
                 phx-value-id={a.id}
-                data-confirm={a.note && gettext("Delete this note?")}
+                data-confirm={a.note && a.kind != :bookmark && gettext("Delete this note?")}
                 title={gettext("Delete")}
                 aria-label={gettext("Delete")}
                 class="ml-auto p-1 rounded text-muted hover:text-red-400 hover:bg-fg/10"
@@ -268,9 +294,15 @@ defmodule StashixWeb.Live.ReaderAnnotations do
               class="mt-1.5 max-h-40 rounded-sm ring-1 ring-fg/10"
             />
             <span :if={a.text} class="mt-1 block text-[15px] text-fg-soft leading-6 line-clamp-4">{a.text}</span>
-            <span :if={a.note} class="mt-1 block text-sm text-fg whitespace-pre-line">{a.note}</span>
-            <span :if={a.kind == :bookmark} class="mt-1 inline-flex items-center gap-1 text-sm text-fg-soft">
-              <.icon name="lucide-bookmark" class="w-3.5 h-3.5" /> {gettext("Bookmark")}
+            <span :if={a.note && a.kind != :bookmark} class="mt-1 block text-sm text-fg whitespace-pre-line">
+              {a.note}
+            </span>
+            <span
+              :if={a.kind == :bookmark}
+              class={["mt-1 flex items-center gap-1 text-sm", if(a.note, do: "font-semibold text-fg", else: "text-fg-soft")]}
+            >
+              <.icon name="lucide-bookmark" class="w-3.5 h-3.5 flex-shrink-0" />
+              <span class="min-w-0 break-words">{a.note || gettext("Bookmark")}</span>
             </span>
           </span>
         </.link>
@@ -278,6 +310,11 @@ defmodule StashixWeb.Live.ReaderAnnotations do
     </ol>
     """
   end
+
+  defp edit_label(%{kind: :bookmark, note: nil}), do: gettext("Name")
+  defp edit_label(%{kind: :bookmark}), do: gettext("Rename")
+  defp edit_label(%{note: nil}), do: gettext("Note")
+  defp edit_label(_), do: gettext("Edit note")
 
   @doc "Tailwind background of a highlight colour."
   def color_bg("green"), do: "bg-green-400"
