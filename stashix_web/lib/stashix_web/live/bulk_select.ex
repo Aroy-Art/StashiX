@@ -190,12 +190,21 @@ defmodule StashixWeb.BulkSelect do
               {gettext("Download as ZIP")}
             </.menu_item>
           </.ink_menu>
-          <.text_link type="button" tone="subtle" phx-click={JS.dispatch("bulk:clear", to: "##{@id}")}>
+          <.text_link
+            type="button"
+            tone="subtle"
+            disabled={@items == []}
+            class="disabled:text-faint disabled:no-underline disabled:cursor-default"
+            phx-click={JS.dispatch("bulk:clear", to: "##{@id}")}
+          >
             {gettext("Clear")}
           </.text_link>
-          <.text_link type="button" tone="subtle" phx-click={JS.dispatch("bulk:toggle", to: "##{@id}")}>
-            {gettext("Done")}
-          </.text_link>
+          <.icon_button
+            type="button"
+            icon="lucide-x"
+            label={gettext("Done")}
+            phx-click={JS.dispatch("bulk:toggle", to: "##{@id}")}
+          />
         </div>
       </div>
 
