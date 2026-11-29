@@ -76,8 +76,10 @@ defmodule StashixWeb.UI.Dialog do
       <button phx-click={show_lightbox("cover-lightbox")}>…</button>
       <.lightbox id="cover-lightbox" src={@full_url} alt={@title} />
 
-  A click anywhere, picture included, closes it, as do Escape and the ✕.
-  The picture loads only once it is opened.
+  The `Lightbox` hook (`assets/js/hooks/lightbox.js`) zooms it: the mouse
+  wheel, a click on the picture, a pinch, and `+` / `-` / `0`; once zoomed,
+  a drag pans. A click around the picture, Escape or the ✕ closes it. The
+  picture loads only once it is opened.
   """
   attr :id, :string, required: true
   attr :src, :string, required: true
@@ -88,13 +90,20 @@ defmodule StashixWeb.UI.Dialog do
     ~H"""
     <dialog
       id={@id}
-      phx-mounted={JS.ignore_attributes(["open"])}
-      phx-click={JS.dispatch("stashix:close-modal")}
+      phx-hook="Lightbox"
+      phx-mounted={JS.ignore_attributes(["open", "data-zoomed", "data-dragging"])}
       aria-label={@label || @alt}
       class="lightbox scheme-dark"
     >
-      <img src={@src} alt={@alt} loading="lazy" class="max-h-[90vh] max-w-[90vw] object-contain rounded-md" />
-      <.icon_button icon="lucide-x" label={gettext("Close")} class="fixed top-4 right-4" />
+      <img
+        src={@src}
+        alt={@alt}
+        loading="lazy"
+        draggable="false"
+        phx-mounted={JS.ignore_attributes(["style"])}
+        class="max-h-[90vh] max-w-[90vw] object-contain rounded-md"
+      />
+      <.icon_button icon="lucide-x" label={gettext("Close")} class="fixed top-4 right-4" data-lightbox-close />
     </dialog>
     """
   end

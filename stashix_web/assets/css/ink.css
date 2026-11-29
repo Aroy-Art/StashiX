@@ -543,22 +543,41 @@
   }
 }
 
-/* Cover lightbox: a bare image on a near-black backdrop. */
+/* Lightbox: a bare picture on a near-black backdrop. The dialog fills the
+   screen, so a click around the picture lands on it and closes it; the
+   Lightbox hook zooms and pans the picture (touch-action: none hands
+   pinches to it instead of the page). */
 .lightbox {
+  width: 100vw;
+  height: 100dvh;
   max-width: none;
   max-height: none;
-  margin: auto;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
-  overflow: visible;
+  overflow: hidden;
   cursor: zoom-out;
+  touch-action: none;
+}
+.lightbox[open] {
+  display: grid;
+  place-items: center;
 }
 .lightbox::backdrop {
   background: rgb(0 0 0 / 0.92);
 }
 .lightbox > img {
   box-shadow: 0 30px 80px -20px #000;
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.lightbox[data-zoomed] > img {
+  cursor: grab;
+}
+.lightbox[data-dragging] > img {
+  cursor: grabbing;
 }
 
 /* Series cards: two more covers tucked behind the first fan out on hover.

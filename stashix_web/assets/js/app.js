@@ -37,9 +37,10 @@ import ImageAnnotations from "./hooks/image_annotations.js"
 import SortableList from "./hooks/sortable_list.js"
 import BulkSelect from "./hooks/bulk_select.js"
 import CardMenu from "./hooks/card_menu.js"
+import Lightbox from "./hooks/lightbox.js"
 import {exitReader} from "./reader_exit.js"
 
-let Hooks = { InkMenu, InkDialog, Shelf, LocalTime, ClampText, PdfReader, EpubReader, ImageAnnotations, SortableList, BulkSelect, CardMenu }
+let Hooks = { InkMenu, InkDialog, Shelf, LocalTime, ClampText, PdfReader, EpubReader, ImageAnnotations, SortableList, BulkSelect, CardMenu, Lightbox }
 
 Hooks.Sidebar = {
   mounted() {
