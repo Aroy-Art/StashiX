@@ -87,7 +87,7 @@ defmodule StashixWeb.NotesLiveTest do
              ~s|#annotation-#{note.id} button[phx-click*="annotation-#{note.id}-lightbox"] img[src="/api/annotations/#{note.id}/preview"]|
            )
 
-    assert has_element?(view, ~s|dialog#annotation-#{note.id}-lightbox img|)
+    assert has_element?(view, ~s|dialog#annotation-#{note.id}-lightbox img[src="/api/annotations/#{note.id}/region"]|)
     assert has_element?(view, ~s|#annotation-#{note.id} a[href^="/read/#{Phoenix.Param.to_param(saga)}"]|, "Page 7")
     refute has_element?(view, ~s|#annotation-#{note.id} a button|)
   end

@@ -56,6 +56,7 @@ defmodule StashixWeb.AnnotationControllerTest do
   test "another user's preview is not found", %{conn: conn, book: book, other: other} do
     [theirs] = Annotations.list(other.id, book.id)
     assert conn |> get(~p"/api/annotations/#{theirs.id}/preview") |> json_response(404)
+    assert conn |> get(~p"/api/annotations/#{theirs.id}/region") |> json_response(404)
     assert conn |> get(~p"/api/annotations/not-a-uuid/preview") |> json_response(404)
   end
 
@@ -81,5 +82,30 @@ defmodule StashixWeb.AnnotationControllerTest do
 
     assert %{"books" => [%{"book" => %{"title" => "Moby: Dick?"}, "annotations" => [%{"note" => "mine"}]}]} =
              conn |> get(~p"/api/annotations/export?format=json") |> json_response(200)
+  end
+
+  test "a region whose page cannot be read falls back to its preview", %{conn: conn, book: book} do
+    dir = Path.join(System.tmp_dir!(), "annot-region-#{System.unique_integer([:positive])}")
+    Application.put_env(:stashix, :annotation_dir, dir)
+    on_exit(fn -> Application.delete_env(:stashix, :annotation_dir) && File.rm_rf(dir) end)
+
+    [me] = Stashix.Repo.all(Stashix.Accounts.User) |> Enum.filter(&(&1.username == "exporter"))
+
+    {:ok, a} =
+      Annotations.create(Access.all(), me.id, book, %{
+        "kind" => "highlight",
+        "color" => "pink",
+        "locator" => %{"type" => "image", "page" => 0, "rect" => [0.1, 0.1, 0.2, 0.2]}
+      })
+
+    # No book file: no full cut, and no preview either yet.
+    assert conn |> get(~p"/api/annotations/#{a.id}/region") |> json_response(404)
+
+    File.mkdir_p!(dir)
+    Image.new!(10, 10) |> Image.write!(Path.join(dir, "#{a.id}.jpg"))
+    Stashix.Repo.update!(Ecto.Changeset.change(a, preview: "#{a.id}.jpg"))
+    conn = get(conn, ~p"/api/annotations/#{a.id}/region")
+    assert response(conn, 200)
+    assert ["image/jpeg"] = get_resp_header(conn, "content-type")
   end
 end

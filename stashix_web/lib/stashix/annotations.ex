@@ -14,7 +14,7 @@ defmodule Stashix.Annotations do
 
   import Ecto.Query
 
-  alias Stashix.Library.{Access, Annotation, Book, Locator}
+  alias Stashix.Library.{Access, Annotation, Book, BookFile, Locator}
   alias Stashix.Media.Extractor
   alias Stashix.{Library, Repo}
 
@@ -147,6 +147,7 @@ defmodule Stashix.Annotations do
       a ->
         with {:ok, a} <- Repo.delete(a) do
           if a.preview, do: File.rm(preview_path(a))
+          File.rm(region_cache_path(a))
           {:ok, a}
         end
     end
@@ -184,6 +185,44 @@ defmodule Stashix.Annotations do
   end
 
   defp put_preview(a, _book_file), do: a
+
+  @doc """
+  An image region's area at the page's full resolution, as a JPEG path, for
+  zooming in (the `preview` is only a thumbnail). Cut from the page the
+  first time it is asked for and kept under `full/` beside the previews;
+  a region cannot be moved, so the cut never goes stale. nil when the
+  annotation is not a region or its page cannot be read.
+  """
+  def region_path(%Annotation{locator: %{"type" => "image", "page" => page, "rect" => [_, _, _, _] = rect}} = a)
+      when is_integer(page) do
+    path = region_cache_path(a)
+    if File.regular?(path), do: path, else: cut_region(a, page, rect, path)
+  end
+
+  def region_path(_annotation), do: nil
+
+  defp region_cache_path(%Annotation{id: id}), do: Path.join([preview_dir(), "full", "#{id}.jpg"])
+
+  defp cut_region(a, page, rect, path) do
+    # Written aside and renamed, so a request at the same time never reads
+    # half a file.
+    tmp = "#{path}.#{System.unique_integer([:positive])}.jpg"
+
+    with %BookFile{path: file} <- a.book_file_id && Repo.get(BookFile, a.book_file_id),
+         {:ok, data} <- Extractor.get_page(file, page),
+         {:ok, image} <- Image.from_binary(data),
+         {:ok, crop} <- crop(image, rect),
+         :ok <- File.mkdir_p(Path.dirname(path)),
+         {:ok, _} <- Image.write(crop, tmp, quality: 90),
+         :ok <- File.rename(tmp, path) do
+      path
+    else
+      error ->
+        File.rm(tmp)
+        Logger.warning("Full-size region failed for annotation #{a.id}: #{inspect(error)}")
+        nil
+    end
+  end
 
   defp crop(image, [x, y, w, h]) do
     {width, height, _} = Image.shape(image)

@@ -81,6 +81,36 @@ defmodule Stashix.AnnotationsTest do
     refute File.exists?(Annotations.preview_path(a))
   end
 
+  test "a region's full-size cut comes from the page, is kept, and goes with it", %{tmp_dir: tmp} = ctx do
+    %{user: user, access: access} = ctx
+    tmp = Path.join(tmp, "big")
+    File.mkdir_p!(tmp)
+    {:ok, lib} = Library.create_library(%{name: "Big", root_path: tmp})
+    {:ok, book} = Library.create_book(%{title: "Big 001", library_id: lib.id, page_count: 1})
+    page = Image.new!(1000, 3000, color: :red) |> Image.write!(:memory, suffix: ".jpg")
+    path = Path.join(tmp, "Big 001.cbz")
+    {:ok, _} = :zip.create(String.to_charlist(path), [{~c"001.jpg", page}])
+    file = Repo.insert!(%BookFile{book_id: book.id, path: path, format: :cbz, file_size: 1, content_kind: :images})
+    locator = %{"type" => "image", "page" => 0, "rect" => [0.0, 0.0, 0.5, 1.0]}
+
+    {:ok, a} =
+      Annotations.create(access, user.id, book, %{"kind" => "note", "locator" => locator, "note" => "tall"}, file)
+
+    # The preview is a thumbnail; the full cut keeps the page's pixels.
+    assert {100, 600, _} = Image.shape(Image.open!(Annotations.preview_path(a)))
+    full = Annotations.region_path(a)
+    assert {500, 3000, _} = Image.shape(Image.open!(full))
+
+    # Kept: a second ask does not need the book file.
+    File.rm!(path)
+    assert Annotations.region_path(a) == full
+
+    {:ok, _} = Annotations.delete(user.id, a.id)
+    refute File.exists?(full)
+    assert Annotations.region_path(%{a | id: Ecto.UUID.generate()}) == nil
+    assert Annotations.region_path(%{a | locator: %{"type" => "epub", "cfi" => "x"}}) == nil
+  end
+
   test "a book the user can't see takes no annotations", %{user: user, book: book} do
     params = %{"kind" => "bookmark", "locator" => %{"type" => "image", "page" => 0}}
     assert {:error, :not_found} = Annotations.create(Access.for_user(user), user.id, book, params)

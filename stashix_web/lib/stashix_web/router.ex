@@ -195,6 +195,7 @@ defmodule StashixWeb.Router do
     get "/books/:id/annotations/export", AnnotationController, :export
     get "/annotations/export", AnnotationController, :export_all
     get "/annotations/:id/preview", AnnotationController, :preview
+    get "/annotations/:id/region", AnnotationController, :region
     get "/series/:id/cover", SeriesController, :cover
     get "/series/:id/download", DownloadController, :series
     get "/collections/:id/download", DownloadController, :collection

@@ -335,7 +335,7 @@ defmodule StashixWeb.Live.ReaderAnnotations do
         <.lightbox
           :if={a.preview}
           id={"annotation-#{a.id}-lightbox"}
-          src={~p"/api/annotations/#{a.id}/preview"}
+          src={~p"/api/annotations/#{a.id}/region"}
           label={gettext("Marked area")}
         />
       </li>
