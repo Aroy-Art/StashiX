@@ -104,6 +104,9 @@ defmodule StashixWeb.ReaderLive do
   @impl true
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
+  defp sync_url_if(%{assigns: %{panel: panel}} = socket, panel), do: socket
+  defp sync_url_if(socket, _was), do: sync_url(socket)
+
   # Puts the open panel in the URL, replacing the entry, so a reload reopens
   # it. One-shot params (?page=0, ?at=) are dropped: a reload resumes from
   # saved progress instead.
@@ -119,9 +122,13 @@ defmodule StashixWeb.ReaderLive do
     locator = fn p -> %{"type" => "image", "page" => p["page"], "rect" => p["rect"]} end
     params = Map.put(params, "fraction", fraction(params["page"], socket.assigns.page_count))
 
+    panel = socket.assigns.panel
+
+    # Writing a note opens the Notes panel: into the URL with it.
     case ReaderAnnotations.handle_event(event, params, socket, locator, socket.assigns.book_file) do
       :unhandled -> {:noreply, socket}
-      result -> result
+      {:reply, reply, socket} -> {:reply, reply, sync_url_if(socket, panel)}
+      {:noreply, socket} -> {:noreply, sync_url_if(socket, panel)}
     end
   end
 

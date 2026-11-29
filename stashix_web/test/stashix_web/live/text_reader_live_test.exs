@@ -392,8 +392,9 @@ defmodule StashixWeb.TextReaderLiveTest do
 
       assert_push_event(view, "annotations:put", %{item: %{id: ^id, color: "blue"}})
 
-      # "edit" opened the Notes panel on it.
+      # "edit" opened the Notes panel on it, and the URL says so.
       assert has_element?(view, "#note-form-#{id} textarea")
+      assert_patch(view, ~p"/read/#{book}/text?#{[panel: "notes"]}")
       view |> form("#note-form-#{id}", %{"note" => "First line"}) |> render_submit()
       assert has_element?(view, "#note-#{id}", "First line")
 

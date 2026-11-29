@@ -173,6 +173,9 @@ defmodule StashixWeb.TextReaderLive do
   @impl true
   def handle_params(_params, _uri, socket), do: {:noreply, socket}
 
+  defp sync_url_if(%{assigns: %{panel: panel}} = socket, panel), do: socket
+  defp sync_url_if(socket, _was), do: sync_url(socket)
+
   # Puts the open panel and the search query in the URL, replacing the
   # entry, so a reload reopens them. One-shot params (?page=0, ?at=) are
   # dropped: a reload resumes from saved progress instead.
@@ -321,10 +324,13 @@ defmodule StashixWeb.TextReaderLive do
   ## Annotations (see `StashixWeb.Live.ReaderAnnotations`)
 
   def handle_event(event, params, socket) when event in @annotation_events do
+    panel = socket.assigns.panel
+
+    # Writing a note opens the Notes panel: into the URL with it.
     case ReaderAnnotations.handle_event(event, params, socket, &annotation_locator(socket, &1), nil) do
       :unhandled -> {:noreply, socket}
-      {:reply, reply, socket} -> {:reply, reply, pdf_bookmark(socket)}
-      {:noreply, socket} -> {:noreply, pdf_bookmark(socket)}
+      {:reply, reply, socket} -> {:reply, reply, socket |> pdf_bookmark() |> sync_url_if(panel)}
+      {:noreply, socket} -> {:noreply, socket |> pdf_bookmark() |> sync_url_if(panel)}
     end
   end
 
