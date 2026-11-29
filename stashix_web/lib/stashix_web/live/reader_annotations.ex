@@ -343,6 +343,58 @@ defmodule StashixWeb.Live.ReaderAnnotations do
     """
   end
 
+  @doc """
+  Square marks on the reader's page slider where the bookmarks (ink) and
+  notes (light: notes, and highlights with a note) are. Put it, with the
+  slider, in a `relative` box. A mark on a page sits at that page; one in
+  reflowing text (EPUB) at its progression. Bookmarks are drawn over
+  notes, and the marks let clicks through to the slider.
+  """
+  attr :annotations, :list, required: true
+  attr :page_count, :integer, required: true
+
+  def slider_marks(assigns) do
+    assigns =
+      assign(assigns,
+        marks:
+          for(
+            a <- Enum.sort_by(assigns.annotations, &(&1.kind == :bookmark)),
+            marked?(a),
+            at = mark_position(a, assigns.page_count),
+            do: {a, at}
+          )
+      )
+
+    ~H"""
+    <div :if={@marks != []} id="slider-marks" class="pointer-events-none absolute inset-0" aria-hidden="true">
+      <span
+        :for={{a, at} <- @marks}
+        id={"slider-mark-#{a.id}"}
+        data-kind={if a.kind == :bookmark, do: "bookmark", else: "note"}
+        data-at={at}
+        class={[
+          "absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 ring-1 ring-black/50",
+          if(a.kind == :bookmark, do: "bg-ink", else: "bg-white")
+        ]}
+        style={"left: calc(5px + (100% - 10px) * #{at})"}
+      ></span>
+    </div>
+    """
+  end
+
+  defp marked?(%{kind: kind}) when kind in [:bookmark, :note], do: true
+  defp marked?(%{kind: :highlight, note: note}), do: is_binary(note)
+  defp marked?(_), do: false
+
+  # 0..1 along the slider; the slider's handle is 10px wide, hence the
+  # inset in the style above.
+  defp mark_position(%{locator: %{"page" => page}}, count) when is_integer(page) and count > 1,
+    do: Float.round(min(page, count - 1) / (count - 1), 4)
+
+  defp mark_position(%{locator: %{"page" => page}}, _count) when is_integer(page), do: 0.0
+  defp mark_position(%{progression: p}, _count) when is_number(p), do: Float.round(p * 1.0, 4)
+  defp mark_position(_a, _count), do: nil
+
   defp edit_label(%{kind: :bookmark, note: nil}), do: gettext("Name")
   defp edit_label(%{kind: :bookmark}), do: gettext("Rename")
   defp edit_label(%{note: nil}), do: gettext("Note")

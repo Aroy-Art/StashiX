@@ -167,6 +167,12 @@ defmodule StashixWeb.ReaderLiveTest do
 
       view |> element("#note-#{id} button[phx-click=annotation_goto]") |> render_click()
       assert has_element?(view, ~s|#reader-page-main[data-page="1"]|)
+
+      # A plain highlight leaves the slider alone; one with a note marks it.
+      refute has_element?(view, "#slider-mark-#{id}")
+      render_click(view, "annotation_edit", %{"id" => id})
+      view |> form("#note-form-#{id}", %{"note" => "Look at this"}) |> render_submit()
+      assert has_element?(view, ~s|#slider-marks #slider-mark-#{id}[data-kind="note"]|)
     end
 
     test "the book page lists them, and each opens the reader there", %{conn: conn, user: user, first: book} do
@@ -196,12 +202,15 @@ defmodule StashixWeb.ReaderLiveTest do
                Stashix.Annotations.list(user.id, book.id)
 
       assert has_element?(view, ~s|#bookmark-toggle[title="Remove bookmark"]|)
+      [%{id: id}] = Stashix.Annotations.list(user.id, book.id)
+      assert has_element?(view, ~s|#slider-marks #slider-mark-#{id}[data-kind="bookmark"][data-at="0.0"]|)
 
       render_hook(view, "next_page", %{})
       assert has_element?(view, ~s|#bookmark-toggle[title="Bookmark this page"]|)
       render_hook(view, "prev_page", %{})
       view |> element("#bookmark-toggle") |> render_click()
       assert Stashix.Annotations.list(user.id, book.id) == []
+      refute has_element?(view, "#slider-marks")
     end
 
     test "a bookmark is named in the Notes panel", %{conn: conn, user: user, first: book} do

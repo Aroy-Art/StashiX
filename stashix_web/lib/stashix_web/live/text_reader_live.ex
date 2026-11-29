@@ -1169,17 +1169,20 @@ defmodule StashixWeb.TextReaderLive do
           <span class="w-10 text-right font-display font-black text-xl leading-none text-fg tabular-nums">
             {shown_page(@current_page, @cover_page, @on_cover)}
           </span>
-          <input
-            id="page-slider"
-            type="range"
-            min="0"
-            max={max(@page_count - 1, 0)}
-            value={@current_page}
-            phx-hook="PageSlider"
-            aria-label={gettext("Page")}
-            class="reader-slider flex-1"
-            style={"--fill: #{slider_fill(@current_page, @page_count)}%"}
-          />
+          <div class="relative flex-1 flex items-center">
+            <input
+              id="page-slider"
+              type="range"
+              min="0"
+              max={max(@page_count - 1, 0)}
+              value={@current_page}
+              phx-hook="PageSlider"
+              aria-label={gettext("Page")}
+              class="reader-slider w-full"
+              style={"--fill: #{slider_fill(@current_page, @page_count)}%"}
+            />
+            <ReaderAnnotations.slider_marks annotations={@annotations} page_count={@page_count} />
+          </div>
           <span class="w-10 font-display font-bold text-base leading-none text-muted tabular-nums">
             {@page_count + if(@cover_page, do: 1, else: 0)}
           </span>
