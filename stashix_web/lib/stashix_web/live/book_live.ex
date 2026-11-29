@@ -808,35 +808,8 @@ defmodule StashixWeb.BookLive do
           JSON
         </a>
       </div>
-      <ol class="divide-y divide-fg/10 border-y border-fg/10">
-        <li :for={a <- @annotations}>
-          <.link navigate={~p"/read/#{@book}?#{[at: a.id]}"} class="flex gap-3 py-3 px-1 hover:bg-fg/5 transition-colors">
-            <span class={["w-1 self-stretch rounded-full flex-shrink-0", highlight_swatch(a)]} aria-hidden="true"></span>
-            <span class="flex-1 min-w-0">
-              <span class="block text-[11px] uppercase tracking-[0.14em] text-muted">
-                {ReaderAnnotations.where_label(a)}
-              </span>
-              <img
-                :if={a.preview}
-                src={~p"/api/annotations/#{a.id}/preview"}
-                alt=""
-                loading="lazy"
-                class="mt-1.5 max-h-40 rounded-sm ring-1 ring-fg/10"
-              />
-              <span :if={a.text} class="mt-1 block text-[15px] text-fg-soft leading-6 line-clamp-4">{a.text}</span>
-              <span :if={a.note} class="mt-1 block text-sm text-fg whitespace-pre-line">{a.note}</span>
-              <span :if={a.kind == :bookmark} class="mt-1 inline-flex items-center gap-1 text-sm text-fg-soft">
-                <.icon name="lucide-bookmark" class="w-3.5 h-3.5" /> {gettext("Bookmark")}
-              </span>
-            </span>
-          </.link>
-        </li>
-      </ol>
+      <ReaderAnnotations.annotation_list book={@book} annotations={@annotations} />
     </section>
     """
   end
-
-  defp highlight_swatch(%{kind: :highlight, color: color}), do: ReaderAnnotations.color_bg(color)
-  defp highlight_swatch(%{kind: :bookmark}), do: "bg-ink"
-  defp highlight_swatch(_note), do: "bg-fg/30"
 end

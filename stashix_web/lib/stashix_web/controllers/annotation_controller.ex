@@ -49,6 +49,31 @@ defmodule StashixWeb.AnnotationController do
       not_found: {"No such book", "application/json", Schemas.Error}
     ]
 
+  operation :export_all,
+    summary: "Export all annotations",
+    description:
+      "The signed-in user's highlights, notes and bookmarks in every book they can see, as Markdown or JSON.",
+    tags: ["Annotations"],
+    parameters: [format: [in: :query, type: :string, description: "md (default) or json"]],
+    responses: [ok: {"Annotations", "text/markdown", %OpenApiSpex.Schema{type: :string}}]
+
+  def export_all(conn, params) do
+    groups = Annotations.overview(conn.assigns.current_user.id, conn.assigns.access)
+
+    case params["format"] do
+      "json" ->
+        conn
+        |> put_resp_header("content-disposition", ~s(attachment; filename="StashiX annotations.json"))
+        |> json(Annotations.to_export_all(groups))
+
+      _ ->
+        conn
+        |> put_resp_content_type("text/markdown")
+        |> put_resp_header("content-disposition", ~s(attachment; filename="StashiX annotations.md"))
+        |> send_resp(200, Annotations.to_markdown_all(groups))
+    end
+  end
+
   def export(conn, %{"id" => id} = params) do
     user = conn.assigns.current_user
     book = Library.get_book!(conn.assigns.access, id)

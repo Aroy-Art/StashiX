@@ -117,4 +117,48 @@ defmodule Stashix.AnnotationsTest do
              "page" => 1
            }
   end
+
+  test "overview groups by book, newest first, filtered by kind and words", %{user: user, other: other, book: saga} do
+    {:ok, lib} = Library.create_library(%{name: "Books", root_path: "/tmp/overview"})
+    {:ok, dune} = Library.create_book(%{title: "Dune", library_id: lib.id})
+    {:ok, gone} = Library.create_book(%{title: "Gone", library_id: lib.id})
+    Repo.update!(Ecto.Changeset.change(gone, deleted_at: NaiveDateTime.utc_now(:second)))
+    epub = fn cfi -> %{"type" => "epub", "cfi" => "epubcfi(#{cfi})"} end
+    page = %{"type" => "image", "page" => 0}
+
+    make = fn u, book, attrs ->
+      {:ok, a} = Annotations.create(Access.all(), u.id, book, attrs)
+      a
+    end
+
+    make.(user, saga, %{"kind" => "note", "locator" => page, "note" => "Lovely splash page"})
+
+    make.(user, dune, %{
+      "kind" => "highlight",
+      "color" => "green",
+      "locator" => epub.("/6/4!/4"),
+      "progression" => 0.5,
+      "text" => "Fear is the mind-killer"
+    })
+
+    make.(user, dune, %{"kind" => "bookmark", "locator" => epub.("/6/2!/4"), "progression" => 0.1})
+    make.(user, gone, %{"kind" => "bookmark", "locator" => epub.("/6/2!/4")})
+    make.(other, dune, %{"kind" => "highlight", "color" => "pink", "locator" => epub.("/6/4!/4"), "text" => "theirs"})
+
+    # Dune got its last annotation most recently.
+    Repo.update_all(Stashix.Library.Annotation, set: [updated_at: ~U[2026-01-01 00:00:00Z]])
+    [dune_hl] = Annotations.overview(user.id, Access.all(), kind: :highlight) |> hd() |> elem(1)
+    Repo.update!(Ecto.Changeset.change(dune_hl, updated_at: ~U[2026-02-01 00:00:00Z]))
+
+    assert [{%{id: d}, [%{kind: :bookmark}, %{kind: :highlight}]}, {%{id: s}, [%{kind: :note}]}] =
+             Annotations.overview(user.id, Access.all())
+
+    assert {d, s} == {dune.id, saga.id}
+    assert [{%{id: ^s}, [_]}] = Annotations.overview(user.id, Access.all(), kind: :note)
+    assert [{%{id: ^d}, [%{kind: :highlight}]}] = Annotations.overview(user.id, Access.all(), q: "mind FEAR")
+    assert [{%{id: ^s}, _}] = Annotations.overview(user.id, Access.all(), q: "splash")
+    assert [{%{id: ^d}, [_, _]}] = Annotations.overview(user.id, Access.all(), q: "dune")
+    assert [] = Annotations.overview(user.id, Access.all(), q: "100%")
+    assert [] = Annotations.overview(user.id, Access.narrow(Access.all(), []))
+  end
 end

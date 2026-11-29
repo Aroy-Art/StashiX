@@ -58,4 +58,28 @@ defmodule StashixWeb.AnnotationControllerTest do
     assert conn |> get(~p"/api/annotations/#{theirs.id}/preview") |> json_response(404)
     assert conn |> get(~p"/api/annotations/not-a-uuid/preview") |> json_response(404)
   end
+
+  test "export of everything has every book's, only the user's own", %{conn: conn} do
+    {:ok, lib} = Library.create_library(%{name: "Hidden", root_path: "/tmp/annot-hidden"})
+    {:ok, hidden} = Library.create_book(%{title: "Secret", library_id: lib.id})
+    [me | _] = Stashix.Repo.all(Stashix.Accounts.User) |> Enum.filter(&(&1.username == "exporter"))
+
+    {:ok, _} =
+      Annotations.create(Access.all(), me.id, hidden, %{
+        "kind" => "bookmark",
+        "locator" => %{"type" => "epub", "cfi" => "epubcfi(/6/2!/4)"}
+      })
+
+    conn2 = get(conn, ~p"/api/annotations/export")
+    body = response(conn2, 200)
+    assert body =~ "# Moby: Dick?"
+    assert body =~ "> Call\n\nmine"
+    refute body =~ "theirs"
+    refute body =~ "Secret"
+    assert [disposition] = get_resp_header(conn2, "content-disposition")
+    assert disposition =~ ~s(filename="StashiX annotations.md")
+
+    assert %{"books" => [%{"book" => %{"title" => "Moby: Dick?"}, "annotations" => [%{"note" => "mine"}]}]} =
+             conn |> get(~p"/api/annotations/export?format=json") |> json_response(200)
+  end
 end

@@ -193,6 +193,7 @@ defmodule StashixWeb.Router do
     get "/books/:id/epub/*entry", EpubController, :entry
     get "/books/:id/download", DownloadController, :book
     get "/books/:id/annotations/export", AnnotationController, :export
+    get "/annotations/export", AnnotationController, :export_all
     get "/annotations/:id/preview", AnnotationController, :preview
     get "/series/:id/cover", SeriesController, :cover
     get "/series/:id/download", DownloadController, :series
@@ -294,6 +295,7 @@ defmodule StashixWeb.Router do
     live "/admin/metadata/review", AdminMetadataLive, :metadata_review
     live "/admin/metadata/jobs", AdminMetadataLive, :metadata_jobs
     live "/stats", StatsLive, :index
+    live "/notes", NotesLive, :index
     live "/settings", SettingsLive, :ui
     live "/settings/personal", SettingsLive, :personal
     live "/settings/security", SettingsLive, :security

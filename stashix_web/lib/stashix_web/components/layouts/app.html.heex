@@ -493,10 +493,15 @@
                 class="w-3.5 h-3.5 text-muted transition-transform group-data-[open]:rotate-180"
               />
             </:trigger>
+            <.menu_item icon="lucide-notebook-pen" navigate="/notes">{gettext("Notes")}</.menu_item>
             <.menu_item icon="lucide-sliders-horizontal" navigate="/settings">{gettext("Settings")}</.menu_item>
-            <.menu_item :if={@current_user.role == :admin} icon="lucide-settings" navigate="/admin/users">
-              {gettext("System settings")}
-            </.menu_item>
+            <%= if @current_user.role == :admin do %>
+              <.menu_separator />
+              <.menu_item icon="lucide-settings" tone="danger" navigate="/admin/users">
+                {gettext("System settings")}
+              </.menu_item>
+              <.menu_separator />
+            <% end %>
             <.menu_item icon="lucide-log-out" href="/logout" method="delete">{gettext("Sign out")}</.menu_item>
           </.ink_menu>
         </div>

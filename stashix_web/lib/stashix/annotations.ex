@@ -31,6 +31,67 @@ defmodule Stashix.Annotations do
     |> Repo.all()
   end
 
+  @doc """
+  A user's annotations across every book they can see through `access`,
+  grouped by book: `[{book, [annotation]}]`. Books come most recently
+  annotated first; annotations within a book in book order. Books are
+  preloaded with their series and cover.
+
+  Options:
+
+    * `:kind` — `:highlight`, `:note` or `:bookmark`; any when nil
+    * `:q` — words that must appear in the quoted text, the note or the
+      book's title
+  """
+  def overview(user_id, %Access{} = access, opts \\ []) do
+    visible = from(b in Access.books(access), where: is_nil(b.deleted_at), select: b.id)
+
+    query =
+      from(a in Annotation,
+        join: b in assoc(a, :book),
+        as: :book,
+        where: a.user_id == ^user_id and a.book_id in subquery(visible)
+      )
+      |> filter_kind(opts[:kind])
+      |> filter_text(opts[:q])
+
+    annotations = Repo.all(from(a in query, order_by: [asc: a.progression, asc: a.inserted_at]))
+
+    books =
+      annotations
+      |> Enum.map(& &1.book_id)
+      |> Enum.uniq()
+      |> then(&Repo.all(from(b in Book, where: b.id in ^&1, preload: [:series, :cover])))
+      |> Map.new(&{&1.id, &1})
+
+    annotations
+    |> Enum.group_by(& &1.book_id)
+    |> Enum.map(fn {book_id, items} -> {Map.fetch!(books, book_id), items} end)
+    |> Enum.sort_by(
+      fn {_book, items} -> items |> Enum.map(& &1.updated_at) |> Enum.max(DateTime) end,
+      {:desc, DateTime}
+    )
+  end
+
+  defp filter_kind(query, kind) when kind in [:highlight, :note, :bookmark],
+    do: from(a in query, where: a.kind == ^kind)
+
+  defp filter_kind(query, _), do: query
+
+  defp filter_text(query, q) when is_binary(q) do
+    q
+    |> String.split()
+    |> Enum.reduce(query, fn word, query ->
+      pattern = "%" <> String.replace(word, ~r/[\\%_]/, "\\\\\\0") <> "%"
+
+      from([a, book: b] in query,
+        where: ilike(a.text, ^pattern) or ilike(a.note, ^pattern) or ilike(b.title, ^pattern)
+      )
+    end)
+  end
+
+  defp filter_text(query, _), do: query
+
   @doc "How many annotations a user has in a book."
   def count(user_id, book_id) do
     Repo.aggregate(from(a in Annotation, where: a.user_id == ^user_id and a.book_id == ^book_id), :count)
@@ -183,6 +244,12 @@ defmodule Stashix.Annotations do
         end)
     }
   end
+
+  @doc "Every book's annotations (an `overview/3` result) as one Markdown file."
+  def to_markdown_all(groups), do: Enum.map_join(groups, "\n", fn {book, items} -> to_markdown(book, items) end)
+
+  @doc "Every book's annotations (an `overview/3` result) as JSON-ready maps."
+  def to_export_all(groups), do: %{books: Enum.map(groups, fn {book, items} -> to_export(book, items) end)}
 
   defp kind_label(:highlight), do: "Highlight"
   defp kind_label(:note), do: "Note"
