@@ -802,6 +802,15 @@ defmodule StashixWeb.SeriesLive do
               >
                 <.icon name="lucide-rotate-ccw" class="w-4 h-4" /> {gettext("Read from #1")}
               </.text_link>
+              <.text_link
+                tone="subtle"
+                navigate={~p"/read/#{@continue_book}?#{[incognito: 1]}"}
+                title={gettext("Read without saving progress")}
+                aria-label={gettext("Read incognito")}
+              >
+                <.icon name="lucide-hat-glasses" class="w-4 h-4" />
+                <span class="hidden sm:inline">{gettext("Incognito")}</span>
+              </.text_link>
             <% end %>
             <%!-- One format downloads straight away; several open a picker --%>
             <.text_link

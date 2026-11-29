@@ -58,7 +58,11 @@ defmodule StashixWeb.TextReaderLive do
     case Library.text_book_file(book, format) do
       nil ->
         # Opens as pages after all (override changed, file gone): comic reader.
-        {:ok, push_navigate(socket, to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel"])}", replace: true)}
+        {:ok,
+         push_navigate(socket,
+           to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel", "incognito"])}",
+           replace: true
+         )}
 
       book_file ->
         # Trapping exits is what makes terminate/2 run when the tab closes or
@@ -126,7 +130,9 @@ defmodule StashixWeb.TextReaderLive do
       at_end: false,
       next_book: next_book,
       volume_counts: Library.series_volume_counts(socket.assigns.access, book),
-      next_href: next_book && next_href(user.id, next_book),
+      next_href: next_book && next_href(user.id, next_book, params["incognito"] == "1"),
+      # ?incognito=1: read without saving progress (see save_progress/1).
+      incognito: params["incognito"] == "1",
       view_layout:
         if(engine == :foliate,
           do: setting(settings, "epub_layout", @epub_layouts),
@@ -180,8 +186,12 @@ defmodule StashixWeb.TextReaderLive do
   # entry, so a reload reopens them. One-shot params (?page=0, ?at=) are
   # dropped: a reload resumes from saved progress instead.
   defp sync_url(socket) do
-    %{book: book, format_param: format, panel: panel, search_query: q} = socket.assigns
-    query = [format: format, panel: panel, q: if(q != "", do: q)] |> Enum.reject(&is_nil(elem(&1, 1)))
+    %{book: book, format_param: format, panel: panel, search_query: q, incognito: incognito} = socket.assigns
+
+    query =
+      [format: format, panel: panel, q: if(q != "", do: q), incognito: incognito && 1]
+      |> Enum.reject(&(elem(&1, 1) in [nil, false]))
+
     push_patch(socket, to: ~p"/read/#{book}/text?#{query}", replace: true)
   end
 
@@ -681,7 +691,7 @@ defmodule StashixWeb.TextReaderLive do
   defp save_progress(socket) do
     %{current_page: page, access: access, current_user: user, book: book} = socket.assigns
 
-    if page > 0 do
+    if page > 0 and not socket.assigns.incognito do
       Library.update_progress(access, user.id, book.id, page,
         locator: socket.assigns.locator,
         progression: socket.assigns.progression
@@ -705,7 +715,10 @@ defmodule StashixWeb.TextReaderLive do
     last = max(count - 1, 0)
     # EPUB: the spot on the last page; PDF: the last page.
     locator = socket.assigns.locator || locator(socket.assigns.format, last, %{})
-    Library.update_progress(access, user.id, book.id, last, progression: 1.0, locator: locator)
+
+    unless socket.assigns.incognito,
+      do: Library.update_progress(access, user.id, book.id, last, progression: 1.0, locator: locator)
+
     assign(socket, at_end: true, save_timer: nil)
   end
 
@@ -769,10 +782,12 @@ defmodule StashixWeb.TextReaderLive do
 
   defp sync_page_count(book, _count), do: book
 
-  defp next_href(user_id, next_book) do
+  # Incognito carries on into the next book.
+  defp next_href(user_id, next_book, incognito) do
     progress = Library.get_progress(user_id, next_book.id)
     finished = progress && progress.progression >= 1
-    if finished, do: ~p"/read/#{slug_param(next_book)}?page=0", else: ~p"/read/#{slug_param(next_book)}"
+    query = Enum.reject([page: finished && 0, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
+    ~p"/read/#{slug_param(next_book)}?#{query}"
   end
 
   defp slider_fill(_page, count) when count <= 1, do: 100
@@ -849,6 +864,16 @@ defmodule StashixWeb.TextReaderLive do
           <span class="truncate font-display font-extrabold uppercase tracking-wide text-lg leading-none text-fg">
             {@book.title}
           </span>
+          <.pill
+            :if={@incognito}
+            static
+            tag="span"
+            title={gettext("Incognito: progress is not saved")}
+            class="flex-shrink-0 inline-flex items-center gap-1"
+          >
+            <.icon name="lucide-hat-glasses" class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">{gettext("Incognito")}</span>
+          </.pill>
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">

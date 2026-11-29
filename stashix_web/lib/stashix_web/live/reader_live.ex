@@ -22,7 +22,7 @@ defmodule StashixWeb.ReaderLive do
     if Library.text_book_file(book, format) do
       {:ok,
        push_navigate(socket,
-         to: ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q"])}",
+         to: ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q", "incognito"])}",
          replace: true
        )}
     else
@@ -62,6 +62,7 @@ defmodule StashixWeb.ReaderLive do
       |> min(max(length(pages) - 1, 0))
 
     {_prev_book, next_book} = Library.get_adjacent_books(socket.assigns.access, book)
+    incognito = params["incognito"] == "1"
     volume_counts = Library.series_volume_counts(socket.assigns.access, book)
 
     settings = user.reader_settings || %{}
@@ -82,7 +83,9 @@ defmodule StashixWeb.ReaderLive do
        at_end: false,
        next_book: next_book,
        volume_counts: volume_counts,
-       next_href: next_book && next_href(user.id, next_book),
+       next_href: next_book && next_href(user.id, next_book, incognito),
+       # ?incognito=1: read without saving progress (see save_progress/1).
+       incognito: incognito,
        page_layout: page_layout,
        direction: direction,
        fit_mode: fit_mode,
@@ -111,8 +114,8 @@ defmodule StashixWeb.ReaderLive do
   # it. One-shot params (?page=0, ?at=) are dropped: a reload resumes from
   # saved progress instead.
   defp sync_url(socket) do
-    %{book: book, format_param: format, panel: panel} = socket.assigns
-    query = Enum.reject([format: format, panel: panel], &is_nil(elem(&1, 1)))
+    %{book: book, format_param: format, panel: panel, incognito: incognito} = socket.assigns
+    query = Enum.reject([format: format, panel: panel, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
     push_patch(socket, to: ~p"/read/#{book}?#{query}", replace: true)
   end
 
@@ -294,7 +297,7 @@ defmodule StashixWeb.ReaderLive do
   defp save_progress(socket) do
     page = socket.assigns.current_page
 
-    if page > 0 do
+    if page > 0 and not socket.assigns.incognito do
       Library.update_progress(socket.assigns.access, socket.assigns.current_user.id, socket.assigns.book.id, page,
         locator: %{"type" => "image", "page" => page}
       )
@@ -355,19 +358,23 @@ defmodule StashixWeb.ReaderLive do
     %{access: access, current_user: user, book: book, page_count: count} = socket.assigns
     last = max(count - 1, 0)
 
-    Library.update_progress(access, user.id, book.id, last,
-      progression: 1.0,
-      locator: %{"type" => "image", "page" => last}
-    )
+    unless socket.assigns.incognito do
+      Library.update_progress(access, user.id, book.id, last,
+        progression: 1.0,
+        locator: %{"type" => "image", "page" => last}
+      )
+    end
 
     assign(socket, at_end: true, save_timer: nil)
   end
 
   # A finished next issue would resume on its last page; start it over instead.
-  defp next_href(user_id, next_book) do
+  # Incognito carries on into the next issue.
+  defp next_href(user_id, next_book, incognito) do
     progress = Library.get_progress(user_id, next_book.id)
     finished = progress && progress.progression >= 1
-    if finished, do: ~p"/read/#{slug_param(next_book)}?page=0", else: ~p"/read/#{slug_param(next_book)}"
+    query = Enum.reject([page: finished && 0, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
+    ~p"/read/#{slug_param(next_book)}?#{query}"
   end
 
   defp schedule_progress_save(socket) do
@@ -622,6 +629,16 @@ defmodule StashixWeb.ReaderLive do
           <span class="truncate font-display font-extrabold uppercase tracking-wide text-lg leading-none text-fg">
             {(@book.series && @book.series.name) || @book.title}
           </span>
+          <.pill
+            :if={@incognito}
+            static
+            tag="span"
+            title={gettext("Incognito: progress is not saved")}
+            class="flex-shrink-0 inline-flex items-center gap-1"
+          >
+            <.icon name="lucide-hat-glasses" class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">{gettext("Incognito")}</span>
+          </.pill>
         </div>
 
         <%!-- Right: controls + page counter --%>

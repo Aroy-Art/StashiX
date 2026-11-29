@@ -283,7 +283,6 @@ msgstr "Archivintegrität wird geprüft"
 msgid "Cleanup"
 msgstr "Aufräumen"
 
-#: lib/stashix_web/components/detail_components.ex
 #: lib/stashix_web/components/ui/dialog.ex
 #: lib/stashix_web/live/admin_health_live.ex
 #: lib/stashix_web/live/admin_metadata_live.ex
@@ -616,9 +615,11 @@ msgstr "Kein Signal – Verbindung verloren"
 msgid "None"
 msgstr "Keine"
 
+#: lib/stashix_web/components/layouts/app.html.heex
 #: lib/stashix_web/components/metadata_components.ex
 #: lib/stashix_web/live/book_edit_component.ex
 #: lib/stashix_web/live/identify_component.ex
+#: lib/stashix_web/live/notes_live.ex
 #: lib/stashix_web/live/reader_live.ex
 #: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format, fuzzy
@@ -2159,6 +2160,7 @@ msgid "Added by month"
 msgstr "Hinzugefügt pro Monat"
 
 #: lib/stashix_web/components/layouts.ex
+#: lib/stashix_web/live/notes_live.ex
 #: lib/stashix_web/live/search_live.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "All"
@@ -3771,6 +3773,7 @@ msgstr "Fehlt seit"
 #: lib/stashix_web/live/collection_picker.ex
 #: lib/stashix_web/live/collections_live.ex
 #: lib/stashix_web/live/identify_component.ex
+#: lib/stashix_web/live/reader_annotations.ex
 #: lib/stashix_web/live/series_edit_component.ex
 #, elixir-autogen, elixir-format
 msgid "Name"
@@ -5197,7 +5200,7 @@ msgstr ""
 msgid "Book %{number}"
 msgstr "%{number} Mio."
 
-#: lib/stashix_web/live/book_live.ex
+#: lib/stashix_web/live/reader_annotations.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Bookmark"
 msgstr "Buch"
@@ -5304,6 +5307,7 @@ msgid "Green"
 msgstr "Genres"
 
 #: lib/stashix_web/live/admin/libraries.ex
+#: lib/stashix_web/live/notes_live.ex
 #: lib/stashix_web/live/setup_live.ex
 #, elixir-autogen, elixir-format
 msgid "Kind"
@@ -5906,6 +5910,7 @@ msgid "You have no collections yet."
 msgstr ""
 
 #: lib/stashix_web/live/collections_live.ex
+#: lib/stashix_web/live/notes_live.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Yours"
 msgstr "Deine Sammlung"
@@ -6140,4 +6145,108 @@ msgstr ""
 #: lib/stashix_web/live/series_edit_component.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "This series comes from a Calibre library. Its name is edited in Calibre and comes back on every sync; the rest is kept in StashiX only."
+msgstr ""
+
+#: lib/stashix_web/live/reader_annotations.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Bookmark name"
+msgstr "Buch"
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Bookmarks"
+msgstr "Buch"
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Export %{title} as JSON"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Export %{title} as Markdown"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Export all"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Highlights"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Highlights, notes and bookmarks from everything you read."
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#: lib/stashix_web/live/series_live.ex
+#: lib/stashix_web/live/text_reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Incognito"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#: lib/stashix_web/live/text_reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Incognito: progress is not saved"
+msgstr ""
+
+#: lib/stashix_web/live/reader_annotations.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Marked area"
+msgstr ""
+
+#: lib/stashix_web/live/reader_annotations.ex
+#, elixir-autogen, elixir-format
+msgid "Name this bookmark"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "No notes yet"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Nothing matches"
+msgstr ""
+
+#: lib/stashix_web/live/book_live.ex
+#: lib/stashix_web/live/series_live.ex
+#, elixir-autogen, elixir-format
+msgid "Read incognito"
+msgstr ""
+
+#: lib/stashix_web/live/series_live.ex
+#, elixir-autogen, elixir-format
+msgid "Read without saving progress"
+msgstr ""
+
+#: lib/stashix_web/live/reader_annotations.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Rename"
+msgstr "Benutzername"
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Search your notes"
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Select text or a panel while reading to highlight it or add a note; they all gather here."
+msgstr ""
+
+#: lib/stashix_web/live/notes_live.ex
+#, elixir-autogen, elixir-format
+msgid "Try other words, or another kind."
+msgstr ""
+
+#: lib/stashix_web/live/reader_annotations.ex
+#, elixir-autogen, elixir-format
+msgid "View the marked area full screen"
 msgstr ""

@@ -646,6 +646,14 @@ defmodule StashixWeb.BookLive do
                   >
                     {gettext("Read from beginning")}
                   </.menu_item>
+                  <.menu_item
+                    icon="lucide-hat-glasses"
+                    navigate={
+                      ~p"/read/#{@book}?#{[page: if(@fully_read, do: 0), format: @selected_file.format, incognito: 1] |> Enum.reject(&is_nil(elem(&1, 1)))}"
+                    }
+                  >
+                    {gettext("Read incognito")}
+                  </.menu_item>
                   <.menu_item :if={!@fully_read} icon="lucide-circle-check-big" phx-click="mark_read">
                     {gettext("Mark as read")}
                   </.menu_item>

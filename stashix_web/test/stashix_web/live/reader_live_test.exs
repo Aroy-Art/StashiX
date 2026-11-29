@@ -90,6 +90,29 @@ defmodule StashixWeb.ReaderLiveTest do
     assert Library.get_progress(user.id, first.id).current_page == 1
   end
 
+  test "incognito reading saves no progress and carries into the next issue", ctx do
+    %{conn: conn, user: user, first: first, second: second} = ctx
+    {:ok, view, html} = live_canonical(conn, ~p"/read/#{first.id}?incognito=1")
+    assert html =~ "Incognito"
+
+    render_hook(view, "next_page", %{})
+    render_hook(view, "next_page", %{})
+    assert has_element?(view, "#reader-end")
+    assert has_element?(view, ~s|#reader-end a[href="#{~p"/read/#{Repo.preload(second, :series)}?incognito=1"}"]|)
+
+    render_hook(view, "exit", %{"to" => "book"})
+    assert_push_event(view, "reader:exit", %{})
+    assert Library.get_progress(user.id, first.id) == nil
+  end
+
+  test "the issue and series pages offer incognito reading", %{conn: conn, first: first} do
+    {:ok, view, _html} = live_canonical(conn, ~p"/book/#{first.id}")
+    assert has_element?(view, ~s|a[href*="incognito=1"]|, "Read incognito")
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/series/#{first.series_id}")
+    assert has_element?(view, ~s|a[href*="incognito=1"]|)
+  end
+
   test "the last issue offers no next issue", %{conn: conn, second: second} do
     {:ok, view, _html} = live_canonical(conn, ~p"/read/#{second.id}")
     render_hook(view, "next_page", %{})
