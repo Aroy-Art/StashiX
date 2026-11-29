@@ -93,7 +93,7 @@ defmodule StashixWeb.ReaderLiveTest do
   test "incognito reading saves no progress and carries into the next issue", ctx do
     %{conn: conn, user: user, first: first, second: second} = ctx
     {:ok, view, html} = live_canonical(conn, ~p"/read/#{first.id}?incognito=1")
-    assert html =~ "Incognito"
+    assert html =~ ~s(id="reader-incognito")
 
     render_hook(view, "next_page", %{})
     render_hook(view, "next_page", %{})
@@ -103,6 +103,19 @@ defmodule StashixWeb.ReaderLiveTest do
     render_hook(view, "exit", %{"to" => "book"})
     assert_push_event(view, "reader:exit", %{})
     assert Library.get_progress(user.id, first.id) == nil
+  end
+
+  test "incognito keeps its page in the URL so a reload comes back to it", ctx do
+    %{conn: conn, user: user, first: first} = ctx
+    {:ok, view, _html} = live_canonical(conn, ~p"/read/#{first.id}?incognito=1")
+
+    render_hook(view, "next_page", %{})
+    send(view.pid, :save_progress)
+    assert_patch(view, ~p"/read/#{Repo.preload(first, :series)}?incognito=1&pos=1")
+    assert Library.get_progress(user.id, first.id) == nil
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/read/#{first.id}?incognito=1&pos=1")
+    assert has_element?(view, ~s|#page-slider[value="1"]|)
   end
 
   test "the issue and series pages offer incognito reading", %{conn: conn, first: first} do

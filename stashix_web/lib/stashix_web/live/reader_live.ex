@@ -22,7 +22,8 @@ defmodule StashixWeb.ReaderLive do
     if Library.text_book_file(book, format) do
       {:ok,
        push_navigate(socket,
-         to: ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q", "incognito"])}",
+         to:
+           ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q", "incognito", "pos", "cfi"])}",
          replace: true
        )}
     else
@@ -50,19 +51,22 @@ defmodule StashixWeb.ReaderLive do
     user = socket.assigns.current_user
     progress = Library.get_progress(user.id, id)
 
-    # ?page=0 starts over; ?at=<annotation> opens on its page.
+    # ?page=0 starts over; ?at=<annotation> opens on its page; incognito
+    # keeps its place in the URL (?pos=, see sync_url/1) rather than saving it.
     at = params["at"] && Stashix.Annotations.get(user.id, params["at"])
+    incognito = params["incognito"] == "1"
+    incognito_pos = incognito && parse_pos(params["pos"])
 
     current_page =
       cond do
         params["page"] == "0" -> 0
         match?(%{locator: %{"page" => p}} when is_integer(p), at) and at.book_id == id -> at.locator["page"]
+        incognito_pos -> incognito_pos
         true -> (progress && progress.current_page) || 0
       end
       |> min(max(length(pages) - 1, 0))
 
     {_prev_book, next_book} = Library.get_adjacent_books(socket.assigns.access, book)
-    incognito = params["incognito"] == "1"
     volume_counts = Library.series_volume_counts(socket.assigns.access, book)
 
     settings = user.reader_settings || %{}
@@ -112,10 +116,16 @@ defmodule StashixWeb.ReaderLive do
 
   # Puts the open panel in the URL, replacing the entry, so a reload reopens
   # it. One-shot params (?page=0, ?at=) are dropped: a reload resumes from
-  # saved progress instead.
+  # saved progress instead, or, incognito, from the page kept in ?pos=.
   defp sync_url(socket) do
-    %{book: book, format_param: format, panel: panel, incognito: incognito} = socket.assigns
-    query = Enum.reject([format: format, panel: panel, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
+    %{book: book, format_param: format, panel: panel, incognito: incognito, current_page: page} = socket.assigns
+
+    query =
+      Enum.reject(
+        [format: format, panel: panel, incognito: incognito && 1, pos: incognito && page > 0 && page],
+        &(elem(&1, 1) in [nil, false])
+      )
+
     push_patch(socket, to: ~p"/read/#{book}?#{query}", replace: true)
   end
 
@@ -294,10 +304,14 @@ defmodule StashixWeb.ReaderLive do
     {:noreply, save_progress(socket)}
   end
 
+  # Incognito: the page goes in the URL only, so a reload comes back to it.
+  defp save_progress(%{assigns: %{incognito: true}} = socket),
+    do: socket |> assign(:save_timer, nil) |> sync_url()
+
   defp save_progress(socket) do
     page = socket.assigns.current_page
 
-    if page > 0 and not socket.assigns.incognito do
+    if page > 0 do
       Library.update_progress(socket.assigns.access, socket.assigns.current_user.id, socket.assigns.book.id, page,
         locator: %{"type" => "image", "page" => page}
       )
@@ -308,6 +322,12 @@ defmodule StashixWeb.ReaderLive do
 
   # Writes a debounced save that is still pending; a no-op when nothing is waiting.
   defp flush_progress(%{assigns: %{save_timer: nil}} = socket), do: socket
+
+  # Leaving an incognito read: nothing to keep, the URL goes with the reader.
+  defp flush_progress(%{assigns: %{incognito: true}} = socket) do
+    Process.cancel_timer(socket.assigns.save_timer)
+    assign(socket, :save_timer, nil)
+  end
 
   defp flush_progress(socket) do
     Process.cancel_timer(socket.assigns.save_timer)
@@ -324,6 +344,15 @@ defmodule StashixWeb.ReaderLive do
   end
 
   defp sync_page_count(book, _count), do: book
+
+  defp parse_pos(pos) when is_binary(pos) do
+    case Integer.parse(pos) do
+      {n, ""} when n >= 0 -> n
+      _ -> nil
+    end
+  end
+
+  defp parse_pos(_pos), do: nil
 
   defp fraction(page, count) when is_integer(page) and count > 1, do: min(page / (count - 1), 1.0)
   defp fraction(_page, _count), do: 0.0
@@ -629,16 +658,6 @@ defmodule StashixWeb.ReaderLive do
           <span class="truncate font-display font-extrabold uppercase tracking-wide text-lg leading-none text-fg">
             {(@book.series && @book.series.name) || @book.title}
           </span>
-          <.pill
-            :if={@incognito}
-            static
-            tag="span"
-            title={gettext("Incognito: progress is not saved")}
-            class="flex-shrink-0 inline-flex items-center gap-1"
-          >
-            <.icon name="lucide-hat-glasses" class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">{gettext("Incognito")}</span>
-          </.pill>
         </div>
 
         <%!-- Right: controls + page counter --%>
@@ -997,9 +1016,20 @@ defmodule StashixWeb.ReaderLive do
         if(@overlay_visible, do: "translate-y-0", else: "translate-y-full")
       ]}>
         <div class="flex items-center gap-4">
-          <span class="w-8 text-right font-display font-black text-xl leading-none text-fg tabular-nums">
-            {@current_page + 1}
-          </span>
+          <div class="min-w-8 flex items-center justify-end gap-1.5 sm:gap-3">
+            <span
+              :if={@incognito}
+              id="reader-incognito"
+              title={gettext("Incognito: progress is not saved")}
+              class="text-ink"
+            >
+              <.icon name="lucide-hat-glasses" class="w-5 h-5" />
+              <span class="sr-only">{gettext("Incognito: progress is not saved")}</span>
+            </span>
+            <span class="font-display font-black text-xl leading-none text-fg tabular-nums">
+              {@current_page + 1}
+            </span>
+          </div>
           <div class="relative flex-1 flex items-center">
             <input
               id="page-slider"

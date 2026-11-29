@@ -60,7 +60,7 @@ defmodule StashixWeb.TextReaderLive do
         # Opens as pages after all (override changed, file gone): comic reader.
         {:ok,
          push_navigate(socket,
-           to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel", "incognito"])}",
+           to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel", "incognito", "pos"])}",
            replace: true
          )}
 
@@ -79,6 +79,10 @@ defmodule StashixWeb.TextReaderLive do
     # ?page=0 starts over; ?at=<annotation> opens at one of the user's
     # highlights; else resume where the server has this reader.
     progress = if params["page"] == "0", do: nil, else: progress
+
+    # Incognito keeps its place in the URL (?pos=, ?cfi=; see sync_url/1)
+    # rather than saving it.
+    progress = incognito_place(params, book_file.format) || progress
     {current_page, start_cfi} = start_at(user, book, book_file.format, params["at"], progress)
 
     {_prev, next_book} = Library.get_adjacent_books(socket.assigns.access, book)
@@ -187,9 +191,17 @@ defmodule StashixWeb.TextReaderLive do
   # dropped: a reload resumes from saved progress instead.
   defp sync_url(socket) do
     %{book: book, format_param: format, panel: panel, search_query: q, incognito: incognito} = socket.assigns
+    %{current_page: page, locator: locator} = socket.assigns
 
     query =
-      [format: format, panel: panel, q: if(q != "", do: q), incognito: incognito && 1]
+      [
+        format: format,
+        panel: panel,
+        q: if(q != "", do: q),
+        incognito: incognito && 1,
+        pos: incognito && page > 0 && page,
+        cfi: incognito && is_map(locator) && locator["cfi"]
+      ]
       |> Enum.reject(&(elem(&1, 1) in [nil, false]))
 
     push_patch(socket, to: ~p"/read/#{book}/text?#{query}", replace: true)
@@ -688,10 +700,14 @@ defmodule StashixWeb.TextReaderLive do
     assign(socket, :save_timer, Process.send_after(self(), :save_progress, @progress_debounce_ms))
   end
 
+  # Incognito: the place goes in the URL only, so a reload comes back to it.
+  defp save_progress(%{assigns: %{incognito: true}} = socket),
+    do: socket |> assign(:save_timer, nil) |> sync_url()
+
   defp save_progress(socket) do
     %{current_page: page, access: access, current_user: user, book: book} = socket.assigns
 
-    if page > 0 and not socket.assigns.incognito do
+    if page > 0 do
       Library.update_progress(access, user.id, book.id, page,
         locator: socket.assigns.locator,
         progression: socket.assigns.progression
@@ -702,6 +718,12 @@ defmodule StashixWeb.TextReaderLive do
   end
 
   defp flush_progress(%{assigns: %{save_timer: nil}} = socket), do: socket
+
+  # Leaving an incognito read: nothing to keep, the URL goes with the reader.
+  defp flush_progress(%{assigns: %{incognito: true}} = socket) do
+    Process.cancel_timer(socket.assigns.save_timer)
+    assign(socket, :save_timer, nil)
+  end
 
   defp flush_progress(socket) do
     Process.cancel_timer(socket.assigns.save_timer)
@@ -721,6 +743,22 @@ defmodule StashixWeb.TextReaderLive do
 
     assign(socket, at_end: true, save_timer: nil)
   end
+
+  # The place an incognito read kept in the URL, shaped like saved progress.
+  defp incognito_place(%{"incognito" => "1", "pos" => pos} = params, format) when is_binary(pos) do
+    with {page, ""} when page >= 0 <- Integer.parse(pos) do
+      cfi = params["cfi"]
+
+      locator =
+        if is_binary(cfi) and String.starts_with?(cfi, "epubcfi("), do: %{"type" => locator_type(format), "cfi" => cfi}
+
+      %{current_page: page, locator: locator, progression: nil}
+    else
+      _ -> nil
+    end
+  end
+
+  defp incognito_place(_params, _format), do: nil
 
   defp start_at(user, book, format, at, progress) do
     resume = {(progress && progress.current_page) || 0, start_cfi(progress, format)}
@@ -864,16 +902,6 @@ defmodule StashixWeb.TextReaderLive do
           <span class="truncate font-display font-extrabold uppercase tracking-wide text-lg leading-none text-fg">
             {@book.title}
           </span>
-          <.pill
-            :if={@incognito}
-            static
-            tag="span"
-            title={gettext("Incognito: progress is not saved")}
-            class="flex-shrink-0 inline-flex items-center gap-1"
-          >
-            <.icon name="lucide-hat-glasses" class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">{gettext("Incognito")}</span>
-          </.pill>
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">
@@ -1230,9 +1258,20 @@ defmodule StashixWeb.TextReaderLive do
         style="height: 40px;"
       >
         <div class="flex items-center gap-4">
-          <span class="w-10 text-right font-display font-black text-xl leading-none text-fg tabular-nums">
-            {shown_page(@current_page, @cover_page, @on_cover)}
-          </span>
+          <div class="min-w-10 flex items-center justify-end gap-1.5 sm:gap-3">
+            <span
+              :if={@incognito}
+              id="reader-incognito"
+              title={gettext("Incognito: progress is not saved")}
+              class="text-ink"
+            >
+              <.icon name="lucide-hat-glasses" class="w-5 h-5" />
+              <span class="sr-only">{gettext("Incognito: progress is not saved")}</span>
+            </span>
+            <span class="font-display font-black text-xl leading-none text-fg tabular-nums">
+              {shown_page(@current_page, @cover_page, @on_cover)}
+            </span>
+          </div>
           <div class="relative flex-1 flex items-center">
             <input
               id="page-slider"

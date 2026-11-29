@@ -6182,9 +6182,7 @@ msgstr ""
 msgid "Highlights, notes and bookmarks from everything you read."
 msgstr ""
 
-#: lib/stashix_web/live/reader_live.ex
 #: lib/stashix_web/live/series_live.ex
-#: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format
 msgid "Incognito"
 msgstr ""
