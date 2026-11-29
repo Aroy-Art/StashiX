@@ -17,6 +17,8 @@
 
 const HOLD = 500
 const SLOP = 10
+import {visibleArea} from "../visible_area"
+
 const EDGE = 8
 
 const CardMenu = {
@@ -98,6 +100,9 @@ const CardMenu = {
     window.addEventListener("click", this.onOutside, true)
     window.addEventListener("scroll", this.onScroll, true)
     window.addEventListener("phx:navigate", this.onNavigate)
+    // The on-screen keyboard (the collection filter) shrinks only the visual viewport.
+    this.onViewport = () => this.key && this.place()
+    window.visualViewport?.addEventListener("resize", this.onViewport)
 
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest("[data-menu-item]")
@@ -126,6 +131,7 @@ const CardMenu = {
     window.removeEventListener("click", this.onOutside, true)
     window.removeEventListener("scroll", this.onScroll, true)
     window.removeEventListener("phx:navigate", this.onNavigate)
+    window.visualViewport?.removeEventListener("resize", this.onViewport)
     document.documentElement.removeAttribute("data-card-menu")
   },
 
@@ -168,8 +174,14 @@ const CardMenu = {
     if (!panel || !this.point) return
     if (!window.matchMedia("(min-width: 640px)").matches) {
       panel.style.left = panel.style.top = ""
+      // Lift the sheet above the keyboard while it is up.
+      const view = visibleArea()
+      const covered = Math.max(0, window.innerHeight - view.bottom)
+      panel.style.bottom = covered ? `${covered}px` : ""
+      panel.style.maxHeight = covered ? `${Math.round((view.bottom - view.top) * 0.85)}px` : ""
       return
     }
+    panel.style.bottom = panel.style.maxHeight = ""
     const {width, height} = panel.getBoundingClientRect()
     let {x, y} = this.point
     if (x + width > window.innerWidth - EDGE) x = Math.max(EDGE, x - width)

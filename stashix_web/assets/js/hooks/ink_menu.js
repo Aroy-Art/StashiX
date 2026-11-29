@@ -21,6 +21,8 @@
 //   [data-menu-item][data-value][data-label]   one per option
 //   input[data-menu-filter]    optional box that narrows the options
 
+import {touchFirst, visibleArea} from "../visible_area"
+
 const GAP = 8
 const EDGE = 8
 
@@ -76,6 +78,9 @@ const InkMenu = {
     window.addEventListener("resize", this.onReposition)
     window.addEventListener("scroll", this.onReposition, true)
     window.addEventListener("ink-menu:opened", this.onOtherMenu)
+    // The on-screen keyboard shrinks only the visual viewport.
+    window.visualViewport?.addEventListener("resize", this.onReposition)
+    window.visualViewport?.addEventListener("scroll", this.onReposition)
 
     this.sync()
   },
@@ -97,6 +102,8 @@ const InkMenu = {
     window.removeEventListener("resize", this.onReposition)
     window.removeEventListener("scroll", this.onReposition, true)
     window.removeEventListener("ink-menu:opened", this.onOtherMenu)
+    window.visualViewport?.removeEventListener("resize", this.onReposition)
+    window.visualViewport?.removeEventListener("scroll", this.onReposition)
   },
 
   // Re-apply client-side state after mount or a patch.
@@ -126,7 +133,8 @@ const InkMenu = {
     const items = this.items()
     const current = items.find((i) => i.classList.contains("is-active"))
     if (current) current.scrollIntoView({ block: "nearest" })
-    if (filter) return filter.focus()
+    // On a phone the keyboard would cover the list; it opens when the box is tapped.
+    if (filter && !touchFirst()) return filter.focus()
     const target = focus === "last" ? items[items.length - 1] : (focus === "current" && current) || items[0]
     if (target) target.focus()
     else this.panel.focus()
@@ -150,15 +158,18 @@ const InkMenu = {
     const width = p.offsetWidth
     const height = p.offsetHeight
     const vw = document.documentElement.clientWidth
-    const vh = window.innerHeight
+    const view = visibleArea()
 
     let left = p.dataset.align === "start" ? t.left : t.right - width
     left = Math.max(EDGE, Math.min(left, vw - width - EDGE))
 
-    const below = vh - t.bottom - GAP - EDGE
-    const above = t.top - GAP - EDGE
+    // A trigger under the keyboard (a bar pinned to the bottom) opens its
+    // panel upwards from the keyboard's edge instead.
+    const anchor = Math.min(t.top - GAP, view.bottom - EDGE)
+    const below = view.bottom - t.bottom - GAP - EDGE
+    const above = anchor - view.top - EDGE
     let top
-    const goBelow = side ? side === "below" : height <= below || below >= above
+    const goBelow = side ? side === "below" && below > 0 : height <= below || below >= above
     this.side = goBelow ? "below" : "above"
     if (goBelow) {
       top = t.bottom + GAP
@@ -166,7 +177,7 @@ const InkMenu = {
     } else {
       const h = Math.min(height, above)
       if (height > above) p.style.maxHeight = `${above}px`
-      top = t.top - GAP - h
+      top = anchor - h
     }
 
     p.style.left = `${Math.round(left)}px`
