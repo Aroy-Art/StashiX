@@ -213,6 +213,18 @@ defmodule StashixWeb.ReaderLiveTest do
       refute has_element?(view, "#slider-marks")
     end
 
+    test "the Notes panel stays open across a reload", %{conn: conn, first: book} do
+      {:ok, view, _html} = live_canonical(conn, ~p"/read/#{book.id}")
+      render_click(view, "open_panel", %{"panel" => "notes"})
+      url = ~p"/read/#{book}?#{[panel: "notes"]}"
+      assert_patch(view, url)
+
+      {:ok, view, _html} = live(conn, url)
+      assert has_element?(view, "#reader-notes-panel")
+      render_click(view, "close_panel")
+      assert_patch(view, ~p"/read/#{book}")
+    end
+
     test "a bookmark is named in the Notes panel", %{conn: conn, user: user, first: book} do
       {:ok, view, _html} = live_canonical(conn, ~p"/read/#{book.id}")
       view |> element("#bookmark-toggle") |> render_click()

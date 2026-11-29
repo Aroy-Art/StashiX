@@ -21,7 +21,10 @@ defmodule StashixWeb.ReaderLive do
     # Text books open in the text reader; this one only shows pages.
     if Library.text_book_file(book, format) do
       {:ok,
-       push_navigate(socket, to: ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at"])}", replace: true)}
+       push_navigate(socket,
+         to: ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q"])}",
+         replace: true
+       )}
     else
       mount_pages(book, format, params, socket)
     end
@@ -87,11 +90,27 @@ defmodule StashixWeb.ReaderLive do
        overlay_visible: true,
        save_timer: nil,
        book_file: book_file,
-       # Notes panel open; mark mode (drag a region on the page).
-       panel: nil,
+       # Notes panel open (kept in the URL, ?panel=notes, so a reload
+       # reopens it); mark mode (drag a region on the page).
+       panel: if(params["panel"] == "notes", do: "notes"),
+       format_param: params["format"],
        marking: false
      )
      |> ReaderAnnotations.init(), layout: false}
+  end
+
+  # Nothing to do: the URL only carries what sync_url/1 put there. Patching
+  # needs this defined.
+  @impl true
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
+
+  # Puts the open panel in the URL, replacing the entry, so a reload reopens
+  # it. One-shot params (?page=0, ?at=) are dropped: a reload resumes from
+  # saved progress instead.
+  defp sync_url(socket) do
+    %{book: book, format_param: format, panel: panel} = socket.assigns
+    query = Enum.reject([format: format, panel: panel], &is_nil(elem(&1, 1)))
+    push_patch(socket, to: ~p"/read/#{book}?#{query}", replace: true)
   end
 
   @impl true
@@ -136,10 +155,10 @@ defmodule StashixWeb.ReaderLive do
 
   def handle_event("open_panel", %{"panel" => "notes"}, socket) do
     panel = if socket.assigns.panel == "notes", do: nil, else: "notes"
-    {:noreply, assign(socket, panel: panel, overlay_visible: true)}
+    {:noreply, socket |> assign(panel: panel, overlay_visible: true) |> sync_url()}
   end
 
-  def handle_event("close_panel", _params, socket), do: {:noreply, assign(socket, :panel, nil)}
+  def handle_event("close_panel", _params, socket), do: {:noreply, socket |> assign(:panel, nil) |> sync_url()}
 
   # The end card sits one step past the last page; stepping back just closes it.
   def handle_event("prev_page", _params, %{assigns: %{at_end: true}} = socket) do

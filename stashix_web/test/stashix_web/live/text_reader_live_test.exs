@@ -299,6 +299,28 @@ defmodule StashixWeb.TextReaderLiveTest do
       view |> element("#text-reader-panel li button") |> render_click()
       assert_push_event(view, "text:goto", %{section: 0, n: 0, query: "ishmael"})
     end
+
+    test "the open panel and the search query survive a reload", %{conn: conn, epub: book} do
+      {view, _html} = open(conn, book)
+
+      render_click(view, "open_panel", %{"panel" => "search"})
+      assert_patch(view, ~p"/read/#{book}/text?#{[panel: "search"]}")
+      view |> element("#text-reader-panel form") |> render_change(%{"q" => "ishmael"})
+      url = ~p"/read/#{book}/text?#{[panel: "search", q: "ishmael"]}"
+      assert_patch(view, url)
+
+      # Reloaded: the panel is open with the query, run once the book is.
+      {:ok, view, _html} = live(conn, url)
+      assert has_element?(view, ~s|#text-reader-panel input[name="q"][value="ishmael"]|)
+      render_hook(view, "loaded", %{"page_count" => 40})
+      assert_push_event(view, "text:search", %{query: "ishmael", server: true})
+      render_async(view)
+      assert has_element?(view, "#text-reader-panel mark", "Ishmael")
+
+      # Closing the panel keeps the query for when it reopens.
+      render_click(view, "close_panel")
+      assert_patch(view, ~p"/read/#{book}/text?#{[q: "ishmael"]}")
+    end
   end
 
   describe "read-aloud" do

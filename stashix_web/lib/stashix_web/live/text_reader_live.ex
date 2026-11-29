@@ -58,7 +58,7 @@ defmodule StashixWeb.TextReaderLive do
     case Library.text_book_file(book, format) do
       nil ->
         # Opens as pages after all (override changed, file gone): comic reader.
-        {:ok, push_navigate(socket, to: ~p"/read/#{param}?#{Map.take(params, ["page", "at"])}", replace: true)}
+        {:ok, push_navigate(socket, to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel"])}", replace: true)}
 
       book_file ->
         # Trapping exits is what makes terminate/2 run when the tab closes or
@@ -81,6 +81,7 @@ defmodule StashixWeb.TextReaderLive do
     settings = user.reader_settings || %{}
 
     engine = if book_file.format == :pdf, do: :pdf, else: :foliate
+    restored_query = if is_binary(params["q"]), do: String.trim(params["q"]), else: ""
     drm? = Stashix.Media.Formats.mobi?(book_file.format) and Stashix.Media.Mobi.drm?(book_file.path)
 
     socket
@@ -140,12 +141,17 @@ defmodule StashixWeb.TextReaderLive do
       current_target: nil,
       data_saver: Accounts.User.ui_setting(user, "data_saver") == "on",
       overlay_visible: true,
-      panel: nil,
+      # The open panel and the search query live in the URL (?panel=, ?q=;
+      # see sync_url/1), so a reload comes back to them. A restored query is
+      # run once the hook has the book open (see "loaded").
+      panel: if(params["panel"] in @panels, do: params["panel"]),
       outline: nil,
-      search_query: "",
+      search_query: restored_query,
       search_results: [],
       search_scanned: 0,
-      search_done: true,
+      search_done: restored_query == "",
+      restore_search: restored_query != "",
+      format_param: params["format"],
       # A link out of the book, waiting for the reader to confirm it.
       external_link: nil,
       save_timer: nil,
@@ -162,6 +168,41 @@ defmodule StashixWeb.TextReaderLive do
     |> ReaderAnnotations.init()
   end
 
+  # Nothing to do: the URL only carries what sync_url/1 put there, which the
+  # assigns already hold. Patching needs this defined.
+  @impl true
+  def handle_params(_params, _uri, socket), do: {:noreply, socket}
+
+  # Puts the open panel and the search query in the URL, replacing the
+  # entry, so a reload reopens them. One-shot params (?page=0, ?at=) are
+  # dropped: a reload resumes from saved progress instead.
+  defp sync_url(socket) do
+    %{book: book, format_param: format, panel: panel, search_query: q} = socket.assigns
+    query = [format: format, panel: panel, q: if(q != "", do: q)] |> Enum.reject(&is_nil(elem(&1, 1)))
+    push_patch(socket, to: ~p"/read/#{book}/text?#{query}", replace: true)
+  end
+
+  defp run_search(socket, query) do
+    socket = assign(socket, search_query: query, search_results: [], search_scanned: 0, search_done: query == "")
+    %{format: format, file_path: path} = socket.assigns
+
+    if query != "" and TextSearch.supported?(format) do
+      # A newer search's result replaces this one's (see handle_async).
+      # Not cancelled: the first one may be extracting the book's text.
+      socket
+      |> start_async(:search, fn -> {query, TextSearch.search(format, path, query)} end)
+      |> push_event("text:search", %{query: query, server: true})
+    else
+      push_event(socket, "text:search", %{query: query})
+    end
+  end
+
+  # The query from the URL, once the book is open to search and mark.
+  defp restore_search(%{assigns: %{restore_search: true, search_query: query}} = socket),
+    do: socket |> assign(:restore_search, false) |> run_search(query)
+
+  defp restore_search(socket), do: socket
+
   defp setting(settings, key, [default | _] = allowed) do
     if settings[key] in allowed, do: settings[key], else: default
   end
@@ -173,7 +214,11 @@ defmodule StashixWeb.TextReaderLive do
     book = sync_page_count(socket.assigns.book, count)
 
     {:noreply,
-     socket |> assign(book: book, page_count: count, loaded: true) |> ReaderAnnotations.push_all() |> pdf_bookmark()}
+     socket
+     |> assign(book: book, page_count: count, loaded: true)
+     |> ReaderAnnotations.push_all()
+     |> pdf_bookmark()
+     |> restore_search()}
   end
 
   def handle_event("failed", _params, socket), do: {:noreply, assign(socket, failed: true)}
@@ -433,10 +478,10 @@ defmodule StashixWeb.TextReaderLive do
 
   def handle_event("open_panel", %{"panel" => panel}, socket) when panel in @panels do
     panel = if socket.assigns.panel == panel, do: nil, else: panel
-    {:noreply, assign(socket, panel: panel, overlay_visible: true)}
+    {:noreply, socket |> assign(panel: panel, overlay_visible: true) |> sync_url()}
   end
 
-  def handle_event("close_panel", _params, socket), do: {:noreply, assign(socket, :panel, nil)}
+  def handle_event("close_panel", _params, socket), do: {:noreply, socket |> assign(:panel, nil) |> sync_url()}
 
   def handle_event("search", %{"q" => query}, socket) do
     query = String.trim(query)
@@ -444,19 +489,7 @@ defmodule StashixWeb.TextReaderLive do
     if query == socket.assigns.search_query do
       {:noreply, socket}
     else
-      socket = assign(socket, search_query: query, search_results: [], search_scanned: 0, search_done: query == "")
-      %{format: format, file_path: path} = socket.assigns
-
-      if query != "" and TextSearch.supported?(format) do
-        # A newer search's result replaces this one's (see handle_async).
-        # Not cancelled: the first one may be extracting the book's text.
-        {:noreply,
-         socket
-         |> start_async(:search, fn -> {query, TextSearch.search(format, path, query)} end)
-         |> push_event("text:search", %{query: query, server: true})}
-      else
-        {:noreply, push_event(socket, "text:search", %{query: query})}
-      end
+      {:noreply, socket |> assign(restore_search: false) |> run_search(query) |> sync_url()}
     end
   end
 
