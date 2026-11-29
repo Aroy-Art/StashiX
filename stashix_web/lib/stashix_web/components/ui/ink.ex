@@ -37,17 +37,17 @@ defmodule StashixWeb.UI.Ink do
   def ink_button(assigns) do
     ~H"""
     <.clickable
-      class={[
-        button_class(@variant, @size),
-        "whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none",
-        @class
-      ]}
+      class={[ink_button_class(@variant, @size), @class]}
       {@rest}
     >
       {render_slot(@inner_block)}
     </.clickable>
     """
   end
+
+  @doc "Classes of an `ink_button/1`, for a control that cannot be one (a menu trigger)."
+  def ink_button_class(variant \\ "primary", size \\ "lg"),
+    do: [button_class(variant, size), "whitespace-nowrap disabled:opacity-40 disabled:pointer-events-none"]
 
   defp button_class("primary", size),
     do: [
@@ -115,18 +115,16 @@ defmodule StashixWeb.UI.Ink do
 
   def icon_button(assigns) do
     ~H"""
-    <.clickable
-      aria-label={@label}
-      class={[
-        "flex items-center justify-center w-8 h-8 rounded-full bg-fg/5 hover:bg-fg/15 text-fg-soft hover:text-fg backdrop-blur-sm transition-colors flex-shrink-0",
-        @class
-      ]}
-      {@rest}
-    >
+    <.clickable aria-label={@label} class={[icon_button_class(), @class]} {@rest}>
       <.icon name={@icon} class="w-4 h-4" />
     </.clickable>
     """
   end
+
+  @doc "Classes of an `icon_button/1`, for a control that cannot be one (a menu trigger)."
+  def icon_button_class,
+    do:
+      "flex items-center justify-center w-8 h-8 rounded-full bg-fg/5 hover:bg-fg/15 text-fg-soft hover:text-fg backdrop-blur-sm transition-colors flex-shrink-0 disabled:opacity-40 disabled:pointer-events-none"
 
   @doc """
   Underlined inline action. `accent` has the heavy violet underline used for
@@ -157,7 +155,7 @@ defmodule StashixWeb.UI.Ink do
 
   def text_link_class(tone),
     do: [
-      "inline-flex items-center font-medium hover:text-fg underline underline-offset-4 transition-colors",
+      "inline-flex items-center font-medium hover:text-fg underline underline-offset-4 transition-colors disabled:text-faint disabled:no-underline disabled:pointer-events-none",
       if(tone == "accent",
         do: "gap-1.5 text-sm md:text-base text-fg-soft decoration-2 decoration-accent hover:decoration-accent",
         else: "gap-2 text-sm text-fg-soft decoration-fg/25 hover:decoration-fg"

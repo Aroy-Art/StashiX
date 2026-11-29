@@ -42,6 +42,7 @@ defmodule StashixWeb.UI.Menu do
     attr :class, :any
     attr :label, :string, doc: "accessible name, for icon-only triggers"
     attr :title, :string
+    attr :disabled, :boolean
   end
 
   slot :inner_block, required: true
@@ -61,6 +62,7 @@ defmodule StashixWeb.UI.Menu do
         aria-controls={"#{@id}-panel"}
         aria-label={trigger[:label]}
         title={trigger[:title]}
+        disabled={trigger[:disabled]}
         class={trigger[:class]}
       >
         {render_slot(trigger)}
@@ -183,6 +185,33 @@ defmodule StashixWeb.UI.Menu do
     ]
   end
 
+  @doc """
+  Box at the top of a menu that narrows its items to those whose
+  `data-label` (or text) contains what is typed. Stays put while the list
+  scrolls. Add a `<p data-menu-empty hidden>` to say when nothing matches.
+  """
+  attr :placeholder, :string, required: true
+  attr :label, :string, default: nil, doc: "accessible name; defaults to the placeholder"
+  attr :class, :any, default: "px-1.5 pb-1.5 mb-1"
+
+  def menu_filter(assigns) do
+    ~H"""
+    <div class={["sticky -top-1.5 z-10 -mx-1.5 bg-raised", @class]}>
+      <%!-- form="" detaches the box from the surrounding form, so typing
+           in it neither submits nor fires phx-change. --%>
+      <input
+        type="text"
+        form=""
+        data-menu-filter
+        placeholder={@placeholder}
+        aria-label={@label || @placeholder}
+        autocomplete="off"
+        class="w-full bg-surface border border-line rounded-sm px-2.5 py-1.5 text-sm text-fg placeholder-faint focus:outline-none focus:border-ink"
+      />
+    </div>
+    """
+  end
+
   @doc "Hairline between groups of menu items."
   def menu_separator(assigns) do
     ~H"""
@@ -262,19 +291,12 @@ defmodule StashixWeb.UI.Menu do
         data-align={if @variant == "field", do: "start", else: @align}
         class={[@base, "max-w-[min(24rem,calc(100vw-1rem))]"]}
       >
-        <div :if={@searchable} class="sticky -top-1.5 z-10 -mt-1.5 -mx-1.5 mb-1.5 p-1.5 bg-raised">
-          <%!-- form="" detaches the box from the surrounding form, so typing
-               in it neither submits nor fires phx-change. --%>
-          <input
-            type="text"
-            form=""
-            data-menu-filter
-            placeholder={gettext("Type to filter")}
-            aria-label={gettext("Filter options")}
-            autocomplete="off"
-            class="w-full bg-surface border border-line rounded-sm px-2.5 py-1.5 text-sm text-fg placeholder-faint focus:outline-none focus:border-ink"
-          />
-        </div>
+        <.menu_filter
+          :if={@searchable}
+          placeholder={gettext("Type to filter")}
+          label={gettext("Filter options")}
+          class="-mt-1.5 p-1.5 mb-1.5"
+        />
         <button
           :for={{label, option_value} <- @options}
           type="button"

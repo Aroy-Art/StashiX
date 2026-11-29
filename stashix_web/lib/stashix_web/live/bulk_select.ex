@@ -118,7 +118,7 @@ defmodule StashixWeb.BulkSelect do
         aria-label={gettext("Selection")}
         class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 rounded-lg bg-raised text-fg ring-1 ring-edge shadow-2xl"
       >
-        <p class="text-sm tabular-nums">
+        <p class="flex-1 min-w-0 text-sm tabular-nums">
           <%= cond do %>
             <% @notice && @notice.id -> %>
               <.link navigate={~p"/collection/#{@notice.id}"} class="text-ink hover:underline">{@notice.text}</.link>
@@ -130,29 +130,20 @@ defmodule StashixWeb.BulkSelect do
               <span class="font-semibold">{ngettext("1 selected", "%{count} selected", length(@items))}</span>
           <% end %>
         </p>
-        <div class="ml-auto flex items-center gap-3">
-          <.ink_menu id={"#{@id}-menu"} align="end" panel_class="w-72 max-w-[calc(100vw-2rem)]">
-            <:trigger
-              class={[
-                "inline-flex items-center gap-2 h-9 px-4 rounded-full text-sm font-semibold transition-colors",
-                if(@items == [], do: "bg-fg/10 text-muted pointer-events-none", else: "bg-ink text-zinc-950")
-              ]}
-              label={gettext("Add to collection")}
-            >
+        <%!-- On a phone the actions get their own row under the status line,
+             which keeps Clear and close next to it. --%>
+        <div class="order-last w-full flex items-center gap-3 sm:order-none sm:w-auto">
+          <.ink_menu
+            id={"#{@id}-menu"}
+            align="end"
+            class="flex-1 sm:flex-none"
+            panel_class="w-72 max-w-[calc(100vw-2rem)]"
+          >
+            <:trigger class={[ink_button_class("primary", "md"), "w-full"]} disabled={@items == []}>
               <.icon name="lucide-plus" class="w-4 h-4" /> {gettext("Add to collection")}
               <.icon name="lucide-chevron-up" class="w-3.5 h-3.5" />
             </:trigger>
-            <div :if={@collections != []} class="sticky -top-1.5 z-10 -mx-1.5 mb-1 px-1.5 pb-1.5 bg-raised">
-              <input
-                type="text"
-                form=""
-                data-menu-filter
-                placeholder={gettext("Find a collection")}
-                aria-label={gettext("Find a collection")}
-                autocomplete="off"
-                class="w-full bg-surface border border-line rounded-sm px-2.5 py-1.5 text-sm text-fg placeholder-faint focus:outline-none focus:border-ink"
-              />
-            </div>
+            <.menu_filter :if={@collections != []} placeholder={gettext("Find a collection")} />
             <.menu_item
               :for={c <- @collections}
               icon="lucide-gallery-vertical-end"
@@ -170,13 +161,7 @@ defmodule StashixWeb.BulkSelect do
             <.menu_item icon="lucide-plus" phx-click="new" phx-target={@myself}>{gettext("New collection…")}</.menu_item>
           </.ink_menu>
           <.ink_menu id={"#{@id}-more"} align="end" panel_class="w-56">
-            <:trigger
-              class={[
-                "inline-flex items-center justify-center w-9 h-9 rounded-full transition-colors",
-                if(@items == [], do: "text-faint pointer-events-none", else: "text-fg-soft hover:text-fg hover:bg-fg/10")
-              ]}
-              label={gettext("More actions")}
-            >
+            <:trigger class={icon_button_class()} label={gettext("More actions")} disabled={@items == []}>
               <.icon name="lucide-ellipsis" class="w-4 h-4" />
             </:trigger>
             <.menu_item icon="lucide-circle-check-big" phx-click="read" phx-value-read="true" phx-target={@myself}>
@@ -190,11 +175,12 @@ defmodule StashixWeb.BulkSelect do
               {gettext("Download as ZIP")}
             </.menu_item>
           </.ink_menu>
+        </div>
+        <div class="flex items-center gap-3">
           <.text_link
             type="button"
             tone="subtle"
             disabled={@items == []}
-            class="disabled:text-faint disabled:no-underline disabled:cursor-default"
             phx-click={JS.dispatch("bulk:clear", to: "##{@id}")}
           >
             {gettext("Clear")}

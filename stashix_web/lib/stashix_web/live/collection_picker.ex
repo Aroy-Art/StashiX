@@ -80,17 +80,7 @@ defmodule StashixWeb.CollectionPicker do
           <.icon name="lucide-chevron-down" class="w-3.5 h-3.5 -ml-1" />
         </:trigger>
         <.menu_label>{gettext("Add “%{title}” to…", title: @title)}</.menu_label>
-        <div :if={@collections != []} class="sticky -top-1.5 z-10 -mx-1.5 mb-1 px-1.5 pb-1.5 bg-raised">
-          <input
-            type="text"
-            form=""
-            data-menu-filter
-            placeholder={gettext("Find a collection")}
-            aria-label={gettext("Find a collection")}
-            autocomplete="off"
-            class="w-full bg-surface border border-line rounded-sm px-2.5 py-1.5 text-sm text-fg placeholder-faint focus:outline-none focus:border-ink"
-          />
-        </div>
+        <.menu_filter :if={@collections != []} placeholder={gettext("Find a collection")} />
         <.menu_item
           :for={c <- @collections}
           id={"#{@id}-#{c.id}"}
