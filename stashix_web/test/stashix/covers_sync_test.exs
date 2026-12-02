@@ -15,7 +15,11 @@ defmodule Stashix.CoversSyncTest do
     Application.put_env(:stashix, :thumbnail_dir, thumbs)
 
     on_exit(fn ->
-      Application.put_env(:stashix, :thumbnail_dir, old_thumbs)
+      # Other tests delete the key; putting back nil would hide the default.
+      if old_thumbs,
+        do: Application.put_env(:stashix, :thumbnail_dir, old_thumbs),
+        else: Application.delete_env(:stashix, :thumbnail_dir)
+
       File.rm_rf!(dir)
     end)
 
