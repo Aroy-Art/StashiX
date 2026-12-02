@@ -76,17 +76,34 @@ defmodule StashixWeb.UI.Dialog do
       <button phx-click={show_lightbox("cover-lightbox")}>…</button>
       <.lightbox id="cover-lightbox" src={@full_url} alt={@title} />
 
+  Several pictures go in `slide`s instead of `src`; it opens on the first.
+  A slide's `caption` sits under it, with the slide's inner block (a menu,
+  say) beside it.
+
+      <.lightbox id="covers" label="Covers">
+        <:slide :for={c <- @covers} src={c.url} caption={c.caption}>…</:slide>
+      </.lightbox>
+
   The `Lightbox` hook (`assets/js/hooks/lightbox.js`) zooms it: the mouse
   wheel, a click on the picture, a pinch, and `+` / `-` / `0`; once zoomed,
-  a drag pans. A click around the picture, Escape or the ✕ closes it. The
-  picture loads only once it is opened.
+  a drag pans. Between slides: the ‹ › buttons, the arrow keys, or a swipe
+  while not zoomed. A click around the picture, Escape or the ✕ closes it.
+  Pictures load only once they are shown.
   """
   attr :id, :string, required: true
-  attr :src, :string, required: true
+  attr :src, :string, default: nil, doc: "the picture, when there is only one"
   attr :alt, :string, default: ""
   attr :label, :string, default: nil, doc: "accessible name of the dialog; `alt` when not given"
 
+  slot :slide, doc: "one of several pictures" do
+    attr :src, :string, required: true
+    attr :alt, :string
+    attr :caption, :string
+  end
+
   def lightbox(assigns) do
+    assigns = assign(assigns, :slides, if(assigns.slide == [], do: [%{src: assigns.src}], else: assigns.slide))
+
     ~H"""
     <dialog
       id={@id}
@@ -95,18 +112,53 @@ defmodule StashixWeb.UI.Dialog do
       aria-label={@label || @alt}
       class="lightbox scheme-dark"
     >
-      <img
-        src={@src}
-        alt={@alt}
-        loading="lazy"
-        draggable="false"
-        phx-mounted={JS.ignore_attributes(["style"])}
-        class="max-h-[90vh] max-w-[90vw] object-contain rounded-md"
-      />
+      <figure
+        :for={{slide, i} <- Enum.with_index(@slides)}
+        data-lightbox-slide
+        hidden={i > 0}
+        phx-mounted={JS.ignore_attributes(["hidden"])}
+        class="lightbox-slide"
+      >
+        <img
+          src={slide.src}
+          alt={slide[:alt] || @alt}
+          loading="lazy"
+          draggable="false"
+          phx-mounted={JS.ignore_attributes(["style"])}
+          class={[
+            "max-w-[90vw] object-contain rounded-md",
+            if(captioned?(slide), do: "max-h-[calc(100dvh-8rem)]", else: "max-h-[90vh]")
+          ]}
+        />
+        <figcaption
+          :if={captioned?(slide)}
+          data-lightbox-ui
+          class="fixed bottom-5 inset-x-0 mx-auto w-fit flex items-center gap-2 text-sm text-fg-soft tabular-nums"
+        >
+          <span :if={slide[:caption]}>{slide.caption}</span>
+          {slide[:inner_block] && render_slot(slide)}
+        </figcaption>
+      </figure>
+      <div :if={length(@slides) > 1} data-lightbox-ui>
+        <.icon_button
+          icon="lucide-chevron-left"
+          label={gettext("Previous")}
+          class="fixed left-4 top-1/2 -translate-y-1/2"
+          data-lightbox-step="-1"
+        />
+        <.icon_button
+          icon="lucide-chevron-right"
+          label={gettext("Next")}
+          class="fixed right-4 top-1/2 -translate-y-1/2"
+          data-lightbox-step="1"
+        />
+      </div>
       <.icon_button icon="lucide-x" label={gettext("Close")} class="fixed top-4 right-4" data-lightbox-close />
     </dialog>
     """
   end
+
+  defp captioned?(slide), do: slide[:caption] != nil or slide[:inner_block] != nil
 
   @doc "Opens the `lightbox/1` with this `id`."
   def show_lightbox(js \\ %JS{}, id), do: JS.dispatch(js, "stashix:show-modal", to: "##{id}")

@@ -76,6 +76,23 @@ defmodule StashixWeb.SeriesLiveTest do
     assert render(view) =~ "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
   end
 
+  test "several folder covers: a 1/N badge and a lightbox that steps through them, main first",
+       %{conn: conn, series_id: series_id} do
+    poster = Repo.insert!(%Stashix.Library.SeriesCover{series_id: series_id, path: "/nonexistent/poster.jpg"})
+    main = Repo.insert!(%Stashix.Library.SeriesCover{series_id: series_id, path: "/nonexistent/cover.jpg", main: true})
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/series/#{series_id}")
+    assert has_element?(view, ".cover-stack-top", "1/2")
+
+    slides = view |> element("dialog.lightbox") |> render() |> Floki.parse_fragment!()
+    assert ["Cover 1 of 2", "Cover 2 of 2"] = slides |> Floki.find("figcaption span") |> Enum.map(&Floki.text/1)
+
+    assert [first, second] = slides |> Floki.find("figure img") |> Floki.attribute("src")
+    assert first =~ "/api/series/#{series_id}/covers/#{main.id}?"
+    assert second =~ "/api/series/#{series_id}/covers/#{poster.id}?"
+    assert has_element?(view, "dialog.lightbox [data-lightbox-step]")
+  end
+
   defp write_cbz(dir, filename) do
     {:ok, {_, data}} = :zip.create(String.to_charlist(filename), [{~c"page1.jpg", "fake jpeg #{filename}"}], [:memory])
     File.write!(Path.join(dir, filename), data)

@@ -567,17 +567,29 @@
 .lightbox::backdrop {
   background: rgb(0 0 0 / 0.92);
 }
-.lightbox > img {
+.lightbox-slide {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  grid-area: 1 / 1;
+}
+.lightbox-slide[hidden] {
+  display: none;
+}
+.lightbox-slide > img {
   box-shadow: 0 30px 80px -20px #000;
   cursor: zoom-in;
   user-select: none;
   -webkit-user-drag: none;
 }
-.lightbox[data-zoomed] > img {
+.lightbox[data-zoomed] .lightbox-slide > img {
   cursor: grab;
 }
-.lightbox[data-dragging] > img {
+.lightbox[data-dragging] .lightbox-slide > img {
   cursor: grabbing;
+}
+.lightbox [data-lightbox-ui] {
+  cursor: auto;
 }
 
 /* Series cards: two more covers tucked behind the first fan out on hover.

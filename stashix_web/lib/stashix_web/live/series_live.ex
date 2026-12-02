@@ -57,6 +57,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: cover_book,
        folder_cover: folder_cover,
+       covers: load_covers(socket.assigns.access, series, folder_cover),
        continue_book: continue_book,
        summary_info: summary_info,
        scanning: false,
@@ -471,6 +472,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: List.first(books),
        folder_cover: folder_cover,
+       covers: load_covers(socket.assigns.access, series, folder_cover),
        continue_book: find_continue_book(books, progress_map),
        summary_info: derive_summary(series, books),
        file_formats: Library.series_file_formats(socket.assigns.access, series.id)
@@ -484,9 +486,10 @@ defmodule StashixWeb.SeriesLive do
   end
 
   def handle_info({:series_cover_updated, _series_id}, socket) do
-    folder_cover = Library.series_folder_cover(socket.assigns.access, socket.assigns.series)
+    %{access: access, series: series} = socket.assigns
+    folder_cover = Library.series_folder_cover(access, series)
 
-    {:noreply, assign(socket, folder_cover: folder_cover)}
+    {:noreply, assign(socket, folder_cover: folder_cover, covers: load_covers(access, series, folder_cover))}
   end
 
   def handle_info({:scan_progress, _}, socket), do: {:noreply, socket}
@@ -636,6 +639,13 @@ defmodule StashixWeb.SeriesLive do
   defp sort_books(books, "issue_desc"), do: books |> Library.sort_reading_order() |> Enum.reverse()
   defp sort_books(books, _), do: Library.sort_reading_order(books)
 
+  # The folder covers, for the hero's lightbox; none when the hero shows the
+  # first issue's cover instead.
+  defp load_covers(_access, _series, nil), do: []
+
+  defp load_covers(access, series, _folder_cover),
+    do: access |> Library.list_series_covers(series.id) |> cover_slides(~p"/api/series/#{series.id}/covers")
+
   @impl true
   def render(assigns) do
     ~H"""
@@ -754,6 +764,7 @@ defmodule StashixWeb.SeriesLive do
           full_src={has_cover && StashixWeb.CoverUrl.put_query(cover_base, s: "xl")}
           alt={@series.name}
           blurhash={if @folder_cover, do: @folder_cover.blurhash, else: has_cover && @cover_book.cover.blurhash}
+          covers={@covers}
           stack={
             if User.ui_setting(@current_user, "data_saver") == "on",
               do: [],

@@ -1534,6 +1534,7 @@ msgstr "Weitere Leseoptionen"
 msgid "Most issues"
 msgstr "Meiste Ausgaben"
 
+#: lib/stashix_web/components/ui/dialog.ex
 #: lib/stashix_web/live/book_live.ex
 #, elixir-autogen, elixir-format
 msgid "Next"
@@ -1663,6 +1664,7 @@ msgstr "Seite %{page} von %{count}"
 msgid "Preview"
 msgstr "Vorschau"
 
+#: lib/stashix_web/components/ui/dialog.ex
 #: lib/stashix_web/live/book_live.ex
 #, elixir-autogen, elixir-format
 msgid "Previous"
@@ -6248,3 +6250,20 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "View the marked area full screen"
 msgstr ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "%{caption} · from the file"
+msgstr ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "1 cover"
+msgid_plural "%{count} covers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Cover %{n} of %{count}"
+msgstr "Seite %{page} von %{count}"

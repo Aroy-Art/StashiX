@@ -227,10 +227,18 @@ Data and scanner only; the UI still shows the main cover.
   can be stale. Also left bare: small spots that only have ids (series
   stacks, collection mosaics, page backdrops, admin lists); they keep the
   one-day cache.*
-- [ ] `hero_cover` / `lightbox`: accept a list of covers. Badge `1/N` on the
+- [x] `hero_cover` / `lightbox`: accept a list of covers. Badge `1/N` on the
   hero when N > 1; lightbox gets prev/next buttons, arrow keys and swipe,
   caption "Cover 2 of 4" (+ "From file" for embedded). Built from ink
   components (`/dev/ui`), add a `/dev/ui` example. Main cover opens first.
+  *Done: `lightbox` takes `:slide` entries (src, caption, an inner block
+  beside the caption for box 4's menu); one picture still works with `src`.
+  The hook hides all but the shown slide, swipes only when not zoomed, and
+  goes back to the first on close. `hero_cover covers=` comes from
+  `DetailComponents.cover_slides/2`, empty for a single cover. The series
+  hero lists folder covers only; when it shows the first issue's cover
+  instead (no folder cover, or S8) it stays a single picture. Badge is a
+  static `pill`. Checked in a browser: buttons, arrows, swipe, reopen.*
 - [ ] Admin pin: in the lightbox's ⋯ menu, "Use as main cover" on a
   non-main variant and "Reset main cover" when pinned. `Covers.pin/2`,
   `Covers.unpin/1`; broadcasts `{:cover_updated, …}` so open pages swap.

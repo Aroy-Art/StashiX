@@ -3,27 +3,33 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-// Lightbox: zoom and pan for a <.lightbox> (a native <dialog> holding one
-// picture, opened with "stashix:show-modal").
+// Lightbox: zoom and pan for a <.lightbox> (a native <dialog> holding one or
+// more pictures, each in a [data-lightbox-slide], opened with
+// "stashix:show-modal").
 //
 //   wheel            zoom around the pointer
 //   click / tap      2.5× at that spot, or back to fit when zoomed
 //   pinch            zoom around the fingers, and pan as they move
 //   drag             pan, once zoomed
 //   + - 0            zoom in, out, back to fit
+//   ← → / swipe / ‹ ›  previous, next picture (a swipe only when not zoomed)
 //
-// A click on the backdrop, Escape or the ✕ closes it; closing resets the zoom.
-// The picture's transform is translate(x, y) scale(s) about its centre.
+// A click on the backdrop, Escape or the ✕ closes it; closing resets the zoom
+// and goes back to the first picture. Clicks in [data-lightbox-ui] (the
+// buttons, a caption's menu) are left alone. The shown picture's transform
+// is translate(x, y) scale(s) about its centre.
 
 const MAX = 8
 const CLICK_ZOOM = 2.5
 const STEP = 1.5
 const MOVE_SLOP = 4
+const SWIPE = 60
 
 const Lightbox = {
   mounted() {
     const el = this.el
-    this.img = el.querySelector("img")
+    this.index = 0
+    this.show(0)
     this.pointers = new Map()
     this.s = 1
     this.x = 0
@@ -31,7 +37,7 @@ const Lightbox = {
     this.moved = false
     this.pressedOn = null
 
-    el.addEventListener("close", () => this.reset(false))
+    el.addEventListener("close", () => this.show(0))
 
     el.addEventListener(
       "wheel",
@@ -45,10 +51,12 @@ const Lightbox = {
 
     el.addEventListener("pointerdown", (e) => {
       this.pressedOn = e.target
-      if (e.target.closest("[data-lightbox-close]")) return
+      if (e.target.closest("[data-lightbox-close], [data-lightbox-ui]")) return
       if (this.pointers.size === 0) {
         this.moved = false
         this.travel = 0
+        this.pinched = false
+        this.start = { x: e.clientX, y: e.clientY }
       }
       this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
       try {
@@ -56,7 +64,7 @@ const Lightbox = {
       } catch {
         // The pointer is already gone.
       }
-      if (this.pointers.size > 1) this.moved = true
+      if (this.pointers.size > 1) this.moved = this.pinched = true
       el.toggleAttribute("data-dragging", this.s > 1)
     })
 
@@ -87,8 +95,20 @@ const Lightbox = {
     })
 
     const release = (e) => {
-      this.pointers.delete(e.pointerId)
-      if (this.pointers.size === 0) el.removeAttribute("data-dragging")
+      if (!this.pointers.delete(e.pointerId)) return
+      if (this.pointers.size > 0) return
+      el.removeAttribute("data-dragging")
+      // A sideways swipe on the unzoomed picture turns to the next one.
+      const dx = e.clientX - this.start.x
+      const dy = e.clientY - this.start.y
+      if (
+        e.type === "pointerup" &&
+        this.s <= 1 &&
+        !this.pinched &&
+        Math.abs(dx) > SWIPE &&
+        Math.abs(dx) > 2 * Math.abs(dy)
+      )
+        this.step(dx < 0 ? 1 : -1)
     }
     el.addEventListener("pointerup", release)
     el.addEventListener("pointercancel", release)
@@ -97,6 +117,9 @@ const Lightbox = {
     // press began.
     el.addEventListener("click", (e) => {
       if (e.target.closest("[data-lightbox-close]")) return el.close()
+      const step = e.target.closest("[data-lightbox-step]")
+      if (step) return this.step(Number(step.dataset.lightboxStep))
+      if (e.target.closest("[data-lightbox-ui]")) return
       if (this.moved) return
       if (this.pressedOn === this.img) {
         if (this.s > 1) this.reset(true)
@@ -111,9 +134,31 @@ const Lightbox = {
       if (e.key === "+" || e.key === "=") this.zoomAt(cx, cy, this.s * STEP, true)
       else if (e.key === "-") this.zoomAt(cx, cy, this.s / STEP, true)
       else if (e.key === "0") this.reset(true)
+      else if (e.key === "ArrowLeft" && this.slides.length > 1) this.step(-1)
+      else if (e.key === "ArrowRight" && this.slides.length > 1) this.step(1)
       else return
       e.preventDefault()
     })
+  },
+
+  // A LiveView patch can add or drop slides: keep showing one that exists.
+  updated() {
+    this.show(Math.min(this.index, this.el.querySelectorAll("[data-lightbox-slide]").length - 1))
+  },
+
+  step(by) {
+    const n = this.slides.length
+    if (n > 1) this.show((this.index + by + n) % n)
+  },
+
+  // Shows slide `i` (unzoomed) and hides the rest.
+  show(i) {
+    this.slides = [...this.el.querySelectorAll("[data-lightbox-slide]")]
+    this.index = Math.max(i, 0)
+    if (this.img) this.reset(false)
+    this.slides.forEach((slide, j) => (slide.hidden = j !== this.index))
+    this.img = this.slides[this.index]?.querySelector("img")
+    this.reset(false)
   },
 
   // Zooms to `next`, keeping the screen point (px, py) still.
@@ -165,6 +210,7 @@ const Lightbox = {
   },
 
   apply(animate) {
+    if (!this.img) return
     this.img.style.transition = animate ? "transform 200ms ease" : "none"
     this.img.style.transform = `translate(${this.x}px, ${this.y}px) scale(${this.s})`
     this.el.toggleAttribute("data-zoomed", this.s > 1)

@@ -62,9 +62,13 @@ defmodule StashixWeb.BookLive do
        annotations: Stashix.Annotations.list(socket.assigns.current_user.id, book.id),
        book_details: Library.get_book_details(socket.assigns.access, book.id),
        all_publishers: Library.list_all_publishers(),
-       in_collections: Stashix.Collections.holding_book(socket.assigns.current_user, socket.assigns.access, book.id)
+       in_collections: Stashix.Collections.holding_book(socket.assigns.current_user, socket.assigns.access, book.id),
+       covers: load_covers(socket.assigns.access, book)
      )}
   end
+
+  defp load_covers(access, book),
+    do: access |> Library.list_book_covers(book.id) |> cover_slides(~p"/api/books/#{book.id}/covers")
 
   @impl true
   def handle_params(params, _uri, socket) do
@@ -179,7 +183,7 @@ defmodule StashixWeb.BookLive do
   def handle_info({:cover_updated, book_id}, socket) do
     if socket.assigns.book.id == book_id do
       book = Library.get_book_with_series(socket.assigns.access, book_id)
-      {:noreply, assign(socket, book: book)}
+      {:noreply, assign(socket, book: book, covers: load_covers(socket.assigns.access, book))}
     else
       {:noreply, socket}
     end
@@ -540,6 +544,7 @@ defmodule StashixWeb.BookLive do
           full_src={@book.cover && StashixWeb.CoverUrl.book(@book, s: "xl")}
           alt={@book.title}
           blurhash={@book.cover && @book.cover.blurhash}
+          covers={@covers}
         />
 
         <div class="relative min-w-0 flex-1 text-center sm:text-left sm:pb-2">

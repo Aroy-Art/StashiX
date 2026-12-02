@@ -377,6 +377,37 @@ defmodule StashixWeb.Dev.UiLive do
         <.lightbox id="ui-lightbox" src={picture} label="Sample picture" />
       </.specimen>
 
+      <.specimen
+        title="Lightbox with several pictures"
+        note="lightbox :slide — ‹ ›, arrow keys or a swipe; hero_cover covers= adds the 1/N badge"
+      >
+        <% pictures =
+          for color <- ~w(rebeccapurple teal darkorange) do
+            "data:image/svg+xml," <>
+              URI.encode(
+                "<svg xmlns='http://www.w3.org/2000/svg' width='300' height='450'><rect width='300' height='450' fill='#{color}'/></svg>"
+              )
+          end %>
+        <button
+          type="button"
+          phx-click={show_lightbox("ui-lightbox-slides")}
+          class="cursor-zoom-in rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+          aria-label="View the pictures full screen"
+        >
+          <img src={hd(pictures)} alt="" class="h-32 rounded-sm ring-1 ring-fg/10" />
+        </button>
+        <.lightbox id="ui-lightbox-slides" label="Sample pictures">
+          <:slide :for={{src, n} <- Enum.with_index(pictures, 1)} src={src} caption={"Cover #{n} of 3"}>
+            <.ink_menu :if={n > 1} id={"ui-lightbox-menu-#{n}"} align="start">
+              <:trigger class={icon_button_class()} label="Cover options">
+                <.icon name="lucide-ellipsis" class="w-4 h-4" />
+              </:trigger>
+              <.menu_item icon="lucide-pin">Use as main cover</.menu_item>
+            </.ink_menu>
+          </:slide>
+        </.lightbox>
+      </.specimen>
+
       <.specimen title="Panels and figures" note="panel, stat_list, stat, progress_bar, run_bar">
         <.panel variant="indicia" class="w-full max-w-2xl">
           <.stat_list class="px-6 py-5">

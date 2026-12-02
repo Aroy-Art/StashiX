@@ -9,12 +9,17 @@ defmodule StashixWeb.DetailComponents do
   alias Phoenix.LiveView.JS
   import StashixWeb.UI.Icon, only: [icon: 1]
   import StashixWeb.CoreComponents, only: [blurhash_image: 1]
-  import StashixWeb.UI.Ink, only: [panel: 1, stat_list: 1, stat: 1]
+  import StashixWeb.UI.Ink, only: [panel: 1, pill: 1, stat_list: 1, stat: 1]
   import StashixWeb.UI.Dialog, only: [lightbox: 1, show_lightbox: 1]
 
   @doc """
   Hero cover with a zoom lightbox. `stack` is a list of extra cover URLs fanned
   out behind the main cover (used for series).
+
+  `covers` (from `cover_slides/2`) are all the covers when there is more than
+  one, main first: the hero then wears a `1/N` badge and the lightbox steps
+  through them. `cover_actions` is rendered beside each one's caption in the
+  lightbox, given the slide.
   """
   attr :id, :string, required: true
   attr :src, :string, default: nil
@@ -22,6 +27,8 @@ defmodule StashixWeb.DetailComponents do
   attr :alt, :string, default: ""
   attr :blurhash, :string, default: nil
   attr :stack, :list, default: []
+  attr :covers, :list, default: []
+  slot :cover_actions
 
   def hero_cover(assigns) do
     ~H"""
@@ -53,6 +60,15 @@ defmodule StashixWeb.DetailComponents do
               class="w-8 h-8 text-fg opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg"
             />
           </button>
+          <.pill
+            :if={length(@covers) > 1}
+            static
+            tag="span"
+            class="absolute bottom-2 right-2 pointer-events-none"
+            title={ngettext("1 cover", "%{count} covers", length(@covers))}
+          >
+            1/{length(@covers)}
+          </.pill>
         <% else %>
           <div class="w-full h-full flex items-center justify-center bg-raised text-muted">
             <.icon name="lucide-layers" class="w-14 h-14" />
@@ -67,9 +83,35 @@ defmodule StashixWeb.DetailComponents do
       src={@full_src || @src}
       alt={@alt}
       label={gettext("%{title} cover", title: @alt)}
-    />
+    >
+      <:slide :for={c <- @covers} src={c.src} caption={c.caption}>{render_slot(@cover_actions, c)}</:slide>
+    </.lightbox>
     """
   end
+
+  @doc """
+  Lightbox slides for `hero_cover/1` from a list of covers in show order
+  (`Stashix.Library.list_book_covers/2`, `list_series_covers/2`): each with
+  its full-size URL under `base` (`/api/books/:id/covers`) and a caption,
+  "Cover 2 of 4", plus "from the file" for the cover taken from the book
+  itself. None when there is only one cover: the hero then shows it alone.
+  """
+  def cover_slides(covers, base) when length(covers) > 1 do
+    count = length(covers)
+
+    for {cover, n} <- Enum.with_index(covers, 1) do
+      caption = gettext("Cover %{n} of %{count}", n: n, count: count)
+
+      %{
+        cover: cover,
+        src: StashixWeb.CoverUrl.put_query("#{base}/#{cover.id}", v: Stashix.Covers.version(cover), s: "xl"),
+        caption:
+          if(cover.source == :embedded, do: gettext("%{caption} · from the file", caption: caption), else: caption)
+      }
+    end
+  end
+
+  def cover_slides(_covers, _base), do: []
 
   @doc """
   Long text clamped to a few lines, with a toggle to read the rest. The
