@@ -2543,28 +2543,20 @@ defmodule Stashix.Library do
     end
   end
 
-  def create_or_update_cover(book_id, path, blurhash \\ nil) do
-    attrs = %{book_id: book_id, path: path, blurhash: blurhash, main: true}
+  @doc "Stores a cover's blurhash (backfill); nil leaves it unset."
+  def set_cover_blurhash(_cover_id, nil), do: :ok
 
-    case Repo.get_by(BookCover, book_id: book_id, main: true) do
-      nil ->
-        %BookCover{}
-        |> BookCover.changeset(attrs)
-        |> Repo.insert()
-
-      cover ->
-        cover
-        |> BookCover.changeset(Map.delete(attrs, :book_id))
-        |> Repo.update()
-    end
+  def set_cover_blurhash(cover_id, blurhash) do
+    Repo.update_all(from(bc in BookCover, where: bc.id == ^cover_id), set: [blurhash: blurhash])
+    :ok
   end
 
   def list_covers_without_blurhash do
     from(bc in BookCover,
       join: b in Book,
       on: b.id == bc.book_id,
-      where: bc.main and is_nil(bc.blurhash) and not is_nil(bc.path),
-      select: {b.id, bc.path}
+      where: is_nil(bc.blurhash) and not is_nil(bc.path),
+      select: {bc.id, bc.path}
     )
     |> Repo.all()
   end

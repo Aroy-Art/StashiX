@@ -115,7 +115,7 @@ book_covers (existing, changed)
   id, book_id, path, blurhash, timestamps         -- existing
   source    text not null default 'embedded'      -- embedded | sidecar | calibre
   variant   int  not null default 0               -- 0 = base file, N = -N suffix
-  mtime     utc_datetime                          -- of `path`, null for embedded
+  mtime     utc_datetime                          -- of `path`; embedded: of the book file
   size      bigint
   main      bool not null default false
   pinned    bool not null default false
@@ -154,18 +154,24 @@ Data and scanner only; the UI still shows the main cover.
   Replaces `Scanner.find_sidecar_image/1`; `calibre_folder_cover/1` moves in.
   Unit tests for every separator, `-2` vs `-10`, `.JPG`, the exact-stem
   collision.
-- [ ] `Covers.sync_book_covers(book, file_path, calibre_image)`: upsert one
+- [x] `Covers.sync_book_covers(book, file_path, calibre_image)`: upsert one
   row per found file, compute blurhash only for new or changed stamps, delete
   rows whose file is gone (busting their cache), keep the embedded row, then
   `pick_main/1` (pinned → base sidecar/calibre → lowest variant → embedded).
   `Scanner.generate_thumbnail/3` calls it; the embedded thumbnail is only
   extracted when there's no embedded row yet or the book file's hash changed.
   Still broadcasts `{:cover_updated, book_id}`.
+  *Note:* the embedded row's `mtime`/`size` hold the **book file's** stamp
+  (not null as §3 first said), which is how "book changed" is detected.
+  Blurhash reads the image as bytes: libvips caches opens by file name, so
+  a replaced file opened by path decodes as the old image.
 - [ ] AVIF / GIF (S9): add `vips-heif` to the runtime stage of
   `Dockerfile`; test that a `.avif` and an animated `.gif` sidecar each
   give a cover and a blurhash (first frame for GIF).
 - [ ] `ImageResizer`: stamp-aware cache key (S7); `bust_cache/2` takes the
   old stamp. `CoverHelper.serve_cover` unchanged apart from the key.
+  Beware the libvips open cache (see box above): a new key alone still
+  resizes the old decoded image unless the source is read fresh.
 - [ ] FileWatcher: `find_comic_for_stem/1` strips a variant suffix before
   matching, so `Batman 001-2.jpg` rescans `Batman 001.cbz`. Delete events
   count. Test with a temp folder.

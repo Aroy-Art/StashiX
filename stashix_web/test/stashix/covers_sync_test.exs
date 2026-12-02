@@ -1,0 +1,156 @@
+# SPDX-FileCopyrightText: 2026 Aroy <me@aroy-art.com> & Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+defmodule Stashix.CoversSyncTest do
+  use Stashix.DataCase, async: false
+
+  alias Stashix.{Covers, Library, Repo}
+  alias Stashix.Library.BookCover
+
+  setup do
+    dir = Path.join(System.tmp_dir!(), "covers-sync-#{System.unique_integer([:positive])}")
+    thumbs = Path.join(dir, ".thumbs")
+    File.mkdir_p!(thumbs)
+    old_thumbs = Application.get_env(:stashix, :thumbnail_dir)
+    Application.put_env(:stashix, :thumbnail_dir, thumbs)
+
+    on_exit(fn ->
+      Application.put_env(:stashix, :thumbnail_dir, old_thumbs)
+      File.rm_rf!(dir)
+    end)
+
+    {:ok, lib} = Library.create_library(%{name: "Comics", root_path: dir, kind: :comics})
+    {:ok, book} = Library.create_book(%{title: "Saga 001", library_id: lib.id, type: "standalone"})
+    cbz = Path.join(dir, "Saga 001.cbz")
+    write_cbz(cbz, :blue)
+    Phoenix.PubSub.subscribe(Stashix.PubSub, "scan:#{lib.id}")
+
+    %{dir: dir, thumbs: thumbs, book: book, cbz: cbz}
+  end
+
+  defp image(color), do: Image.new!(8, 12, color: color) |> Image.write!(:memory, suffix: ".jpg")
+
+  defp write_cbz(path, color) do
+    {:ok, _} = :zip.create(String.to_charlist(path), [{~c"page001.jpg", image(color)}])
+  end
+
+  defp write_image(dir, name, color \\ :red), do: File.write!(Path.join(dir, name), image(color))
+
+  defp covers(book) do
+    from(c in BookCover, where: c.book_id == ^book.id, order_by: [c.source, c.variant])
+    |> Repo.all()
+    |> Enum.map(&{&1.source, Path.basename(&1.path), &1.variant, &1.main})
+  end
+
+  test "a book with no sidecar gets its embedded cover as main", %{book: book, cbz: cbz} do
+    assert %BookCover{source: :embedded, main: true, blurhash: hash} = Covers.sync_book_covers(book, cbz)
+    assert hash
+    assert covers(book) == [{:embedded, "#{book.id}.jpg", 0, true}]
+    assert_received {:cover_updated, _}
+  end
+
+  test "sidecars and variants are stored; the base sidecar is main", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001-2.png")
+    write_image(dir, "Saga 001.jpg")
+
+    main = Covers.sync_book_covers(book, cbz)
+    assert {main.source, main.path, main.blurhash != nil} == {:sidecar, Path.join(dir, "Saga 001.jpg"), true}
+
+    assert covers(book) == [
+             {:embedded, "#{book.id}.jpg", 0, false},
+             {:sidecar, "Saga 001.jpg", 0, true},
+             {:sidecar, "Saga 001-2.png", 2, false}
+           ]
+  end
+
+  test "with only variants, the lowest is main", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001-10.jpg")
+    write_image(dir, "Saga 001-2.jpg")
+    assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001-2.jpg"
+  end
+
+  test "a second sync with nothing changed touches nothing", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001.jpg")
+    Covers.sync_book_covers(book, cbz)
+    assert_received {:cover_updated, _}
+
+    before = Repo.all(BookCover) |> Map.new(&{&1.id, &1.updated_at})
+    Covers.sync_book_covers(book, cbz)
+    refute_received {:cover_updated, _}
+    assert Repo.all(BookCover) |> Map.new(&{&1.id, &1.updated_at}) == before
+  end
+
+  test "a replaced sidecar gets a new blurhash", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001.jpg", :red)
+    %{blurhash: red} = Covers.sync_book_covers(book, cbz)
+
+    path = Path.join(dir, "Saga 001.jpg")
+    File.write!(path, Image.new!(16, 24, color: :green) |> Image.write!(:memory, suffix: ".jpg"))
+    File.touch!(path, System.os_time(:second) + 5)
+
+    assert %{blurhash: green} = Covers.sync_book_covers(book, cbz)
+    assert green != red
+  end
+
+  test "a deleted sidecar's row goes and main falls back", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001.jpg")
+    write_image(dir, "Saga 001-1.jpg")
+    Covers.sync_book_covers(book, cbz)
+
+    File.rm!(Path.join(dir, "Saga 001.jpg"))
+    assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001-1.jpg"
+
+    File.rm!(Path.join(dir, "Saga 001-1.jpg"))
+    assert %{source: :embedded, main: true} = Covers.sync_book_covers(book, cbz)
+    assert covers(book) == [{:embedded, "#{book.id}.jpg", 0, true}]
+    assert File.exists?(cbz)
+  end
+
+  test "a pinned cover stays main while its file exists", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001.jpg")
+    write_image(dir, "Saga 001-1.jpg")
+    Covers.sync_book_covers(book, cbz)
+
+    Repo.update_all(from(c in BookCover, where: c.book_id == ^book.id and c.variant == 1), set: [pinned: true])
+    assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001-1.jpg"
+
+    File.rm!(Path.join(dir, "Saga 001-1.jpg"))
+    assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001.jpg"
+  end
+
+  test "the embedded cover is only extracted again when the book changes", %{book: book, cbz: cbz} do
+    %{path: thumb} = Covers.sync_book_covers(book, cbz)
+    File.write!(thumb, "marker")
+
+    Covers.sync_book_covers(book, cbz)
+    assert File.read!(thumb) == "marker"
+
+    write_cbz(cbz, :green)
+    File.touch!(cbz, System.os_time(:second) + 5)
+    Covers.sync_book_covers(book, cbz)
+    assert File.read!(thumb) != "marker"
+  end
+
+  test "Calibre's image ranks like a base sidecar", %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001-1.jpg")
+    calibre = Path.join(dir, "elsewhere.jpg")
+    File.write!(calibre, image(:red))
+
+    assert %{source: :calibre, path: ^calibre} = Covers.sync_book_covers(book, cbz, calibre)
+  end
+
+  test "pick_main/1 order" do
+    c = fn attrs -> struct(BookCover, Map.merge(%{path: "/x.jpg", variant: 0, pinned: false}, attrs)) end
+    emb = c.(%{source: :embedded})
+    v1 = c.(%{source: :sidecar, variant: 1, path: "/b-1.jpg"})
+    cal = c.(%{source: :calibre, path: "/cover.jpg"})
+    base = c.(%{source: :sidecar, path: "/b.jpg"})
+
+    assert Covers.pick_main([emb, v1, cal, base]) == base
+    assert Covers.pick_main([emb, v1, cal]) == cal
+    assert Covers.pick_main([emb, v1]) == v1
+    assert Covers.pick_main([emb]) == emb
+    assert Covers.pick_main([emb, base, %{v1 | pinned: true}]).variant == 1
+    assert Covers.pick_main([]) == nil
+  end
+end

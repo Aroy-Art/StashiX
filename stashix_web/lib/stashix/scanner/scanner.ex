@@ -6,7 +6,7 @@ defmodule Stashix.Scanner do
   require Logger
 
   alias Stashix.{Library, Metadata}
-  alias Stashix.Media.{ContentKind, Epub, Fb2, Formats, Mobi, Thumbnail, Extractor, ImageResizer}
+  alias Stashix.Media.{ContentKind, Epub, Fb2, Formats, Mobi, Extractor}
   alias Stashix.Metadata.{Parser, Importer, Locks, Sidecar}
   alias Stashix.Metadata.Format.Opf
 
@@ -160,7 +160,7 @@ defmodule Stashix.Scanner do
 
       covers
       |> Task.async_stream(
-        fn {book_id, path} -> save_cover_with_blurhash(book_id, path) end,
+        fn {cover_id, path} -> Library.set_cover_blurhash(cover_id, Stashix.Covers.blurhash(path)) end,
         max_concurrency: @thumbnail_concurrency,
         ordered: false,
         timeout: 60_000
@@ -1227,60 +1227,12 @@ defmodule Stashix.Scanner do
   end
 
   @doc """
-  Makes the book's cover from `image` (Calibre's `cover.jpg`), else the
-  file's sidecar image, else the file's first page.
+  Syncs the book's covers (see `Stashix.Covers.sync_book_covers/3`): its
+  sidecar images, `image` (Calibre's `cover.jpg`) and the cover inside the
+  file. Returns the main cover, or nil.
   """
   def generate_thumbnail(book, file_path, image \\ nil) do
-    thumb_dir = Application.get_env(:stashix, :thumbnail_dir, "/tmp/stashix/thumbnails")
-    File.mkdir_p!(thumb_dir)
-    dest = Path.join(thumb_dir, "#{book.id}.jpg")
-
-    result =
-      case image || main_sidecar(file_path) do
-        nil -> Thumbnail.generate(file_path, dest)
-        sidecar -> File.cp(sidecar, dest)
-      end
-
-    saved =
-      case result do
-        :ok ->
-          ImageResizer.bust_cache(dest)
-          save_cover_with_blurhash(book.id, dest)
-
-        {:ok, _} ->
-          ImageResizer.bust_cache(dest)
-          save_cover_with_blurhash(book.id, dest)
-
-        {:error, reason} ->
-          Logger.warning("Thumbnail failed for #{file_path}: #{inspect(reason)}")
-          :error
-      end
-
-    if match?({:ok, _}, saved) do
-      Phoenix.PubSub.broadcast(Stashix.PubSub, "scan:#{book.library_id}", {:cover_updated, book.id})
-    end
-  end
-
-  defp save_cover_with_blurhash(book_id, path) do
-    blurhash =
-      with {:ok, img} <- Image.open(path),
-           {:ok, small} <- Image.thumbnail(img, 64),
-           {:ok, flat} <- Image.flatten(small),
-           {:ok, hash} <- Image.Blurhash.encode(flat, x_components: 4, y_components: 3) do
-        hash
-      else
-        _ -> nil
-      end
-
-    Library.create_or_update_cover(book_id, path, blurhash)
-  end
-
-  # The base sidecar (or Calibre's cover.jpg), else the lowest variant.
-  defp main_sidecar(file_path) do
-    case Stashix.Covers.find_book_sidecars(file_path) do
-      [] -> nil
-      found -> Enum.min_by(found, & &1.variant).path
-    end
+    Stashix.Covers.sync_book_covers(book, file_path, image)
   end
 
   defp enrich_publisher(metadata, file_path, library) do

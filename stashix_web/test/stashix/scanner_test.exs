@@ -312,8 +312,8 @@ defmodule Stashix.ScannerTest do
       File.write!(Path.join(folder, "Issue 001.jpg"), "fake jpeg")
       Scanner.scan_sync(lib.id)
       [book] = Library.list_books(lib.id, access: Access.all())
-      cover = Repo.get_by(BookCover, book_id: book.id)
-      assert cover != nil
+      cover = Repo.get_by(BookCover, book_id: book.id, main: true)
+      assert {cover.source, cover.path} == {:sidecar, Path.join(folder, "Issue 001.jpg")}
     end
   end
 
