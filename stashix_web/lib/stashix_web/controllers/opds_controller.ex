@@ -215,7 +215,7 @@ defmodule StashixWeb.OpdsController do
   end
 
   def manifest(conn, %{"id" => id}) do
-    book = conn.assigns.access |> Library.get_book!(id) |> Repo.preload([:series, :files, credits: :creator])
+    book = conn.assigns.access |> Library.get_book!(id) |> Repo.preload([:series, :files, :cover, credits: :creator])
 
     if Progression.mode(book) == :images and book.page_count > 0 do
       conn
@@ -311,7 +311,7 @@ defmodule StashixWeb.OpdsController do
 
   defp book_entries(conn, books) do
     %{access: access, current_user: user} = conn.assigns
-    books = Repo.preload(books, [:series, :files, credits: :creator])
+    books = Repo.preload(books, [:series, :files, :cover, credits: :creator])
     pages = Library.current_pages(user.id, Enum.map(books, & &1.id))
 
     for book <- books do

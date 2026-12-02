@@ -304,7 +304,7 @@ defmodule StashixWeb.HomeLive do
           &(&1 in [nil, false])
         ),
       progress: read,
-      cover: ~p"/api/books/#{book.id}/cover",
+      cover: StashixWeb.CoverUrl.book(book),
       to: ~p"/book/#{slug_param(book)}",
       primary: {gettext("Continue"), "lucide-play", ~p"/read/#{slug_param(book)}"},
       secondary: {gettext("Details"), ~p"/book/#{slug_param(book)}"}
@@ -325,7 +325,7 @@ defmodule StashixWeb.HomeLive do
           else: []
         ),
       progress: nil,
-      cover: ~p"/api/books/#{book.id}/cover",
+      cover: StashixWeb.CoverUrl.book(book),
       to: ~p"/book/#{slug_param(book)}",
       primary: {gettext("Start reading"), "lucide-play", ~p"/read/#{slug_param(book)}"},
       secondary: {gettext("Details"), ~p"/book/#{slug_param(book)}"}
@@ -349,7 +349,7 @@ defmodule StashixWeb.HomeLive do
           &is_nil/1
         ),
       progress: nil,
-      cover: ~p"/api/series/#{series.id}/cover",
+      cover: StashixWeb.CoverUrl.series(series),
       to: ~p"/series/#{slug_param(series)}",
       primary: {gettext("Browse series"), "lucide-library", ~p"/series/#{slug_param(series)}"},
       secondary: nil
@@ -376,7 +376,7 @@ defmodule StashixWeb.HomeLive do
         class="rise relative block w-36 sm:w-44 flex-shrink-0 aspect-[2/3] rounded-md overflow-hidden bg-raised ring-1 ring-edge shadow-[0_24px_60px_-12px_light-dark(rgba(0,0,0,0.3),rgba(0,0,0,0.9))] -rotate-2 hover:rotate-0 transition-transform duration-300"
       >
         <img
-          src={"#{@hero.cover}?s=l"}
+          src={StashixWeb.CoverUrl.put_query(@hero.cover, s: "l")}
           alt=""
           class="w-full h-full object-cover"
           onerror="this.style.display='none'"
@@ -494,7 +494,7 @@ defmodule StashixWeb.HomeLive do
       )
 
     ~H"""
-    <.page wide cover_src={@hero && "#{@hero.cover}?s=s"}>
+    <.page wide cover_src={@hero && StashixWeb.CoverUrl.put_query(@hero.cover, s: "s")}>
       <.home_hero :if={@hero} hero={@hero} />
       <.home_hero_placeholder :if={!@hero and @picks_pending} />
 
@@ -558,7 +558,7 @@ defmodule StashixWeb.HomeLive do
                   :for={s <- @recommendations.series}
                   navigate={~p"/series/#{slug_param(s)}"}
                   title={s.name}
-                  cover_url={~p"/api/series/#{s.id}/cover"}
+                  cover_url={StashixWeb.CoverUrl.series(s)}
                   blurhash={s.cover_blurhash}
                   library_kind={Stashix.Library.cached_library_kind(s.library_id)}
                   eyebrow={gettext("Series")}

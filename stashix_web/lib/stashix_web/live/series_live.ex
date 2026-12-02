@@ -56,8 +56,7 @@ defmodule StashixWeb.SeriesLive do
        total_pages: total_pages,
        total_size: total_size,
        cover_book: cover_book,
-       folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && folder_cover.blurhash,
+       folder_cover: folder_cover,
        continue_book: continue_book,
        summary_info: summary_info,
        scanning: false,
@@ -471,8 +470,7 @@ defmodule StashixWeb.SeriesLive do
        total_pages: total_pages,
        total_size: total_size,
        cover_book: List.first(books),
-       folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && folder_cover.blurhash,
+       folder_cover: folder_cover,
        continue_book: find_continue_book(books, progress_map),
        summary_info: derive_summary(series, books),
        file_formats: Library.series_file_formats(socket.assigns.access, series.id)
@@ -488,8 +486,7 @@ defmodule StashixWeb.SeriesLive do
   def handle_info({:series_cover_updated, _series_id}, socket) do
     folder_cover = Library.series_folder_cover(socket.assigns.access, socket.assigns.series)
 
-    {:noreply,
-     assign(socket, folder_cover?: folder_cover != nil, folder_cover_blurhash: folder_cover && folder_cover.blurhash)}
+    {:noreply, assign(socket, folder_cover: folder_cover)}
   end
 
   def handle_info({:scan_progress, _}, socket), do: {:noreply, socket}
@@ -648,10 +645,19 @@ defmodule StashixWeb.SeriesLive do
     <% issue_count = length(issue_sorted) %>
     <% read_count = Enum.count(issue_sorted, &((book_progress(&1, @progress_map) || 0.0) >= 1.0)) %>
     <%!-- A folder cover.* outranks the first issue's cover, as on list pages --%>
-    <% has_cover = @folder_cover? || (@cover_book && @cover_book.cover) %>
+    <% has_cover = @folder_cover || (@cover_book && @cover_book.cover) %>
     <% cover_base =
-      if @folder_cover?, do: ~p"/api/series/#{@series.id}/cover", else: has_cover && ~p"/api/books/#{@cover_book.id}/cover" %>
-    <.page cover_src={has_cover && "#{cover_base}?s=s"}>
+      cond do
+        @folder_cover ->
+          StashixWeb.CoverUrl.put_query(~p"/api/series/#{@series.id}/cover", v: Stashix.Covers.version(@folder_cover))
+
+        has_cover ->
+          StashixWeb.CoverUrl.book(@cover_book)
+
+        true ->
+          nil
+      end %>
+    <.page cover_src={has_cover && StashixWeb.CoverUrl.put_query(cover_base, s: "s")}>
       <.crumbs crumbs={[
         {gettext("Home"), "/"},
         {@library.name, ~p"/library/#{@library}"},
@@ -744,16 +750,16 @@ defmodule StashixWeb.SeriesLive do
 
         <.hero_cover
           id={"series-cover-#{@series.id}"}
-          src={has_cover && "#{cover_base}?s=l"}
-          full_src={has_cover && "#{cover_base}?s=xl"}
+          src={has_cover && StashixWeb.CoverUrl.put_query(cover_base, s: "l")}
+          full_src={has_cover && StashixWeb.CoverUrl.put_query(cover_base, s: "xl")}
           alt={@series.name}
-          blurhash={if @folder_cover?, do: @folder_cover_blurhash, else: has_cover && @cover_book.cover.blurhash}
+          blurhash={if @folder_cover, do: @folder_cover.blurhash, else: has_cover && @cover_book.cover.blurhash}
           stack={
             if User.ui_setting(@current_user, "data_saver") == "on",
               do: [],
               else:
                 issue_sorted
-                |> Enum.filter(&(&1.cover && (@folder_cover? || !@cover_book || &1.id != @cover_book.id)))
+                |> Enum.filter(&(&1.cover && (@folder_cover || !@cover_book || &1.id != @cover_book.id)))
                 |> Enum.take(2)
                 |> Enum.map(&~p"/api/books/#{&1.id}/cover?s=m")
           }
@@ -956,7 +962,7 @@ defmodule StashixWeb.SeriesLive do
               select_id={book.id}
               select_type="book"
               title={book.title}
-              cover_url={~p"/api/books/#{book.id}/cover"}
+              cover_url={StashixWeb.CoverUrl.book(book)}
               size="m"
               subtitle={book.year && to_string(book.year)}
               badge={Formatters.book_number_label(book, volume_counts)}

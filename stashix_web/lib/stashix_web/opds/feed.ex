@@ -74,7 +74,7 @@ defmodule StashixWeb.Opds.Feed do
   end
 
   defp entry({:book, book, opts}) do
-    cover = "#{@base}/books/#{book.id}/cover"
+    cover = StashixWeb.CoverUrl.put_query("#{@base}/books/#{book.id}/cover", v: StashixWeb.CoverUrl.book_version(book))
 
     [
       "<entry>\n",
@@ -87,7 +87,7 @@ defmodule StashixWeb.Opds.Feed do
       if(book.isbn, do: tag("dc:identifier", "urn:isbn:" <> book.isbn), else: []),
       if(book.summary, do: ~s(<summary type="text">#{esc(book.summary)}</summary>\n), else: []),
       link("http://opds-spec.org/image", cover, "image/jpeg"),
-      link("http://opds-spec.org/image/thumbnail", cover <> "?s=s", "image/jpeg"),
+      link("http://opds-spec.org/image/thumbnail", StashixWeb.CoverUrl.put_query(cover, s: "s"), "image/jpeg"),
       if(opts[:download?], do: Enum.map(files(book), &acquisition_link(book, &1)), else: []),
       if(opts[:stream?] && book.page_count > 0, do: stream_link(book, opts[:last_read]), else: []),
       link(progression_rel(), "#{@base}/books/#{book.id}/progression", progression_type()),

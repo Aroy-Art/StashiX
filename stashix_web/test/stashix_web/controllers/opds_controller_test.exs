@@ -49,6 +49,48 @@ defmodule StashixWeb.OpdsControllerTest do
     }
   end
 
+  test "feeds point at the main cover, pinned or not, tagged with its version",
+       %{conn: conn, issue: issue, tmp_dir: tmp} do
+    write = fn name, color ->
+      path = Path.join(tmp, name)
+      File.write!(path, Image.new!(20, 30, color: color) |> Image.write!(:memory, suffix: ".jpg"))
+      path
+    end
+
+    stamp = %{mtime: ~U[2026-12-01 10:00:00Z], size: 1}
+
+    Repo.insert!(
+      struct(
+        Stashix.Library.BookCover,
+        Map.merge(stamp, %{book_id: issue.id, path: write.("Kickdown 2.jpg", :red), source: :sidecar})
+      )
+    )
+
+    pinned =
+      Repo.insert!(
+        struct(
+          Stashix.Library.BookCover,
+          Map.merge(stamp, %{
+            book_id: issue.id,
+            path: write.("Kickdown 2-1.jpg", :blue),
+            source: :sidecar,
+            variant: 1,
+            main: true,
+            pinned: true
+          })
+        )
+      )
+
+    v = Stashix.Covers.version(pinned)
+    assert conn |> get(~p"/opds/v1.2/books") |> response(200) =~ ~s(href="/opds/v1.2/books/#{issue.id}/cover?v=#{v}")
+    assert %{"images" => [%{"href" => href} | _]} = conn |> get(~p"/opds/v2/books/#{issue.id}") |> json_response(200)
+    assert href == "/opds/v2/books/#{issue.id}/cover?v=#{v}"
+
+    cover = get(conn, href)
+    assert response(cover, 200) == File.read!(pinned.path)
+    assert get_resp_header(cover, "cache-control") == ["public, max-age=31536000, immutable"]
+  end
+
   test "asks for credentials without an app password", %{bare: conn, password: password} do
     conn = get(conn, ~p"/opds/v1.2/catalog")
     assert response(conn, 401)

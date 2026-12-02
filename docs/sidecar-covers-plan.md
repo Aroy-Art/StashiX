@@ -214,9 +214,19 @@ Data and scanner only; the UI still shows the main cover.
   are media routes (session). Order: main first, then by main rank, embedded
   last (`Covers.in_order/1`). A user who may not see the whole series gets
   an empty series list. `url` already carries `?v=` (`Covers.version/1`).*
-- [ ] Cover URLs carry `?v=<stamp>` (S7) everywhere they are built (book
+- [x] Cover URLs carry `?v=<stamp>` (S7) everywhere they are built (book
   and series cards, hero, OPDS, Kobo thumbnail). OPDS and Kobo keep serving
   the main cover only (S11); a test checks a pinned variant reaches them.
+  *Done: `StashixWeb.CoverUrl` builds them; `Covers.version/1` hashes path +
+  mtime + size, and falls back to the blurhash for unstamped rows and for
+  series cards (they only carry the blurhash of the image the user gets, so
+  no extra query). A `v=` URL is served `immutable` for a year, else a day as
+  before. Not versioned: Kobo — its thumbnail URL is a template
+  (`{ImageId}/thumbnail/…`) with no room for a query, and the route resizes
+  on the fly (`w=`) without a cache header, so only the device's own cache
+  can be stale. Also left bare: small spots that only have ids (series
+  stacks, collection mosaics, page backdrops, admin lists); they keep the
+  one-day cache.*
 - [ ] `hero_cover` / `lightbox`: accept a list of covers. Badge `1/N` on the
   hero when N > 1; lightbox gets prev/next buttons, arrow keys and swipe,
   caption "Cover 2 of 4" (+ "From file" for embedded). Built from ink

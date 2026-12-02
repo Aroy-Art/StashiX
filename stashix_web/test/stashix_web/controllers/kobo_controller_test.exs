@@ -71,6 +71,29 @@ defmodule StashixWeb.KoboControllerTest do
     Repo.update_all(from(b in Book, where: b.id == ^book.id), set: [updated_at: at])
   end
 
+  test "the thumbnail is the main cover, a pinned variant too", %{conn: conn, base: base, novel: novel, tmp_dir: tmp} do
+    write = fn name, w ->
+      path = Path.join(tmp, name)
+      File.write!(path, Image.new!(w, 60, color: :red) |> Image.write!(:memory, suffix: ".jpg"))
+      path
+    end
+
+    Repo.insert!(%Stashix.Library.BookCover{book_id: novel.id, path: write.("base.jpg", 40), source: :sidecar})
+
+    Repo.insert!(%Stashix.Library.BookCover{
+      book_id: novel.id,
+      path: write.("variant.jpg", 20),
+      source: :sidecar,
+      variant: 1,
+      main: true,
+      pinned: true
+    })
+
+    thumb = conn |> get(base <> "/v1/books/#{novel.id}/thumbnail/10/30/false/image.jpg") |> response(200)
+    # Scaled to 10 px wide from the 20×60 pinned variant, not the 40×60 base.
+    assert {10, 30, _} = thumb |> Image.from_binary!() |> Image.shape()
+  end
+
   test "a wrong token is refused", %{conn: conn} do
     assert conn |> get("/kobo/stx_nope/v1/library/sync") |> response(401)
   end

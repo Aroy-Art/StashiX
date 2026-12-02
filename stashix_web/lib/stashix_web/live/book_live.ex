@@ -480,7 +480,7 @@ defmodule StashixWeb.BookLive do
           else: Formatters.format_issue_number(@book.issue_number)
         ) %>
     <% in_progress = !@fully_read && @progression > 0 %>
-    <.page cover_src={@book.cover && ~p"/api/books/#{@book.id}/cover?s=s"}>
+    <.page cover_src={@book.cover && StashixWeb.CoverUrl.book(@book, s: "s")}>
       <.crumbs crumbs={
         [{gettext("Home"), "/"}, {@library.name, ~p"/library/#{@library}"}] ++
           if(@book.series, do: [{@book.series.name, ~p"/series/#{@book.series}"}], else: []) ++
@@ -536,8 +536,8 @@ defmodule StashixWeb.BookLive do
 
         <.hero_cover
           id={"book-cover-#{@book.id}"}
-          src={@book.cover && ~p"/api/books/#{@book.id}/cover?s=l"}
-          full_src={@book.cover && ~p"/api/books/#{@book.id}/cover?s=xl"}
+          src={@book.cover && StashixWeb.CoverUrl.book(@book, s: "l")}
+          full_src={@book.cover && StashixWeb.CoverUrl.book(@book, s: "xl")}
           alt={@book.title}
           blurhash={@book.cover && @book.cover.blurhash}
         />

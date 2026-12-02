@@ -69,7 +69,8 @@ defmodule StashixWeb.CoverApiTest do
              "main" => true,
              "pinned" => false,
              "blurhash" => "MAIN",
-             "url" => "/api/books/#{book.id}/covers/#{main.id}"
+             # No stamp: the blurhash stands in.
+             "url" => "/api/books/#{book.id}/covers/#{main.id}?v=#{Covers.version(%{blurhash: "MAIN"})}"
            }
 
     assert second["url"] == "/api/books/#{book.id}/covers/#{variant.id}?v=#{Covers.version(variant)}"

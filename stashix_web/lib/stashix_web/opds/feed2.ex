@@ -79,7 +79,7 @@ defmodule StashixWeb.Opds.Feed2 do
   def publication({:book, book, opts}), do: publication(book, opts)
 
   def publication(book, opts) do
-    cover = "#{@base}/books/#{book.id}/cover"
+    cover = cover_url(book)
 
     %{
       metadata: book_metadata(book),
@@ -95,7 +95,11 @@ defmodule StashixWeb.Opds.Feed2 do
         |> Enum.reject(&is_nil/1),
       images: [
         %{href: cover, type: "image/jpeg"},
-        %{href: cover <> "?s=s", type: "image/jpeg", rel: "http://opds-spec.org/image/thumbnail"}
+        %{
+          href: StashixWeb.CoverUrl.put_query(cover, s: "s"),
+          type: "image/jpeg",
+          rel: "http://opds-spec.org/image/thumbnail"
+        }
       ]
     }
   end
@@ -150,7 +154,7 @@ defmodule StashixWeb.Opds.Feed2 do
       ],
       readingOrder:
         for(n <- 0..(book.page_count - 1)//1, do: %{href: "#{@base}/books/#{book.id}/page/#{n}", type: "image/jpeg"}),
-      resources: [%{href: "#{@base}/books/#{book.id}/cover", type: "image/jpeg", rel: "cover"}]
+      resources: [%{href: cover_url(book), type: "image/jpeg", rel: "cover"}]
     }
   end
 
@@ -167,4 +171,7 @@ defmodule StashixWeb.Opds.Feed2 do
   end
 
   defp compact(map), do: map |> Enum.reject(fn {_k, v} -> v in [nil, []] end) |> Map.new()
+
+  defp cover_url(book),
+    do: StashixWeb.CoverUrl.put_query("#{@base}/books/#{book.id}/cover", v: StashixWeb.CoverUrl.book_version(book))
 end

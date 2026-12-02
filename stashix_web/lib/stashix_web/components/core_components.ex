@@ -330,7 +330,7 @@ defmodule StashixWeb.CoreComponents do
       |> assign(
         :img_src,
         if(assigns.cover_url && assigns.size,
-          do: "#{assigns.cover_url}?s=#{assigns.size}",
+          do: StashixWeb.CoverUrl.put_query(assigns.cover_url, s: assigns.size),
           else: assigns.cover_url
         )
       )
@@ -491,7 +491,7 @@ defmodule StashixWeb.CoreComponents do
     <.media_card
       navigate={"/series/#{slug_param(@series)}"}
       title={@series.name}
-      cover_url={"/api/series/#{@series.id}/cover"}
+      cover_url={StashixWeb.CoverUrl.series(@series)}
       size={@size}
       subtitle={@subtitle || Stashix.Formatters.series_years(@series)}
       badge={
@@ -557,7 +557,7 @@ defmodule StashixWeb.CoreComponents do
     <.media_card
       navigate={"/book/#{slug_param(@book)}"}
       title={@title}
-      cover_url={"/api/books/#{@book.id}/cover"}
+      cover_url={StashixWeb.CoverUrl.book(@book)}
       size={@size}
       subtitle={@subtitle}
       badge={@badge}
@@ -619,7 +619,7 @@ defmodule StashixWeb.CoreComponents do
       </div>
       <div class="w-12 aspect-[2/3] flex-shrink-0 rounded-sm overflow-hidden bg-raised">
         <img
-          src={"#{@cover_url}?s=s"}
+          src={StashixWeb.CoverUrl.put_query(@cover_url, s: "s")}
           alt=""
           loading="lazy"
           class="w-full h-full object-cover"
@@ -689,7 +689,7 @@ defmodule StashixWeb.CoreComponents do
     <.media_row
       navigate={"/book/#{slug_param(@book)}"}
       title={@title}
-      cover_url={"/api/books/#{@book.id}/cover"}
+      cover_url={StashixWeb.CoverUrl.book(@book)}
       eyebrow={@eyebrow}
       detail={@detail}
       progress={@progress}

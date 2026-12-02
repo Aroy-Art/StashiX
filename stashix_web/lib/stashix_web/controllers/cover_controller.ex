@@ -24,7 +24,11 @@ defmodule StashixWeb.CoverController do
       description: "Predefined size, cached"
     ],
     w: [in: :query, type: :integer, description: "Resize to width in px"],
-    v: [in: :query, type: :string, description: "Version tag from the covers list; ignored"]
+    v: [
+      in: :query,
+      type: :string,
+      description: "Version tag from the covers list; the image is cached for good with it"
+    ]
   ]
 
   operation :book_covers,
@@ -97,19 +101,13 @@ defmodule StashixWeb.CoverController do
 
   defp serve(conn, cover, params) do
     if File.regular?(cover.path) do
-      serve_cover(conn, cover.path, Map.take(params, ["s", "w"]))
+      serve_cover(conn, cover.path, Map.take(params, ["s", "w", "v"]))
     else
       conn |> put_status(:not_found) |> json(%{error: "cover file missing"})
     end
   end
 
   defp cover_json(cover, path) do
-    url =
-      case Covers.version(cover) do
-        nil -> path
-        v -> path <> "?v=" <> v
-      end
-
     %{
       id: cover.id,
       source: cover.source,
@@ -117,7 +115,7 @@ defmodule StashixWeb.CoverController do
       main: cover.main,
       pinned: cover.pinned,
       blurhash: cover.blurhash,
-      url: url
+      url: StashixWeb.CoverUrl.put_query(path, v: Covers.version(cover))
     }
   end
 end

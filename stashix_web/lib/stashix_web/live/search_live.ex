@@ -984,7 +984,7 @@ defmodule StashixWeb.SearchLive do
                 select_id={b.id}
                 select_type="book"
                 title={book_title(b)}
-                cover_url={b.cover && ~p"/api/books/#{b.id}/cover"}
+                cover_url={b.cover && StashixWeb.CoverUrl.book(b)}
                 size="m"
                 subtitle={book_subtitle(b)}
                 progress={book_progress(@progress_map, b)}
@@ -1012,7 +1012,7 @@ defmodule StashixWeb.SearchLive do
                 select_id={book.id}
                 select_type="book"
                 title={book_title(book)}
-                cover_url={book.cover && ~p"/api/books/#{book.id}/cover"}
+                cover_url={book.cover && StashixWeb.CoverUrl.book(book)}
                 size="m"
                 subtitle={book_subtitle(book)}
                 progress={book_progress(@progress_map, book)}

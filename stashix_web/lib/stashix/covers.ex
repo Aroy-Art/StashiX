@@ -348,14 +348,20 @@ defmodule Stashix.Covers do
   def in_order(covers), do: Enum.sort_by(covers, &{not &1.main, main_rank(%{&1 | pinned: false})})
 
   @doc """
-  A short tag of the cover file's stamp (mtime, size), for a `?v=` on its
-  URL so a browser can't keep a replaced image (S7). nil when unstamped.
+  A short tag of the cover file and its stamp (mtime, size), for a `?v=` on its
+  URL so a browser can't keep a replaced image (S7). Without a stamp (rows
+  from before covers were stamped, or a series card that only has the
+  blurhash of the image it shows) the blurhash stands in: it is worked out
+  from the image, so it changes with it. nil when there is neither.
   """
-  @spec version(BookCover.t() | SeriesCover.t() | nil) :: String.t() | nil
-  def version(%{mtime: %DateTime{} = mtime, size: size}),
-    do: {DateTime.to_unix(mtime), size} |> :erlang.phash2() |> Integer.to_string(36)
+  @spec version(map() | nil) :: String.t() | nil
+  def version(%{mtime: %DateTime{} = mtime, size: size} = cover),
+    do: tag({Map.get(cover, :path), DateTime.to_unix(mtime), size})
 
+  def version(%{blurhash: blurhash}) when is_binary(blurhash), do: tag(blurhash)
   def version(_), do: nil
+
+  defp tag(term), do: term |> :erlang.phash2() |> Integer.to_string(36)
 
   defp main_rank(%{pinned: true}), do: {0, 0, 0, ""}
   defp main_rank(%{source: :embedded}), do: {3, 0, 0, ""}
