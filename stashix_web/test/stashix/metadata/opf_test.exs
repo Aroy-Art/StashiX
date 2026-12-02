@@ -67,6 +67,62 @@ defmodule Stashix.Metadata.Format.OpfTest do
     assert r.sort_title == "Fellowship of the Ring, The"
   end
 
+  # Standard Ebooks: reading lists are `set` collections, the series (if
+  # any) is typed `series` and may come after them.
+  defp collections(metas) do
+    """
+    <package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+      <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+        <dc:title>The Hound of the Baskervilles</dc:title>
+        #{metas}
+      </metadata>
+    </package>
+    """
+  end
+
+  test "a typed series wins over set collections before it" do
+    opf =
+      collections("""
+      <meta id="collection-1" property="belongs-to-collection">Le Monde’s 100 Books of the Century</meta>
+      <meta property="collection-type" refines="#collection-1">set</meta>
+      <meta property="group-position" refines="#collection-1">44</meta>
+      <meta id="collection-2" property="belongs-to-collection">Sherlock Holmes</meta>
+      <meta property="collection-type" refines="#collection-2">series</meta>
+      <meta property="group-position" refines="#collection-2">5</meta>
+      """)
+
+    assert {:ok, r} = Opf.parse(opf)
+    assert r.series == "Sherlock Holmes"
+    assert Decimal.equal?(r.issue_number, Decimal.new(5))
+  end
+
+  test "set collections alone are no series" do
+    opf =
+      collections("""
+      <meta id="collection-1" property="belongs-to-collection">The Guardian’s Best 100 Novels in English (2015)</meta>
+      <meta property="collection-type" refines="#collection-1">set</meta>
+      <meta property="group-position" refines="#collection-1">31</meta>
+      """)
+
+    assert {:ok, r} = Opf.parse(opf)
+    refute Map.has_key?(r, :series)
+    refute Map.has_key?(r, :issue_number)
+  end
+
+  test "an untyped collection is taken over a set" do
+    opf =
+      collections("""
+      <meta id="c1" property="belongs-to-collection">Best of the Century</meta>
+      <meta property="collection-type" refines="#c1">set</meta>
+      <meta id="c2" property="belongs-to-collection">Discworld</meta>
+      <meta property="group-position" refines="#c2">2</meta>
+      """)
+
+    assert {:ok, r} = Opf.parse(opf)
+    assert r.series == "Discworld"
+    assert Decimal.equal?(r.issue_number, Decimal.new(2))
+  end
+
   test "unknown dates, no series, no rating" do
     opf = """
     <package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">

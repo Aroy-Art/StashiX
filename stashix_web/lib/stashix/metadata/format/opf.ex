@@ -139,14 +139,23 @@ defmodule Stashix.Metadata.Format.Opf do
   defp series(md, meta, refines) do
     case XML.blank_to_nil(meta["calibre:series"]) do
       nil ->
-        # OPF 3: the first `belongs-to-collection`, with its `group-position`.
-        case xpath(md, ~x"./*[local-name()='meta'][@property='belongs-to-collection'][1]"o) do
-          nil ->
-            {nil, nil}
+        # OPF 3: a `belongs-to-collection`, with its `group-position`. The
+        # first typed `series` wins, else the first untyped one. A `set` is
+        # a group read in any order (Standard Ebooks' "Guardian's Best 100
+        # Novels" lists), never a series.
+        collections =
+          md
+          |> xpath(~x"./*[local-name()='meta'][@property='belongs-to-collection']"l,
+            id: ~x"./@id"s,
+            name: ~x"./text()"s
+          )
+          |> Enum.map(&Map.put(&1, :type, get_in(refines, [&1.id, "collection-type"])))
+          |> Enum.filter(&XML.blank_to_nil(&1.name))
 
-          node ->
-            id = xpath(node, ~x"./@id"s)
-            {node |> xpath(~x"./text()"s) |> XML.blank_to_nil(), index(get_in(refines, [id, "group-position"]))}
+        case Enum.find(collections, &(&1.type == "series")) ||
+               Enum.find(collections, &is_nil(XML.blank_to_nil(&1.type))) do
+          nil -> {nil, nil}
+          c -> {String.trim(c.name), index(get_in(refines, [c.id, "group-position"]))}
         end
 
       name ->
