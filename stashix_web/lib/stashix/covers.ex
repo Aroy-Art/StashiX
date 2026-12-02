@@ -340,6 +340,23 @@ defmodule Stashix.Covers do
   def pick_main([]), do: nil
   def pick_main(covers), do: Enum.min_by(covers, &main_rank/1)
 
+  @doc """
+  Covers in the order they are shown and listed: main first, then the rest
+  as `pick_main/1` ranks them (embedded last).
+  """
+  @spec in_order([BookCover.t() | SeriesCover.t()]) :: [BookCover.t() | SeriesCover.t()]
+  def in_order(covers), do: Enum.sort_by(covers, &{not &1.main, main_rank(%{&1 | pinned: false})})
+
+  @doc """
+  A short tag of the cover file's stamp (mtime, size), for a `?v=` on its
+  URL so a browser can't keep a replaced image (S7). nil when unstamped.
+  """
+  @spec version(BookCover.t() | SeriesCover.t() | nil) :: String.t() | nil
+  def version(%{mtime: %DateTime{} = mtime, size: size}),
+    do: {DateTime.to_unix(mtime), size} |> :erlang.phash2() |> Integer.to_string(36)
+
+  def version(_), do: nil
+
   defp main_rank(%{pinned: true}), do: {0, 0, 0, ""}
   defp main_rank(%{source: :embedded}), do: {3, 0, 0, ""}
   defp main_rank(%{variant: 0} = c), do: {1, 0, kind_rank(c), Path.basename(c.path)}

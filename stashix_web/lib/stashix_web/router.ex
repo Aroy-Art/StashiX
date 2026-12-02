@@ -197,6 +197,8 @@ defmodule StashixWeb.Router do
     get "/annotations/:id/preview", AnnotationController, :preview
     get "/annotations/:id/region", AnnotationController, :region
     get "/series/:id/cover", SeriesController, :cover
+    get "/books/:id/covers/:cover_id", CoverController, :book_cover
+    get "/series/:id/covers/:cover_id", CoverController, :series_cover
     get "/series/:id/download", DownloadController, :series
     get "/collections/:id/download", DownloadController, :collection
     get "/metadata/image", MetadataImageController, :show
@@ -224,7 +226,10 @@ defmodule StashixWeb.Router do
     get "/books/:id/progress", BookController, :show_progress
     put "/books/:id/progress", BookController, :progress
 
+    get "/books/:id/covers", CoverController, :book_covers
+
     get "/series/:id", SeriesController, :show
+    get "/series/:id/covers", CoverController, :series_covers
 
     get "/creators/:id", CreatorController, :show
 

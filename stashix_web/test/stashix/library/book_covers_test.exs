@@ -75,6 +75,12 @@ defmodule Stashix.Library.BookCoversTest do
     assert Library.get_series_cover(kid, series.id) == main.path
     assert Library.series_folder_cover(kid, series) == nil
 
+    assert [%{path: ^folder}, %{}] = Library.list_series_covers(Access.all(), series.id)
+    assert Library.list_series_covers(kid, series.id) == []
+    [_, poster] = Library.list_series_covers(Access.all(), series.id)
+    assert Library.get_series_folder_cover!(Access.all(), series.id, poster.id).id == poster.id
+    assert_raise Ecto.NoResultsError, fn -> Library.get_series_folder_cover!(kid, series.id, poster.id) end
+
     # Cards: the blurhash matches the image each user gets.
     assert Library.series_cover_blurhash_map(Access.all(), [series.id]) == %{series.id => "FOLDER"}
     assert Library.series_cover_blurhash_map(kid, [series.id]) == %{series.id => "MAIN"}

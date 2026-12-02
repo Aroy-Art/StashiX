@@ -329,6 +329,43 @@ defmodule StashixWeb.Schemas do
     })
   end
 
+  defmodule Cover do
+    require OpenApiSpex
+
+    OpenApiSpex.schema(%{
+      title: "Cover",
+      description: "One cover image of a book or series",
+      type: :object,
+      properties: %{
+        id: %Schema{type: :string, format: :uuid},
+        source: %Schema{
+          type: :string,
+          enum: ~w(sidecar calibre embedded folder),
+          description:
+            "sidecar: an image next to the book file; calibre: Calibre's cover.jpg; " <>
+              "embedded: taken from the book file; folder: a series folder image"
+        },
+        variant: %Schema{type: :integer, description: "0 for the base file, N for a numbered variant (cover-2.jpg)"},
+        main: %Schema{type: :boolean, description: "The cover shown everywhere"},
+        pinned: %Schema{type: :boolean, description: "An admin chose it as main"},
+        blurhash: %Schema{type: :string, nullable: true},
+        url: %Schema{type: :string, description: "Image URL; takes s= and w= like the main cover's"}
+      },
+      required: [:id, :source, :variant, :main, :pinned, :url]
+    })
+  end
+
+  defmodule CoverList do
+    require OpenApiSpex
+
+    OpenApiSpex.schema(%{
+      title: "CoverList",
+      type: :object,
+      properties: %{covers: %Schema{type: :array, items: StashixWeb.Schemas.Cover}},
+      required: [:covers]
+    })
+  end
+
   defmodule SeriesDetail do
     require OpenApiSpex
 

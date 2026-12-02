@@ -1,0 +1,123 @@
+# SPDX-FileCopyrightText: 2026 Aroy <me@aroy-art.com> & Contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+defmodule StashixWeb.CoverController do
+  @moduledoc """
+  Every cover of a book or series: the list, and each image on its own. The
+  `…/cover` routes of `BookController` and `SeriesController` keep serving
+  the main one.
+  """
+  use StashixWeb, :controller
+  use OpenApiSpex.ControllerSpecs
+
+  alias Stashix.{Covers, Library}
+  alias StashixWeb.Schemas
+
+  import StashixWeb.CoverHelper, only: [serve_cover: 3]
+
+  @uuid %OpenApiSpex.Schema{type: :string, format: :uuid}
+
+  @image_params [
+    s: [
+      in: :query,
+      schema: %OpenApiSpex.Schema{type: :string, enum: ~w(sx s m l lg xl)},
+      description: "Predefined size, cached"
+    ],
+    w: [in: :query, type: :integer, description: "Resize to width in px"],
+    v: [in: :query, type: :string, description: "Version tag from the covers list; ignored"]
+  ]
+
+  operation :book_covers,
+    summary: "List a book's covers",
+    description: "Sidecar images, Calibre's cover and the one taken from the file, main first.",
+    tags: ["Books"],
+    security: [%{"Bearer" => []}],
+    parameters: [id: [in: :path, schema: @uuid, required: true]],
+    responses: [
+      ok: {"Covers", "application/json", Schemas.CoverList},
+      unauthorized: {"Unauthorized", "application/json", Schemas.Error}
+    ]
+
+  def book_covers(conn, %{"id" => id}) do
+    covers = Library.list_book_covers(conn.assigns.access, id)
+    json(conn, %{covers: Enum.map(covers, &cover_json(&1, ~p"/api/books/#{id}/covers/#{&1.id}"))})
+  end
+
+  operation :series_covers,
+    summary: "List a series' folder covers",
+    description:
+      "cover.*, folder.* and poster.* images in the series folder, main first. " <>
+        "Empty when the caller may not see every book in the series.",
+    tags: ["Series"],
+    security: [%{"Bearer" => []}],
+    parameters: [id: [in: :path, schema: @uuid, required: true]],
+    responses: [
+      ok: {"Covers", "application/json", Schemas.CoverList},
+      unauthorized: {"Unauthorized", "application/json", Schemas.Error}
+    ]
+
+  def series_covers(conn, %{"id" => id}) do
+    covers = Library.list_series_covers(conn.assigns.access, id)
+    json(conn, %{covers: Enum.map(covers, &cover_json(&1, ~p"/api/series/#{id}/covers/#{&1.id}"))})
+  end
+
+  operation :book_cover,
+    summary: "Get one of a book's covers",
+    tags: ["Books", "Media"],
+    parameters:
+      [
+        id: [in: :path, schema: @uuid, required: true],
+        cover_id: [in: :path, schema: @uuid, required: true]
+      ] ++ @image_params,
+    responses: [
+      ok: {"Cover image", "image/jpeg", %OpenApiSpex.Schema{type: :string, format: :binary}},
+      not_found: {"No such cover", "application/json", Schemas.Error}
+    ]
+
+  def book_cover(conn, %{"id" => id, "cover_id" => cover_id} = params) do
+    serve(conn, Library.get_book_cover!(conn.assigns.access, id, cover_id), params)
+  end
+
+  operation :series_cover,
+    summary: "Get one of a series' folder covers",
+    tags: ["Series", "Media"],
+    parameters:
+      [
+        id: [in: :path, schema: @uuid, required: true],
+        cover_id: [in: :path, schema: @uuid, required: true]
+      ] ++ @image_params,
+    responses: [
+      ok: {"Cover image", "image/jpeg", %OpenApiSpex.Schema{type: :string, format: :binary}},
+      not_found: {"No such cover", "application/json", Schemas.Error}
+    ]
+
+  def series_cover(conn, %{"id" => id, "cover_id" => cover_id} = params) do
+    serve(conn, Library.get_series_folder_cover!(conn.assigns.access, id, cover_id), params)
+  end
+
+  defp serve(conn, cover, params) do
+    if File.regular?(cover.path) do
+      serve_cover(conn, cover.path, Map.take(params, ["s", "w"]))
+    else
+      conn |> put_status(:not_found) |> json(%{error: "cover file missing"})
+    end
+  end
+
+  defp cover_json(cover, path) do
+    url =
+      case Covers.version(cover) do
+        nil -> path
+        v -> path <> "?v=" <> v
+      end
+
+    %{
+      id: cover.id,
+      source: cover.source,
+      variant: cover.variant,
+      main: cover.main,
+      pinned: cover.pinned,
+      blurhash: cover.blurhash,
+      url: url
+    }
+  end
+end

@@ -1375,6 +1375,37 @@ defmodule Stashix.Library do
 
   defp sees_whole_series?(access, series_id), do: series_with_hidden_books(access, [series_id]) == []
 
+  @doc "Every cover of a book the user may see, main first (see `Stashix.Covers.in_order/1`)."
+  def list_book_covers(access, book_id) do
+    book = get_book!(access, book_id)
+    Repo.all(from c in BookCover, where: c.book_id == ^book.id) |> Stashix.Covers.in_order()
+  end
+
+  @doc "One cover of a book the user may see. Raises when either is not there."
+  def get_book_cover!(access, book_id, cover_id) do
+    book = get_book!(access, book_id)
+    Repo.get_by!(BookCover, id: cover_id, book_id: book.id)
+  end
+
+  @doc """
+  Every folder cover of a series, main first, for a user who may see every
+  book in it (S8); none for anyone else.
+  """
+  def list_series_covers(access, series_id) do
+    series = get_series!(access, series_id)
+
+    if sees_whole_series?(access, series.id),
+      do: Repo.all(from c in SeriesCover, where: c.series_id == ^series.id) |> Stashix.Covers.in_order(),
+      else: []
+  end
+
+  @doc "One folder cover of a series, under the same rule as `list_series_covers/2`. Raises otherwise."
+  def get_series_folder_cover!(access, series_id, cover_id) do
+    series = get_series!(access, series_id)
+    cover = Repo.get_by!(SeriesCover, id: cover_id, series_id: series.id)
+    if sees_whole_series?(access, series.id), do: cover, else: raise(Ecto.NoResultsError, queryable: SeriesCover)
+  end
+
   def update_series_counts(library_id) do
     {:ok, uuid_bin} = Ecto.UUID.dump(library_id)
 

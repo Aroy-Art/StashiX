@@ -206,10 +206,14 @@ Data and scanner only; the UI still shows the main cover.
 
 ### Phase 3 — Variants in the UI and API
 
-- [ ] Routes: `GET /api/books/:id/covers` and `GET /api/series/:id/covers`
+- [x] Routes: `GET /api/books/:id/covers` and `GET /api/series/:id/covers`
   list `{id, source, variant, main, pinned, blurhash, url}` (series list
   respects S8). `GET …/covers/:cover_id` serves one with the usual `s=`/`w=`
   params. OpenApiSpex schemas. Existing `…/cover` stays = main.
+  *Done: one `CoverController`; lists are JSON (`:api` + `:auth`), images
+  are media routes (session). Order: main first, then by main rank, embedded
+  last (`Covers.in_order/1`). A user who may not see the whole series gets
+  an empty series list. `url` already carries `?v=` (`Covers.version/1`).*
 - [ ] Cover URLs carry `?v=<stamp>` (S7) everywhere they are built (book
   and series cards, hero, OPDS, Kobo thumbnail). OPDS and Kobo keep serving
   the main cover only (S11); a test checks a pinned variant reaches them.
