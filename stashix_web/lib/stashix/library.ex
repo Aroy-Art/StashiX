@@ -2544,9 +2544,9 @@ defmodule Stashix.Library do
   end
 
   def create_or_update_cover(book_id, path, blurhash \\ nil) do
-    attrs = %{book_id: book_id, path: path, blurhash: blurhash}
+    attrs = %{book_id: book_id, path: path, blurhash: blurhash, main: true}
 
-    case Repo.get_by(BookCover, book_id: book_id) do
+    case Repo.get_by(BookCover, book_id: book_id, main: true) do
       nil ->
         %BookCover{}
         |> BookCover.changeset(attrs)

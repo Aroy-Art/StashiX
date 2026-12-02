@@ -70,7 +70,9 @@ defmodule Stashix.Library.Book do
     belongs_to :series, Stashix.Library.Series
     belongs_to :imprint, Stashix.Library.Imprint
     many_to_many :publishers, Stashix.Library.Publisher, join_through: "book_publishers", on_replace: :delete
-    has_one :cover, Stashix.Library.BookCover
+    # The cover pages show; `covers` holds every variant (sidecars, embedded).
+    has_one :cover, Stashix.Library.BookCover, where: [main: true]
+    has_many :covers, Stashix.Library.BookCover
     has_many :reading_progress, Stashix.Library.ReadingProgress
     has_many :files, Stashix.Library.BookFile
     has_many :external_ids, Stashix.Library.BookExternalId

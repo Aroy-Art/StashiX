@@ -33,7 +33,8 @@ defmodule StashixWeb.SeriesLiveTest do
     books = Library.list_books(lib.id, access: Access.all())
 
     for b <- books,
-        do: Repo.insert!(%BookCover{book_id: b.id, path: "/nonexistent/#{b.id}.webp"}, on_conflict: :nothing)
+        do:
+          Repo.insert!(%BookCover{book_id: b.id, path: "/nonexistent/#{b.id}.webp", main: true}, on_conflict: :nothing)
 
     %{conn: conn, user: user, series_id: hd(books).series_id}
   end
