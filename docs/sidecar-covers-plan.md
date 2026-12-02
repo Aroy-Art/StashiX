@@ -271,7 +271,7 @@ Data and scanner only; the UI still shows the main cover.
   mid-save; `remove_unused_thumbnails/0` deletes them and their resized
   copies. Admin → Cleanup shows the count and size with a confirmed
   Remove button. Run by hand, not on a schedule.*
-- [ ] Close #63 with a link to this plan.
+- [x] Close #63 with a link to this plan. *Closed 2026-12-02.*
 
 ## 5. Open questions
 
