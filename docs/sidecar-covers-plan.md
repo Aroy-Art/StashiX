@@ -165,7 +165,7 @@ Data and scanner only; the UI still shows the main cover.
   (not null as §3 first said), which is how "book changed" is detected.
   Blurhash reads the image as bytes: libvips caches opens by file name, so
   a replaced file opened by path decodes as the old image.
-- [ ] AVIF / GIF (S9): add `vips-heif` to the runtime stage of
+- [x] AVIF / GIF (S9): add `vips-heif` to the runtime stage of
   `Dockerfile`; test that a `.avif` and an animated `.gif` sidecar each
   give a cover and a blurhash (first frame for GIF).
 - [ ] `ImageResizer`: stamp-aware cache key (S7); `bust_cache/2` takes the

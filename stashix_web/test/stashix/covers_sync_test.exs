@@ -139,6 +139,23 @@ defmodule Stashix.CoversSyncTest do
     assert %{source: :calibre, path: ^calibre} = Covers.sync_book_covers(book, cbz, calibre)
   end
 
+  test "AVIF and animated GIF sidecars give covers with blurhashes", %{dir: dir, book: book, cbz: cbz} do
+    red = Image.new!(8, 12, color: :red)
+    File.write!(Path.join(dir, "Saga 001.avif"), Image.write!(red, :memory, suffix: ".avif"))
+
+    # Two frames, red then green: the blurhash is the first frame's.
+    tall = Image.join!([red, Image.new!(8, 12, color: :green)], across: 1)
+    {:ok, anim} = Image.mutate(tall, &Vix.Vips.MutableImage.set(&1, "page-height", :gint, 12))
+    File.write!(Path.join(dir, "Saga 001-1.gif"), Image.write!(anim, :memory, suffix: ".gif"))
+    File.write!(Path.join(dir, "red.gif"), Image.write!(red, :memory, suffix: ".gif"))
+
+    assert %{source: :sidecar, blurhash: avif_hash} = Covers.sync_book_covers(book, cbz)
+    assert avif_hash
+
+    gif = Repo.get_by!(BookCover, book_id: book.id, variant: 1)
+    assert gif.blurhash == Covers.blurhash(Path.join(dir, "red.gif"))
+  end
+
   test "pick_main/1 order" do
     c = fn attrs -> struct(BookCover, Map.merge(%{path: "/x.jpg", variant: 0, pinned: false}, attrs)) end
     emb = c.(%{source: :embedded})
