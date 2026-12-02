@@ -195,7 +195,7 @@ Data and scanner only; the UI still shows the main cover.
   folders' `cover.jpg` still goes to the book (metadata.opf next to it).
 - [x] `Library.series_folder_cover/2` and `get_series_cover/2` read
   `series_covers` (main) — no `File.exists?`. Keep `sees_whole_series?` (S8).
-- [ ] `attach_series_blurhashes/2` / `series_cover_blurhash_map/2`: one query
+- [x] `attach_series_blurhashes/2` / `series_cover_blurhash_map/2`: one query
   for series with a main folder cover, one batched "series with a book this
   user can't see" query for restricted users, then the first-issue fallback
   for the rest. Card blurhash now matches the card image. Test both access

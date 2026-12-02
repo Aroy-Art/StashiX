@@ -65,7 +65,7 @@ defmodule Stashix.Library.BookCoversTest do
 
     Repo.update_all(from(b in Stashix.Library.Book, where: b.id != ^mature.id), set: [age_rating: :everyone])
     folder = Path.join(series.path, "cover.jpg")
-    Repo.insert!(%Stashix.Library.SeriesCover{series_id: series.id, path: folder, main: true})
+    Repo.insert!(%Stashix.Library.SeriesCover{series_id: series.id, path: folder, main: true, blurhash: "FOLDER"})
     # Not main: never served.
     Repo.insert!(%Stashix.Library.SeriesCover{series_id: series.id, path: Path.join(series.path, "poster.jpg")})
 
@@ -74,6 +74,10 @@ defmodule Stashix.Library.BookCoversTest do
     assert %{path: ^folder} = Library.series_folder_cover(Access.all(), series)
     assert Library.get_series_cover(kid, series.id) == main.path
     assert Library.series_folder_cover(kid, series) == nil
+
+    # Cards: the blurhash matches the image each user gets.
+    assert Library.series_cover_blurhash_map(Access.all(), [series.id]) == %{series.id => "FOLDER"}
+    assert Library.series_cover_blurhash_map(kid, [series.id]) == %{series.id => "MAIN"}
   end
 
   test "the book's covers list every variant", %{book: book} do

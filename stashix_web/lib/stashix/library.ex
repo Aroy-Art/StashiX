@@ -1373,17 +1373,7 @@ defmodule Stashix.Library do
     if cover && sees_whole_series?(access, series.id), do: cover
   end
 
-  defp sees_whole_series?(%Access{all?: true}, _series_id), do: true
-
-  defp sees_whole_series?(access, series_id) do
-    visible = from(b in Access.books(access), select: b.id)
-
-    not Repo.exists?(
-      from(b in Book,
-        where: b.series_id == ^series_id and is_nil(b.deleted_at) and b.id not in subquery(visible)
-      )
-    )
-  end
+  defp sees_whole_series?(access, series_id), do: series_with_hidden_books(access, [series_id]) == []
 
   def update_series_counts(library_id) do
     {:ok, uuid_bin} = Ecto.UUID.dump(library_id)
@@ -2566,9 +2556,43 @@ defmodule Stashix.Library do
     |> Repo.all()
   end
 
+  @doc """
+  Blurhash of the cover each series' card shows: its folder cover when the
+  user may see it (S8: every book of the series visible), else its first
+  visible issue's. Three queries for the whole page, none per card.
+  """
   def series_cover_blurhash_map(_access, []), do: %{}
 
   def series_cover_blurhash_map(access, series_ids) do
+    folder =
+      from(c in SeriesCover, where: c.main and c.series_id in ^series_ids, select: {c.series_id, c.blurhash})
+      |> Repo.all()
+      |> Map.new()
+
+    folder = Map.drop(folder, series_with_hidden_books(access, Map.keys(folder)))
+
+    issue_ids = series_ids -- Map.keys(folder)
+    Map.merge(first_issue_blurhash_map(access, issue_ids), folder)
+  end
+
+  # Ids of the given series holding a live book `access` can't see.
+  defp series_with_hidden_books(%Access{all?: true}, _series_ids), do: []
+  defp series_with_hidden_books(_access, []), do: []
+
+  defp series_with_hidden_books(access, series_ids) do
+    visible = from(b in Access.books(access), select: b.id)
+
+    from(b in Book,
+      where: b.series_id in ^series_ids and is_nil(b.deleted_at) and b.id not in subquery(visible),
+      distinct: true,
+      select: b.series_id
+    )
+    |> Repo.all()
+  end
+
+  defp first_issue_blurhash_map(_access, []), do: %{}
+
+  defp first_issue_blurhash_map(access, series_ids) do
     from(bc in BookCover,
       join: b in ^Access.books(access),
       on: b.id == bc.book_id and is_nil(b.deleted_at),
