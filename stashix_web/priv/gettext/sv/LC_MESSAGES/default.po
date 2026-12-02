@@ -6146,6 +6146,11 @@ msgid_plural "%{count} covers"
 msgstr[0] ""
 msgstr[1] ""
 
+#: lib/stashix_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Adult content"
+msgstr ""
+
 #: lib/stashix_web/components/detail_components.ex
 #, elixir-autogen, elixir-format
 msgid "Cover %{n} of %{count}"

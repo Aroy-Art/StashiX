@@ -298,6 +298,7 @@ defmodule StashixWeb.CoreComponents do
     * `type` — `:book` or `:series`, picks the placeholder icon
     * `stack` — more covers of the same series; they slide out from behind on
       hover and are only fetched then
+    * `adult` — puts a round 18+ mark in the bottom-right corner
     * `library_kind` — `:comics` or `:books`, marked in the top-right corner.
       The mark shows only while the layout carries `data-mixed-kinds`: the
       Comics/Books switcher is on All and both kinds are shown (see ink.css).
@@ -315,6 +316,7 @@ defmodule StashixWeb.CoreComponents do
   attr :blurhash, :string, default: nil
   attr :stack, :list, default: [], doc: "up to two more cover URLs, fanned out behind the cover on hover"
   attr :library_kind, :atom, default: nil, values: [nil, :comics, :books]
+  attr :adult, :boolean, default: false
 
   attr :scope, :string,
     default: nil,
@@ -391,14 +393,28 @@ defmodule StashixWeb.CoreComponents do
           <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-gray-950/85 to-transparent pointer-events-none">
           </div>
 
-          <.sticker :if={@badge} size="xs" tilt={false} class="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] truncate">
+          <.sticker
+            :if={@badge}
+            size="xs"
+            tilt={false}
+            class={[
+              "absolute bottom-2 left-2 truncate",
+              if(@adult, do: "max-w-[calc(100%-3rem)]", else: "max-w-[calc(100%-1rem)]")
+            ]}
+          >
             {@badge}
           </.sticker>
           <div class="absolute top-2 right-2 flex items-center gap-1">
             <.page_tally :if={@badge && @page_count_shown} count={@page_count} />
             <.kind_mark :if={@library_kind} kind={@library_kind} fit />
           </div>
-          <.page_tally :if={!@badge && @page_count_shown} count={@page_count} class="absolute bottom-2 right-2" />
+          <div
+            :if={@adult or (!@badge && @page_count_shown)}
+            class={["absolute right-2 flex items-center gap-1", if(@adult, do: "bottom-1", else: "bottom-2")]}
+          >
+            <.page_tally :if={!@badge && @page_count_shown} count={@page_count} />
+            <.adult_mark :if={@adult} />
+          </div>
 
           <span
             :if={@read}
@@ -448,6 +464,46 @@ defmodule StashixWeb.CoreComponents do
     >
       <.icon name="lucide-sticky-note" class="w-2.5 h-2.5 shrink-0" />
       {@count}
+    </span>
+    """
+  end
+
+  @doc "Round 18+ sign for adult books and series: a red ring on a dark disc."
+  attr :class, :any, default: nil
+
+  def adult_mark(assigns) do
+    ~H"""
+    <span
+      class={["inline-flex shrink-0 w-7 h-7 drop-shadow-[0_1px_3px_rgb(0_0_0/0.6)]", @class]}
+      title={gettext("Adult content")}
+    >
+      <svg viewBox="0 0 28 28" class="w-full h-full" aria-hidden="true">
+        <circle cx="14" cy="14" r="12.5" fill="rgb(0 0 0 / 0.65)" stroke="var(--color-red-600)" stroke-width="2" />
+        <text
+          x="12.5"
+          y="14"
+          dy="0.36em"
+          text-anchor="middle"
+          fill="white"
+          font-family="system-ui, sans-serif"
+          font-size="13"
+          font-weight="800"
+          letter-spacing="-0.6"
+          phx-no-format
+        >18</text>
+        <text
+          x="21.5"
+          y="11"
+          dy="0.36em"
+          text-anchor="middle"
+          fill="white"
+          font-family="system-ui, sans-serif"
+          font-size="8"
+          font-weight="800"
+          phx-no-format
+        >+</text>
+      </svg>
+      <span class="sr-only">{gettext("Adult content")}</span>
     </span>
     """
   end
@@ -504,6 +560,7 @@ defmodule StashixWeb.CoreComponents do
       blurhash={@series.cover_blurhash}
       stack={Enum.map(Map.get(@series, :stack_book_ids) || [], &"/api/books/#{&1}/cover?s=s")}
       library_kind={Stashix.Library.cached_library_kind(Map.get(@series, :library_id))}
+      adult={Map.get(@series, :has_adult) == true or Map.get(@series, :adult) == true}
       scope={@scope}
       class={@class}
     />
@@ -568,6 +625,7 @@ defmodule StashixWeb.CoreComponents do
       select_type="book"
       blurhash={@blurhash || nil}
       library_kind={Stashix.Library.cached_library_kind(Map.get(@book, :library_id))}
+      adult={Stashix.Library.Book.adult?(@book)}
       scope={@scope}
       class={@class}
     />

@@ -2642,10 +2642,29 @@ defmodule Stashix.Library do
     ids = Enum.map(series, & &1.id)
     bh_map = series_cover_blurhash_map(access, ids)
     stack_map = series_stack_map(access, ids)
+    adult_ids = series_with_adult_books(access, ids)
 
     Enum.map(series, fn s ->
-      %{s | cover_blurhash: Map.get(bh_map, s.id), stack_book_ids: Map.get(stack_map, s.id, [])}
+      %{
+        s
+        | cover_blurhash: Map.get(bh_map, s.id),
+          stack_book_ids: Map.get(stack_map, s.id, []),
+          has_adult: s.adult or MapSet.member?(adult_ids, s.id)
+      }
     end)
+  end
+
+  # Ids of the given series holding a book the user may see that is for adults.
+  defp series_with_adult_books(access, series_ids) do
+    from(b in Access.books(access),
+      where:
+        b.series_id in ^series_ids and is_nil(b.deleted_at) and
+          (b.adult or b.age_rating in ^Book.adult_ratings()),
+      distinct: true,
+      select: b.series_id
+    )
+    |> Repo.all()
+    |> MapSet.new()
   end
 
   @doc "Ids of up to `count` books the user may see that have a cover, picked at random."

@@ -9,6 +9,7 @@ defmodule Stashix.Library.Book do
   @foreign_key_type :binary_id
 
   @age_ratings [:unknown, :everyone, :teen, :teen_plus, :mature, :adult, :explicit]
+  @adult_ratings [:mature, :adult, :explicit]
 
   schema "books" do
     field :title, :string
@@ -90,6 +91,14 @@ defmodule Stashix.Library.Book do
     has_many :prices, Stashix.Library.BookPrice
 
     timestamps()
+  end
+
+  @doc "Age ratings shown as 18+ (see `Stashix.Formatters.format_age_rating/1`)."
+  def adult_ratings, do: @adult_ratings
+
+  @doc "Whether a book is for adults: flagged as such, or rated 18+."
+  def adult?(%{} = book) do
+    Map.get(book, :adult) == true or Map.get(book, :age_rating) in @adult_ratings
   end
 
   def changeset(book, attrs) do

@@ -40,6 +40,8 @@ defmodule Stashix.Library.Series do
     field :cover_blurhash, :string, virtual: true
     # Ids of the second and third issues with a cover, for the fanned stack on cards.
     field :stack_book_ids, {:array, :string}, virtual: true, default: []
+    # Set on cards when the series is flagged adult or holds an 18+ issue.
+    field :has_adult, :boolean, virtual: true, default: false
     field :metadata_locked, :boolean, default: false
     # MetronInfo series status; `ongoing` stays the folder-derived flag.
     field :status, :string
