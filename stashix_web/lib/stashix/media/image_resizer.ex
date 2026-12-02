@@ -49,21 +49,6 @@ defmodule Stashix.Media.ImageResizer do
   end
 
   @doc """
-  Blurhash of an image, worked out from its cached `:sx` thumbnail so only
-  the first call pays for decoding the full image. Nil when it can't be read.
-  """
-  def blurhash(source_path) do
-    with {:ok, thumb} <- resize(source_path, :sx),
-         {:ok, img} <- Image.open(thumb),
-         {:ok, flat} <- Image.flatten(img),
-         {:ok, hash} <- Image.Blurhash.encode(flat, x_components: 4, y_components: 3) do
-      hash
-    else
-      _ -> nil
-    end
-  end
-
-  @doc """
   The file's stamp, `{mtime, size}` (mtime in Unix seconds, or a
   `DateTime`), which keys the resize cache so a replaced image is never
   served from it. Nil when the file can't be read.

@@ -200,7 +200,7 @@ Data and scanner only; the UI still shows the main cover.
   user can't see" query for restricted users, then the first-issue fallback
   for the rest. Card blurhash now matches the card image. Test both access
   modes.
-- [ ] `SeriesLive`: read cover path + blurhash from the DB; drop
+- [x] `SeriesLive`: read cover path + blurhash from the DB; drop
   `ImageResizer.blurhash/1` and its call sites (issue's last bullet). Mount
   does zero disk checks.
 

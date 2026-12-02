@@ -56,6 +56,26 @@ defmodule StashixWeb.SeriesLiveTest do
     assert has_element?(view, "#series-summary button[aria-controls=series-summary-text]", "Show more")
   end
 
+  test "the hero shows the folder cover from the database and follows its changes",
+       %{conn: conn, series_id: series_id} do
+    {:ok, view, _html} = live_canonical(conn, ~p"/series/#{series_id}")
+    refute has_element?(view, "img[src^='/api/series/#{series_id}/cover']")
+
+    Repo.insert!(%Stashix.Library.SeriesCover{
+      series_id: series_id,
+      path: "/nonexistent/cover.jpg",
+      main: true,
+      blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+    })
+
+    send(view.pid, {:series_cover_updated, series_id})
+    assert has_element?(view, "img[src^='/api/series/#{series_id}/cover']")
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/series/#{series_id}")
+    assert has_element?(view, "img[src^='/api/series/#{series_id}/cover']")
+    assert render(view) =~ "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+  end
+
   defp write_cbz(dir, filename) do
     {:ok, {_, data}} = :zip.create(String.to_charlist(filename), [{~c"page1.jpg", "fake jpeg #{filename}"}], [:memory])
     File.write!(Path.join(dir, filename), data)

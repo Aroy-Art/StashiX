@@ -7,7 +7,6 @@ defmodule StashixWeb.SeriesLive do
   alias Stashix.{Formatters, Library, Metadata, Scanner, Slug}
   alias StashixWeb.Live.CanonicalUrl
   alias Stashix.Accounts.User
-  alias Stashix.Media.ImageResizer
   alias Stashix.Metadata.Roles
   import StashixWeb.MetadataComponents
   import StashixWeb.DetailComponents
@@ -38,6 +37,7 @@ defmodule StashixWeb.SeriesLive do
 
     if connected?(socket) do
       Phoenix.PubSub.subscribe(Stashix.PubSub, "scan:#{library.id}")
+      Phoenix.PubSub.subscribe(Stashix.PubSub, Stashix.Covers.series_cover_topic(series.id))
       Metadata.subscribe(library.id)
     end
 
@@ -57,7 +57,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: cover_book,
        folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover.path),
+       folder_cover_blurhash: folder_cover && folder_cover.blurhash,
        continue_book: continue_book,
        summary_info: summary_info,
        scanning: false,
@@ -472,7 +472,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: List.first(books),
        folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover.path),
+       folder_cover_blurhash: folder_cover && folder_cover.blurhash,
        continue_book: find_continue_book(books, progress_map),
        summary_info: derive_summary(series, books),
        file_formats: Library.series_file_formats(socket.assigns.access, series.id)
@@ -483,6 +483,13 @@ defmodule StashixWeb.SeriesLive do
     if Enum.any?(socket.assigns.books, &(&1.id == book_id)),
       do: {:noreply, replace_book_cover(socket, book_id)},
       else: {:noreply, socket}
+  end
+
+  def handle_info({:series_cover_updated, _series_id}, socket) do
+    folder_cover = Library.series_folder_cover(socket.assigns.access, socket.assigns.series)
+
+    {:noreply,
+     assign(socket, folder_cover?: folder_cover != nil, folder_cover_blurhash: folder_cover && folder_cover.blurhash)}
   end
 
   def handle_info({:scan_progress, _}, socket), do: {:noreply, socket}
