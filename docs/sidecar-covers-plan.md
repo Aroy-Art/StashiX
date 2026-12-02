@@ -251,8 +251,12 @@ Data and scanner only; the UI still shows the main cover.
   admin-only lists. Slides are keyed by cover id, so the open lightbox stays
   on the picture just pinned while it moves to the front. Both API calls
   answer with the new covers list. Checked in a browser.*
-- [ ] Book edit component's cover section (if any) and the docs site
+- [x] Book edit component's cover section (if any) and the docs site
   (`../Stashix-Site`): document the naming rules from S4.
+  *Done: the edit component has no cover section. Docs site commit 73c3f60:
+  a "Cover images" section in the scanner's file-structure page (names,
+  extensions, separators, main cover, pinning, when changes show up) and
+  the thumbnails step of "How the scanner works" brought up to date.*
 
 ### Phase 4 — Cleanup
 
