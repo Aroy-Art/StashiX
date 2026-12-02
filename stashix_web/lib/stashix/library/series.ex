@@ -53,6 +53,9 @@ defmodule Stashix.Library.Series do
 
     belongs_to :library, Stashix.Library.Library
     has_many :books, Stashix.Library.Book
+    # The folder's cover pages show; `covers` holds every variant.
+    has_one :cover, Stashix.Library.SeriesCover, where: [main: true]
+    has_many :covers, Stashix.Library.SeriesCover
     many_to_many :publishers, Stashix.Library.Publisher, join_through: "series_publishers", on_replace: :delete
     has_many :external_ids, Stashix.Library.SeriesExternalId
     has_many :alternative_names, Stashix.Library.SeriesAlternativeName

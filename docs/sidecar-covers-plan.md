@@ -178,7 +178,7 @@ Data and scanner only; the UI still shows the main cover.
 
 ### Phase 2 — Series folder covers in the DB
 
-- [ ] Migration + schema: `series_covers` (§3); `Series has_one :cover`
+- [x] Migration + schema: `series_covers` (§3); `Series has_one :cover`
   (main), `has_many :covers`.
 - [ ] `Covers.sync_series_covers(series)`: scan `series.path` for
   `cover*` / `folder*` / `poster*` per S4 and S10, same upsert / blurhash / delete / pick-main as books. Called from
