@@ -105,6 +105,43 @@ defmodule StashixWeb.CoverApiTest do
     assert media |> get(url) |> response(200) == File.read!(folder.path)
   end
 
+  test "pinning is for admins", %{api: api, book: book, root: root, series: series, conn: conn} do
+    base = add(BookCover, %{book_id: book.id, path: image(Path.join(root, "Saga/Saga 001.jpg"), :red), main: true})
+
+    variant =
+      add(BookCover, %{book_id: book.id, path: image(Path.join(root, "Saga/Saga 001-1.jpg"), :blue), variant: 1})
+
+    assert %{"error" => "forbidden"} =
+             api |> put(~p"/api/books/#{book.id}/covers/#{variant.id}/pin") |> json_response(403)
+
+    {:ok, admin} =
+      Accounts.create_user(%{
+        email: "coveradmin@example.com",
+        username: "coveradmin",
+        password: "password1234",
+        role: :admin
+      })
+
+    {:ok, token, _} = TokenHelper.generate_tokens(admin)
+    admin_api = put_req_header(conn, "authorization", "Bearer #{token}")
+
+    assert %{"covers" => [%{"id" => first, "main" => true, "pinned" => true}, %{"id" => second}]} =
+             admin_api |> put(~p"/api/books/#{book.id}/covers/#{variant.id}/pin") |> json_response(200)
+
+    assert {first, second} == {variant.id, base.id}
+
+    assert %{"covers" => [%{"id" => ^second, "main" => true, "pinned" => false} | _]} =
+             admin_api |> delete(~p"/api/books/#{book.id}/covers/#{variant.id}/pin") |> json_response(200)
+
+    folder = add(SeriesCover, %{series_id: series.id, path: image(Path.join(series.path, "folder.jpg"), :blue)})
+    add(SeriesCover, %{series_id: series.id, path: image(Path.join(series.path, "cover.jpg"), :red), main: true})
+
+    assert %{"covers" => [%{"id" => pinned, "pinned" => true} | _]} =
+             admin_api |> put(~p"/api/series/#{series.id}/covers/#{folder.id}/pin") |> json_response(200)
+
+    assert pinned == folder.id
+  end
+
   test "no covers is an empty list", %{api: api, book: book, series: series} do
     assert %{"covers" => []} = api |> get(~p"/api/books/#{book.id}/covers") |> json_response(200)
     assert %{"covers" => []} = api |> get(~p"/api/series/#{series.id}/covers") |> json_response(200)

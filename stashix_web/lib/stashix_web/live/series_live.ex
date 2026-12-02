@@ -14,7 +14,7 @@ defmodule StashixWeb.SeriesLive do
 
   on_mount({StashixWeb.Live.Hooks, :require_auth})
 
-  @admin_events ~w(fetch_metadata toggle_metadata_lock rescan_series force_rescan_series open_push_publishers_dialog close_push_publishers_dialog push_publishers_to_issues set_push_publishers_mode toggle_push_preview open_push_age_rating_dialog close_push_age_rating_dialog set_push_age_rating_target set_push_age_rating_mode toggle_push_age_rating_preview push_age_rating_to_issues open_push_language_dialog close_push_language_dialog set_push_language set_push_language_mode push_language_to_issues open_issue_numbers_dialog close_issue_numbers_dialog toggle_issue_number apply_issue_numbers)
+  @admin_events ~w(fetch_metadata toggle_metadata_lock rescan_series force_rescan_series open_push_publishers_dialog close_push_publishers_dialog push_publishers_to_issues set_push_publishers_mode toggle_push_preview open_push_age_rating_dialog close_push_age_rating_dialog set_push_age_rating_target set_push_age_rating_mode toggle_push_age_rating_preview push_age_rating_to_issues open_push_language_dialog close_push_language_dialog set_push_language set_push_language_mode push_language_to_issues open_issue_numbers_dialog close_issue_numbers_dialog toggle_issue_number apply_issue_numbers pin_cover unpin_cover)
 
   @age_ratings Ecto.Enum.values(Stashix.Library.Book, :age_rating)
 
@@ -166,6 +166,13 @@ defmodule StashixWeb.SeriesLive do
   # users, and this drops the events if sent anyway.
   def handle_event(event, _params, %{assigns: %{current_user: %{role: role}}} = socket)
       when event in @admin_events and role != :admin do
+    {:noreply, socket}
+  end
+
+  def handle_event(event, %{"id" => cover_id}, socket) when event in ~w(pin_cover unpin_cover) do
+    %{access: access, series: series} = socket.assigns
+    cover = Library.get_series_folder_cover!(access, series.id, cover_id)
+    if event == "pin_cover", do: Stashix.Covers.pin(cover), else: Stashix.Covers.unpin(cover)
     {:noreply, socket}
   end
 
@@ -774,7 +781,11 @@ defmodule StashixWeb.SeriesLive do
                 |> Enum.take(2)
                 |> Enum.map(&~p"/api/books/#{&1.id}/cover?s=m")
           }
-        />
+        >
+          <:cover_actions :let={slide} :if={@current_user.role == :admin}>
+            <.cover_menu slide={slide} />
+          </:cover_actions>
+        </.hero_cover>
 
         <div class="relative min-w-0 flex-1 text-center sm:text-left sm:pb-2">
           <.eyebrow :if={@book_publishers != []} class="rise mb-3" style="--i:1">

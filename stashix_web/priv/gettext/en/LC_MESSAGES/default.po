@@ -6137,3 +6137,18 @@ msgstr[1] ""
 #, elixir-autogen, elixir-format
 msgid "Cover %{n} of %{count}"
 msgstr ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Cover options"
+msgstr ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format
+msgid "Reset main cover"
+msgstr ""
+
+#: lib/stashix_web/components/detail_components.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Use as main cover"
+msgstr ""

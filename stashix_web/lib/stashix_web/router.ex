@@ -246,6 +246,11 @@ defmodule StashixWeb.Router do
 
       resources "/libraries", LibraryController, only: [:create, :update]
       post "/libraries/:id/scan", LibraryController, :scan
+
+      put "/books/:id/covers/:cover_id/pin", CoverController, :pin_book_cover
+      delete "/books/:id/covers/:cover_id/pin", CoverController, :unpin_book_cover
+      put "/series/:id/covers/:cover_id/pin", CoverController, :pin_series_cover
+      delete "/series/:id/covers/:cover_id/pin", CoverController, :unpin_series_cover
     end
 
     scope "/admin" do

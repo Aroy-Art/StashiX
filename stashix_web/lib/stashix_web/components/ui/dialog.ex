@@ -78,7 +78,8 @@ defmodule StashixWeb.UI.Dialog do
 
   Several pictures go in `slide`s instead of `src`; it opens on the first.
   A slide's `caption` sits under it, with the slide's inner block (a menu,
-  say) beside it.
+  say) beside it. Give slides a `key` when they can change order while it is
+  open: it stays on the same picture.
 
       <.lightbox id="covers" label="Covers">
         <:slide :for={c <- @covers} src={c.url} caption={c.caption}>…</:slide>
@@ -99,6 +100,7 @@ defmodule StashixWeb.UI.Dialog do
     attr :src, :string, required: true
     attr :alt, :string
     attr :caption, :string
+    attr :key, :string
   end
 
   def lightbox(assigns) do
@@ -114,7 +116,7 @@ defmodule StashixWeb.UI.Dialog do
     >
       <figure
         :for={{slide, i} <- Enum.with_index(@slides)}
-        data-lightbox-slide
+        data-lightbox-slide={slide[:key] || i}
         hidden={i > 0}
         phx-mounted={JS.ignore_attributes(["hidden"])}
         class="lightbox-slide"

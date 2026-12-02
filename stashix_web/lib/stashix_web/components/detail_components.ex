@@ -9,7 +9,8 @@ defmodule StashixWeb.DetailComponents do
   alias Phoenix.LiveView.JS
   import StashixWeb.UI.Icon, only: [icon: 1]
   import StashixWeb.CoreComponents, only: [blurhash_image: 1]
-  import StashixWeb.UI.Ink, only: [panel: 1, pill: 1, stat_list: 1, stat: 1]
+  import StashixWeb.UI.Ink, only: [icon_button_class: 0, panel: 1, pill: 1, stat_list: 1, stat: 1]
+  import StashixWeb.UI.Menu, only: [ink_menu: 1, menu_item: 1]
   import StashixWeb.UI.Dialog, only: [lightbox: 1, show_lightbox: 1]
 
   @doc """
@@ -84,7 +85,9 @@ defmodule StashixWeb.DetailComponents do
       alt={@alt}
       label={gettext("%{title} cover", title: @alt)}
     >
-      <:slide :for={c <- @covers} src={c.src} caption={c.caption}>{render_slot(@cover_actions, c)}</:slide>
+      <:slide :for={c <- @covers} key={c.cover.id} src={c.src} caption={c.caption}>
+        {render_slot(@cover_actions, c)}
+      </:slide>
     </.lightbox>
     """
   end
@@ -112,6 +115,39 @@ defmodule StashixWeb.DetailComponents do
   end
 
   def cover_slides(_covers, _base), do: []
+
+  @doc """
+  An admin's ⋯ menu beside a cover in the hero's lightbox: "Use as main
+  cover" on one that isn't, "Reset main cover" on a pinned one. Sends
+  `pin_cover` / `unpin_cover` with the cover's `id`. Nothing when neither
+  applies.
+  """
+  attr :slide, :map, required: true
+
+  def cover_menu(assigns) do
+    ~H"""
+    <.ink_menu
+      :if={!@slide.cover.main or @slide.cover.pinned}
+      id={"cover-menu-#{@slide.cover.id}"}
+      align="start"
+    >
+      <:trigger class={icon_button_class()} label={gettext("Cover options")}>
+        <.icon name="lucide-ellipsis" class="w-4 h-4" />
+      </:trigger>
+      <.menu_item :if={!@slide.cover.main} icon="lucide-pin" phx-click="pin_cover" phx-value-id={@slide.cover.id}>
+        {gettext("Use as main cover")}
+      </.menu_item>
+      <.menu_item
+        :if={@slide.cover.pinned}
+        icon="lucide-pin-off"
+        phx-click="unpin_cover"
+        phx-value-id={@slide.cover.id}
+      >
+        {gettext("Reset main cover")}
+      </.menu_item>
+    </.ink_menu>
+    """
+  end
 
   @doc """
   Long text clamped to a few lines, with a toggle to read the rest. The

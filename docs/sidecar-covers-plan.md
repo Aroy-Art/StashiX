@@ -239,12 +239,18 @@ Data and scanner only; the UI still shows the main cover.
   hero lists folder covers only; when it shows the first issue's cover
   instead (no folder cover, or S8) it stays a single picture. Badge is a
   static `pill`. Checked in a browser: buttons, arrows, swipe, reopen.*
-- [ ] Admin pin: in the lightbox's ⋯ menu, "Use as main cover" on a
+- [x] Admin pin: in the lightbox's ⋯ menu, "Use as main cover" on a
   non-main variant and "Reset main cover" when pinned. `Covers.pin/2`,
   `Covers.unpin/1`; broadcasts `{:cover_updated, …}` so open pages swap.
   `PUT /api/{books,series}/:id/covers/:cover_id/pin` + `DELETE …/pin`,
   admin only. Tests: pin survives a rescan; deleting the pinned file falls
   back to the rule.
+  *Done: `Covers.pin/1` (the cover knows its owner) and `unpin/1`; series
+  broadcast on their own topic as in Phase 2. Menu is
+  `DetailComponents.cover_menu/1`; the events are in both pages'
+  admin-only lists. Slides are keyed by cover id, so the open lightbox stays
+  on the picture just pinned while it moves to the front. Both API calls
+  answer with the new covers list. Checked in a browser.*
 - [ ] Book edit component's cover section (if any) and the docs site
   (`../Stashix-Site`): document the naming rules from S4.
 

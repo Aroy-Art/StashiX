@@ -175,9 +175,7 @@ defmodule Stashix.Covers do
     {embedded_changed?, embedded} = sync_embedded(book, file_path, List.first(embedded))
     {main_changed?, main} = set_main(BookCover, :book_id, book.id, rows ++ List.wrap(embedded))
 
-    if files_changed? or embedded_changed? or main_changed? do
-      Phoenix.PubSub.broadcast(Stashix.PubSub, "scan:#{book.library_id}", {:cover_updated, book.id})
-    end
+    if files_changed? or embedded_changed? or main_changed?, do: broadcast_book(book.id, book.library_id)
 
     main
   end
@@ -196,9 +194,7 @@ defmodule Stashix.Covers do
     {files_changed?, rows} = sync_rows(SeriesCover, :series_id, series.id, stored, found)
     {main_changed?, main} = set_main(SeriesCover, :series_id, series.id, rows)
 
-    if files_changed? or main_changed? do
-      Phoenix.PubSub.broadcast(Stashix.PubSub, series_cover_topic(series.id), {:series_cover_updated, series.id})
-    end
+    if files_changed? or main_changed?, do: broadcast_series(series.id)
 
     main
   end
@@ -215,6 +211,50 @@ defmodule Stashix.Covers do
 
   @doc "PubSub topic of a series' cover changes."
   def series_cover_topic(series_id), do: "series_cover:#{series_id}"
+
+  defp broadcast_book(book_id, library_id),
+    do: Phoenix.PubSub.broadcast(Stashix.PubSub, "scan:#{library_id}", {:cover_updated, book_id})
+
+  defp broadcast_series(series_id),
+    do: Phoenix.PubSub.broadcast(Stashix.PubSub, series_cover_topic(series_id), {:series_cover_updated, series_id})
+
+  @doc """
+  Makes `cover` the main cover of its book or series for good (S1): it
+  stays main through rescans for as long as its file is there. Any other
+  pin of the same owner goes. Broadcasts like a sync. Returns the main cover.
+  """
+  @spec pin(BookCover.t() | SeriesCover.t()) :: BookCover.t() | SeriesCover.t()
+  def pin(cover), do: repin(cover, cover.id)
+
+  @doc "Drops the pin of `cover`'s book or series: the main cover goes back to the rule."
+  @spec unpin(BookCover.t() | SeriesCover.t()) :: BookCover.t() | SeriesCover.t() | nil
+  def unpin(cover), do: repin(cover, nil)
+
+  defp repin(cover, pinned_id) do
+    {schema, key, owner_id} = owner(cover)
+    of_owner = from(c in schema, where: field(c, ^key) == ^owner_id)
+
+    {:ok, main} =
+      Repo.transaction(fn ->
+        Repo.update_all(where(of_owner, [c], c.pinned), set: [pinned: false])
+        if pinned_id, do: Repo.update_all(where(of_owner, [c], c.id == ^pinned_id), set: [pinned: true])
+        {_, main} = set_main(schema, key, owner_id, Repo.all(of_owner))
+        main
+      end)
+
+    case cover do
+      %BookCover{book_id: id} ->
+        broadcast_book(id, Repo.one(from b in Stashix.Library.Book, where: b.id == ^id, select: b.library_id))
+
+      %SeriesCover{series_id: id} ->
+        broadcast_series(id)
+    end
+
+    main
+  end
+
+  defp owner(%BookCover{book_id: id}), do: {BookCover, :book_id, id}
+  defp owner(%SeriesCover{series_id: id}), do: {SeriesCover, :series_id, id}
 
   # Deletes rows whose file is gone and upserts one per found file.
   # {changed?, rows now stored}.

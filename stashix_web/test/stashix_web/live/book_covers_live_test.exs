@@ -53,4 +53,53 @@ defmodule StashixWeb.BookCoversLiveTest do
     assert has_element?(view, ".cover-stack-top", "1/3")
     assert captions(view) == ["Cover 1 of 3", "Cover 2 of 3", "Cover 3 of 3 · from the file"]
   end
+
+  test "an admin pins a variant from the lightbox's menu; others get no menu", %{conn: conn, book: book, main: main} do
+    variant =
+      Repo.insert!(%BookCover{book_id: book.id, path: "/nonexistent/Saga 001-1.jpg", source: :sidecar, variant: 1})
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/book/#{book.id}")
+    refute has_element?(view, "#cover-menu-#{variant.id}")
+    # Dropped when sent anyway.
+    render_click(view, "pin_cover", %{"id" => variant.id})
+    refute Repo.get!(BookCover, variant.id).pinned
+
+    {:ok, admin} =
+      Accounts.create_user(%{
+        email: "pinadmin@example.com",
+        username: "pinadmin",
+        password: "password1234",
+        role: :admin
+      })
+
+    {:ok, access, refresh} = TokenHelper.generate_tokens(admin)
+
+    conn =
+      Plug.Test.init_test_session(build_conn(), %{
+        "guardian_default_token" => access,
+        "guardian_refresh_token" => refresh
+      })
+
+    {:ok, view, _html} = live_canonical(conn, ~p"/book/#{book.id}")
+
+    refute has_element?(view, "#cover-menu-#{main.id}")
+    view |> element("#cover-menu-#{variant.id} [phx-click=pin_cover]") |> render_click()
+    assert %{main: true, pinned: true} = Repo.get!(BookCover, variant.id)
+
+    # The broadcast reorders the slides: the pinned one first, with a reset.
+    assert render(view) =~ "Reset main cover"
+
+    assert [first | _] =
+             view
+             |> element("dialog.lightbox")
+             |> render()
+             |> Floki.parse_fragment!()
+             |> Floki.find("figure")
+             |> Floki.attribute("data-lightbox-slide")
+
+    assert first == variant.id
+
+    view |> element("#cover-menu-#{variant.id} [phx-click=unpin_cover]") |> render_click()
+    assert %{main: false, pinned: false} = Repo.get!(BookCover, variant.id)
+  end
 end

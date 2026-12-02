@@ -141,9 +141,16 @@ const Lightbox = {
     })
   },
 
-  // A LiveView patch can add or drop slides: keep showing one that exists.
+  // A LiveView patch can add, drop or reorder slides: stay on the same one
+  // (by its data-lightbox-slide key), else on one that exists.
+  beforeUpdate() {
+    this.shownKey = this.slides[this.index]?.dataset.lightboxSlide
+  },
+
   updated() {
-    this.show(Math.min(this.index, this.el.querySelectorAll("[data-lightbox-slide]").length - 1))
+    const slides = [...this.el.querySelectorAll("[data-lightbox-slide]")]
+    const same = slides.findIndex((slide) => slide.dataset.lightboxSlide === this.shownKey)
+    this.show(same >= 0 ? same : Math.min(this.index, slides.length - 1))
   },
 
   step(by) {

@@ -14,7 +14,7 @@ defmodule StashixWeb.BookLive do
 
   on_mount {StashixWeb.Live.Hooks, :require_auth}
 
-  @admin_events ~w(fetch_metadata toggle_metadata_lock rescan_book)
+  @admin_events ~w(fetch_metadata toggle_metadata_lock rescan_book pin_cover unpin_cover)
 
   @impl true
   def mount(%{"id" => param}, _session, socket) do
@@ -88,6 +88,13 @@ defmodule StashixWeb.BookLive do
   # users, and this drops the events if sent anyway.
   def handle_event(event, _params, %{assigns: %{current_user: %{role: role}}} = socket)
       when event in @admin_events and role != :admin do
+    {:noreply, socket}
+  end
+
+  def handle_event(event, %{"id" => cover_id}, socket) when event in ~w(pin_cover unpin_cover) do
+    %{access: access, book: book} = socket.assigns
+    cover = Library.get_book_cover!(access, book.id, cover_id)
+    if event == "pin_cover", do: Stashix.Covers.pin(cover), else: Stashix.Covers.unpin(cover)
     {:noreply, socket}
   end
 
@@ -545,7 +552,11 @@ defmodule StashixWeb.BookLive do
           alt={@book.title}
           blurhash={@book.cover && @book.cover.blurhash}
           covers={@covers}
-        />
+        >
+          <:cover_actions :let={slide} :if={@current_user.role == :admin}>
+            <.cover_menu slide={slide} />
+          </:cover_actions>
+        </.hero_cover>
 
         <div class="relative min-w-0 flex-1 text-center sm:text-left sm:pb-2">
           <%!-- Issue sticker + series eyebrow --%>

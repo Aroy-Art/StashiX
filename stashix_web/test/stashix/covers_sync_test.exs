@@ -122,6 +122,44 @@ defmodule Stashix.CoversSyncTest do
     assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001.jpg"
   end
 
+  test "pin/1 makes a cover main through rescans; unpin/1 and a deleted file go back to the rule",
+       %{dir: dir, book: book, cbz: cbz} do
+    write_image(dir, "Saga 001.jpg")
+    write_image(dir, "Saga 001-1.jpg")
+    Covers.sync_book_covers(book, cbz)
+    assert_received {:cover_updated, _}
+
+    embedded = Repo.get_by!(BookCover, book_id: book.id, source: :embedded)
+    assert %{id: id, main: true, pinned: true} = Covers.pin(embedded)
+    assert id == embedded.id
+    assert_received {:cover_updated, book_id}
+    assert book_id == book.id
+
+    # Rescans keep it, file changes and all.
+    assert Covers.sync_book_covers(book, cbz).id == embedded.id
+    write_image(dir, "Saga 001-1.jpg", :blue)
+    assert Covers.sync_book_covers(book, cbz).id == embedded.id
+
+    # Pinning another moves the pin.
+    variant = Repo.get_by!(BookCover, book_id: book.id, variant: 1)
+    Covers.pin(variant)
+    assert [%{id: pinned}] = Repo.all(from c in BookCover, where: c.book_id == ^book.id and c.pinned)
+    assert pinned == variant.id
+
+    assert covers(book) == [
+             {:embedded, "#{book.id}.jpg", 0, false},
+             {:sidecar, "Saga 001.jpg", 0, false},
+             {:sidecar, "Saga 001-1.jpg", 1, true}
+           ]
+
+    assert Path.basename(Covers.unpin(variant).path) == "Saga 001.jpg"
+    refute Repo.exists?(from c in BookCover, where: c.book_id == ^book.id and c.pinned)
+
+    Covers.pin(variant)
+    File.rm!(Path.join(dir, "Saga 001-1.jpg"))
+    assert Path.basename(Covers.sync_book_covers(book, cbz).path) == "Saga 001.jpg"
+  end
+
   test "the embedded cover is only extracted again when the book changes", %{book: book, cbz: cbz} do
     %{path: thumb} = Covers.sync_book_covers(book, cbz)
     File.write!(thumb, "marker")
@@ -194,6 +232,21 @@ defmodule Stashix.CoversSyncTest do
                {"poster.jpg", 0, false},
                {"cover-1.jpg", 1, false}
              ]
+    end
+
+    test "a pinned folder cover stays main", %{folder: folder, series: series} do
+      write_image(folder, "cover.jpg")
+      write_image(folder, "poster.jpg")
+      Covers.sync_series_covers(series)
+      assert_received {:series_cover_updated, _}
+
+      poster = Repo.get_by!(Stashix.Library.SeriesCover, series_id: series.id, main: false)
+      Covers.pin(poster)
+      assert_received {:series_cover_updated, _}
+      assert Covers.sync_series_covers(series).id == poster.id
+
+      Covers.unpin(poster)
+      assert series_covers(series) == [{"cover.jpg", 0, true}, {"poster.jpg", 0, false}]
     end
 
     test "with only variants, the best name wins, then the lowest number", %{folder: folder, series: series} do
