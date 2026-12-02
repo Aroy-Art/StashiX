@@ -168,10 +168,10 @@ Data and scanner only; the UI still shows the main cover.
 - [x] AVIF / GIF (S9): add `vips-heif` to the runtime stage of
   `Dockerfile`; test that a `.avif` and an animated `.gif` sidecar each
   give a cover and a blurhash (first frame for GIF).
-- [ ] `ImageResizer`: stamp-aware cache key (S7); `bust_cache/2` takes the
+- [x] `ImageResizer`: stamp-aware cache key (S7); `bust_cache/2` takes the
   old stamp. `CoverHelper.serve_cover` unchanged apart from the key.
-  Beware the libvips open cache (see box above): a new key alone still
-  resizes the old decoded image unless the source is read fresh.
+  (Checked: `Image.thumbnail/2` from a path is not hit by the libvips open
+  cache, so resizing a replaced file is fresh; only `Image.open/1` is.)
 - [ ] FileWatcher: `find_comic_for_stem/1` strips a variant suffix before
   matching, so `Batman 001-2.jpg` rescans `Batman 001.cbz`. Delete events
   count. Test with a temp folder.

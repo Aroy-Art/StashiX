@@ -3311,22 +3311,9 @@ defmodule Stashix.Library do
   defp delete_cover_files(paths) do
     thumb_dir = Path.expand(Application.get_env(:stashix, :thumbnail_dir, "/tmp/stashix/thumbnails"))
 
-    cache_dir =
-      Application.get_env(:stashix, :image_cache_dir, "/tmp/stashix/cache/images/resized")
-
-    cached_files =
-      case File.ls(cache_dir) do
-        {:ok, files} -> files
-        _ -> []
-      end
-
     Enum.each(paths, fn path ->
+      Stashix.Media.ImageResizer.bust_cache(path)
       if String.starts_with?(Path.expand(path), thumb_dir <> "/"), do: File.rm(path)
-      prefix = :crypto.hash(:md5, path) |> Base.encode16(case: :lower)
-
-      cached_files
-      |> Enum.filter(&String.starts_with?(&1, prefix))
-      |> Enum.each(&File.rm(Path.join(cache_dir, &1)))
     end)
   end
 

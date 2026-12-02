@@ -36,8 +36,7 @@ defmodule Stashix.Media.ImageResizer do
     File.mkdir_p!(cache_dir)
 
     ext = if format == :webp, do: "webp", else: "jpg"
-    cache_key = :crypto.hash(:md5, source_path) |> Base.encode16(case: :lower)
-    cached_path = Path.join(cache_dir, "#{cache_key}-#{size}.#{ext}")
+    cached_path = Path.join(cache_dir, "#{cache_key(source_path, stamp(source_path))}-#{size}.#{ext}")
 
     if File.exists?(cached_path) do
       {:ok, cached_path}
@@ -64,13 +63,37 @@ defmodule Stashix.Media.ImageResizer do
     end
   end
 
-  def bust_cache(source_path) do
+  @doc """
+  The file's stamp, `{mtime, size}` (mtime in Unix seconds, or a
+  `DateTime`), which keys the resize cache so a replaced image is never
+  served from it. Nil when the file can't be read.
+  """
+  def stamp(path) do
+    case File.stat(path, time: :posix) do
+      {:ok, %{mtime: mtime, size: size}} -> {mtime, size}
+      _ -> nil
+    end
+  end
+
+  @doc "Resize-cache key of `path` as it was at `stamp`."
+  def cache_key(path, {nil, _size}), do: cache_key(path, nil)
+  def cache_key(path, {%DateTime{} = mtime, size}), do: cache_key(path, {DateTime.to_unix(mtime), size})
+  def cache_key(path, {mtime, size}), do: md5("#{path}\0#{mtime}\0#{size}")
+  def cache_key(path, nil), do: md5(path)
+
+  defp md5(data), do: :crypto.hash(:md5, data) |> Base.encode16(case: :lower)
+
+  @doc """
+  Removes the resized copies of `source_path` made while it had `stamp`
+  (default: its stamp now, so call it before replacing the file).
+  """
+  def bust_cache(source_path, stamp \\ :current) do
+    stamp = if stamp == :current, do: stamp(source_path), else: stamp
     cache_dir = resized_cache_dir()
-    cache_key = :crypto.hash(:md5, source_path) |> Base.encode16(case: :lower)
+    key = cache_key(source_path, stamp)
 
     for ext <- ~w(jpg webp), size <- Map.keys(@sizes) do
-      path = Path.join(cache_dir, "#{cache_key}-#{size}.#{ext}")
-      File.rm(path)
+      File.rm(Path.join(cache_dir, "#{key}-#{size}.#{ext}"))
     end
 
     :ok

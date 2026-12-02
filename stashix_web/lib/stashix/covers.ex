@@ -136,7 +136,7 @@ defmodule Stashix.Covers do
     found_paths = MapSet.new(found, & &1.path)
 
     gone = Enum.reject(stored, &(&1.path in found_paths))
-    Enum.each(gone, &ImageResizer.bust_cache(&1.path))
+    Enum.each(gone, &ImageResizer.bust_cache(&1.path, {&1.mtime, &1.size}))
     Repo.delete_all(from c in BookCover, where: c.id in ^Enum.map(gone, & &1.id))
 
     by_path = Map.new(stored, &{&1.path, &1})
@@ -180,7 +180,7 @@ defmodule Stashix.Covers do
 
     attrs =
       if restamped? or is_nil(row.blurhash) do
-        ImageResizer.bust_cache(row.path)
+        ImageResizer.bust_cache(row.path, {row.mtime, row.size})
         Map.put(attrs, :blurhash, blurhash(found.path))
       else
         attrs
@@ -219,10 +219,11 @@ defmodule Stashix.Covers do
     thumb_dir = Application.get_env(:stashix, :thumbnail_dir, "/tmp/stashix/thumbnails")
     File.mkdir_p!(thumb_dir)
     dest = Path.join(thumb_dir, "#{book.id}.jpg")
+    # Keyed on the old file's stamp, so bust before overwriting it.
+    ImageResizer.bust_cache(dest)
 
     case Thumbnail.generate(file_path, dest) do
       {:ok, _} ->
-        ImageResizer.bust_cache(dest)
         {mtime, size} = stamp || {nil, nil}
         attrs = %{book_id: book.id, path: dest, source: :embedded, variant: 0, mtime: mtime, size: size}
         attrs = Map.put(attrs, :blurhash, blurhash(dest))
