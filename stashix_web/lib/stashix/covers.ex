@@ -3,7 +3,7 @@
 
 defmodule Stashix.Covers do
   @moduledoc """
-  Finds and stores the cover images of books (and, later, series folders).
+  Finds and stores the cover images of books and series folders.
 
   A cover image is a *base* file named like what it covers (`Saga 001.jpg`
   next to `Saga 001.cbz`) or a numbered *variant* of it: the base stem, a
@@ -11,7 +11,8 @@ defmodule Stashix.Covers do
   `Saga 001 (3).webp`, `Saga 001.4.jpg`). Extensions are matched without
   regard to case. A plain space is not a separator: book names already end in
   numbers. When an image's stem is exactly another book's stem in the same
-  folder, it belongs to that book. See `docs/sidecar-covers-plan.md` (S4).
+  folder, it belongs to that book. The rules for admins:
+  https://stashix.net/docs/admin-guide/scanner/covers/
   """
 
   import Ecto.Query

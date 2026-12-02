@@ -5,7 +5,7 @@ defmodule Stashix.Repo.Migrations.CreateSeriesCovers do
   use Ecto.Migration
 
   # The cover images of a series folder (cover.*, folder.*, poster.* and their
-  # numbered variants), like book_covers. See docs/sidecar-covers-plan.md.
+  # numbered variants), like book_covers. See Stashix.Covers.
   def change do
     create table(:series_covers, primary_key: false) do
       add :id, :uuid, primary_key: true, default: fragment("gen_random_uuid()")

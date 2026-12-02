@@ -6,7 +6,7 @@ defmodule Stashix.Repo.Migrations.BookCoverVariants do
 
   # A book can have several covers: sidecar images next to the file (base and
   # numbered variants), Calibre's cover.jpg and the cover taken from the file
-  # itself. One is main; an admin may pin another. See docs/sidecar-covers-plan.md.
+  # itself. One is main; an admin may pin another. See Stashix.Covers.
   def up do
     alter table(:book_covers) do
       # Sidecar rows point into the library, where paths outgrow varchar(255).
