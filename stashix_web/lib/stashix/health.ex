@@ -8,6 +8,53 @@ defmodule Stashix.Health do
   alias Stashix.Library.{Book, BookCover, BookFile, Series}
   alias Stashix.Health.CheckResult
 
+  # ── Unused cover thumbnails ───────────────────────────────────────────────
+
+  # Younger files may belong to a scan that has written the image but not yet
+  # its cover row.
+  @thumbnail_grace_seconds 600
+
+  @doc """
+  Files in `:thumbnail_dir` that no cover row points at, as `{path, size}`:
+  left by the code that copied sidecars there before covers were stored in
+  the database, or by covers dropped outside Stashix. Files changed in the
+  last ten minutes are left out, in case a scan is still saving them.
+  """
+  def unused_thumbnails do
+    dir = Application.get_env(:stashix, :thumbnail_dir, "/tmp/stashix/thumbnails")
+    now = System.os_time(:second)
+
+    case File.ls(dir) do
+      {:ok, names} ->
+        used =
+          from(c in BookCover, where: c.source == :embedded, select: c.path)
+          |> Repo.all()
+          |> MapSet.new(&Path.expand/1)
+
+        for name <- names,
+            path = Path.join(dir, name),
+            not MapSet.member?(used, Path.expand(path)),
+            {:ok, %File.Stat{type: :regular, size: size, mtime: mtime}} <- [File.stat(path, time: :posix)],
+            now - mtime > @thumbnail_grace_seconds,
+            do: {path, size}
+
+      {:error, _} ->
+        []
+    end
+  end
+
+  @doc "Deletes `unused_thumbnails/0` and their resized copies. Returns `{count, bytes}` removed."
+  def remove_unused_thumbnails do
+    Enum.reduce(unused_thumbnails(), {0, 0}, fn {path, size}, {count, bytes} ->
+      Stashix.Media.ImageResizer.bust_cache(path)
+
+      case File.rm(path) do
+        :ok -> {count + 1, bytes + size}
+        {:error, _} -> {count, bytes}
+      end
+    end)
+  end
+
   # ── DB-backed health queries ──────────────────────────────────────────────
 
   def list_missing_files(library_id) do

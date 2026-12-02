@@ -85,6 +85,7 @@ defmodule StashixWeb.AdminLive do
     |> assign(:deleted_series, Library.list_all_deleted_series())
     |> assign(:selected_books, MapSet.new())
     |> assign(:selected_series, MapSet.new())
+    |> assign_unused_thumbnails()
   end
 
   defp apply_action(socket, :publishers, params) do
@@ -305,6 +306,20 @@ defmodule StashixWeb.AdminLive do
     %{event: event, event_params: params} = socket.assigns.pending_confirm
     socket = assign(socket, :pending_confirm, nil)
     handle_event(event, params, socket)
+  end
+
+  def handle_event("remove_unused_thumbnails", _params, socket) do
+    {count, bytes} = Stashix.Health.remove_unused_thumbnails()
+
+    {:noreply,
+     socket
+     |> assign_unused_thumbnails()
+     |> put_flash(
+       :info,
+       ngettext("Removed 1 picture (%{size}).", "Removed %{count} pictures (%{size}).", count,
+         size: Stashix.Formatters.format_bytes(bytes)
+       )
+     )}
   end
 
   def handle_event("toggle_book", %{"id" => id}, socket) do
@@ -675,6 +690,7 @@ defmodule StashixWeb.AdminLive do
         deleted_series={@deleted_series}
         selected_books={@selected_books}
         selected_series={@selected_series}
+        unused_thumbnails={@unused_thumbnails}
       />
       <Publishers.tab
         :if={@live_action == :publishers}
@@ -694,5 +710,10 @@ defmodule StashixWeb.AdminLive do
       />
     </.page>
     """
+  end
+
+  defp assign_unused_thumbnails(socket) do
+    unused = Stashix.Health.unused_thumbnails()
+    assign(socket, :unused_thumbnails, {length(unused), unused |> Enum.map(&elem(&1, 1)) |> Enum.sum()})
   end
 end

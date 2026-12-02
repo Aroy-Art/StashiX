@@ -260,9 +260,17 @@ Data and scanner only; the UI still shows the main cover.
 
 ### Phase 4 — Cleanup
 
-- [ ] Remove the copy-over-thumbnail leftovers: orphaned `<book_id>.jpg`
+- [x] Remove the copy-over-thumbnail leftovers: orphaned `<book_id>.jpg`
   files for books whose main cover is now a sidecar (one-off task in the
   health checks, `health.ex`).
+  *Done: `<book_id>.jpg` is still the embedded cover's file (S5 keeps that
+  row next to the sidecars), so it isn't an orphan. What is: any file in
+  `:thumbnail_dir` no embedded row points at (old copies under another
+  name, deleted books, covers dropped by hand). `Health.unused_thumbnails/0`
+  lists them, skipping files younger than ten minutes in case a scan is
+  mid-save; `remove_unused_thumbnails/0` deletes them and their resized
+  copies. Admin → Cleanup shows the count and size with a confirmed
+  Remove button. Run by hand, not on a schedule.*
 - [ ] Close #63 with a link to this plan.
 
 ## 5. Open questions

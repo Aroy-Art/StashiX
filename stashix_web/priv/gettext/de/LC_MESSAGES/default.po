@@ -3978,6 +3978,7 @@ msgstr "Ratenlimit (Anfragen / Minute)"
 msgid "Re-match all"
 msgstr "Alle neu abgleichen"
 
+#: lib/stashix_web/live/admin/cleanup.ex
 #: lib/stashix_web/live/admin/publishers.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Remove"
@@ -6279,6 +6280,40 @@ msgid "Reset main cover"
 msgstr ""
 
 #: lib/stashix_web/components/detail_components.ex
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Use as main cover"
+msgstr ""
+
+#: lib/stashix_web/live/admin/cleanup.ex
+#, elixir-autogen, elixir-format
+msgid "1 picture (%{size}) in the thumbnail folder belongs to no cover any more, most likely a copy of a cover image kept by an older version."
+msgid_plural "%{count} pictures (%{size}) in the thumbnail folder belong to no cover any more, most likely copies of cover images kept by an older version."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/stashix_web/live/admin/cleanup.ex
+#, elixir-autogen, elixir-format
+msgid "Delete these pictures from the thumbnail folder? Only files StashiX made are touched, never your library."
+msgstr ""
+
+#: lib/stashix_web/live/admin/cleanup.ex
+#, elixir-autogen, elixir-format
+msgid "Every stored thumbnail belongs to a cover."
+msgstr ""
+
+#: lib/stashix_web/live/admin/cleanup.ex
+#, elixir-autogen, elixir-format
+msgid "Remove Unused Thumbnails"
+msgstr ""
+
+#: lib/stashix_web/live/admin_live.ex
+#, elixir-autogen, elixir-format
+msgid "Removed 1 picture (%{size})."
+msgid_plural "Removed %{count} pictures (%{size})."
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/stashix_web/live/admin/cleanup.ex
+#, elixir-autogen, elixir-format
+msgid "Unused cover thumbnails"
 msgstr ""

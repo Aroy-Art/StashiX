@@ -3,7 +3,8 @@
 
 defmodule StashixWeb.AdminLive.Cleanup do
   @moduledoc """
-  Cleanup tab: restore or purge soft-deleted series and books.
+  Cleanup tab: restore or purge soft-deleted series and books, and remove
+  cover thumbnails nothing uses any more.
 
   Markup only: `StashixWeb.AdminLive` owns the state and handles every event.
   """
@@ -13,6 +14,7 @@ defmodule StashixWeb.AdminLive.Cleanup do
   attr :deleted_series, :any, required: true
   attr :selected_books, :any, required: true
   attr :selected_series, :any, required: true
+  attr :unused_thumbnails, :any, required: true, doc: "{count, bytes} from Stashix.Health.unused_thumbnails/0"
 
   def tab(assigns) do
     ~H"""
@@ -24,6 +26,7 @@ defmodule StashixWeb.AdminLive.Cleanup do
     books_sel_count = MapSet.size(@selected_books) %>
     <div class="space-y-8">
       <.display_heading level={1} class="text-4xl!">{gettext("Cleanup")}</.display_heading>
+      <.unused_thumbnails unused={@unused_thumbnails} />
       <%!-- Series section --%>
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -307,6 +310,50 @@ defmodule StashixWeb.AdminLive.Cleanup do
           </div>
         <% end %>
       </div>
+    </div>
+    """
+  end
+
+  attr :unused, :any, required: true
+
+  defp unused_thumbnails(assigns) do
+    {count, bytes} = assigns.unused
+    assigns = assign(assigns, count: count, size: Stashix.Formatters.format_bytes(bytes))
+
+    ~H"""
+    <div id="unused-thumbnails" class="space-y-3">
+      <h2 class="font-display font-black uppercase text-2xl leading-none text-fg">
+        {gettext("Unused cover thumbnails")} <span class="ml-2 text-sm font-normal text-muted">({@count})</span>
+      </h2>
+      <%= if @count == 0 do %>
+        <p class="text-muted text-sm">{gettext("Every stored thumbnail belongs to a cover.")}</p>
+      <% else %>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-fg-soft">
+            {ngettext(
+              "1 picture (%{size}) in the thumbnail folder belongs to no cover any more, most likely a copy of a cover image kept by an older version.",
+              "%{count} pictures (%{size}) in the thumbnail folder belong to no cover any more, most likely copies of cover images kept by an older version.",
+              @count,
+              size: @size
+            )}
+          </p>
+          <.ink_button
+            variant="danger"
+            size="md"
+            phx-click="show_confirm"
+            phx-value-event="remove_unused_thumbnails"
+            phx-value-title={gettext("Remove Unused Thumbnails")}
+            phx-value-message={
+              gettext(
+                "Delete these pictures from the thumbnail folder? Only files StashiX made are touched, never your library."
+              )
+            }
+            phx-value-label={gettext("Remove")}
+          >
+            {gettext("Remove")}
+          </.ink_button>
+        </div>
+      <% end %>
     </div>
     """
   end
