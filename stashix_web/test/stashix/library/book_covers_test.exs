@@ -51,6 +51,31 @@ defmodule Stashix.Library.BookCoversTest do
     assert Library.random_cover_book_ids(access, 10) == [book.id]
   end
 
+  test "the folder cover goes only to users who see the whole series",
+       %{lib: lib, series: series, main: main} do
+    {:ok, mature} =
+      Library.create_book(%{
+        title: "Saga 002",
+        library_id: lib.id,
+        series_id: series.id,
+        type: "issue",
+        issue_number: 2.0,
+        age_rating: :mature
+      })
+
+    Repo.update_all(from(b in Stashix.Library.Book, where: b.id != ^mature.id), set: [age_rating: :everyone])
+    folder = Path.join(series.path, "cover.jpg")
+    Repo.insert!(%Stashix.Library.SeriesCover{series_id: series.id, path: folder, main: true})
+    # Not main: never served.
+    Repo.insert!(%Stashix.Library.SeriesCover{series_id: series.id, path: Path.join(series.path, "poster.jpg")})
+
+    kid = %Access{rules: [{lib.id, [:everyone], true}]}
+    assert Library.get_series_cover(Access.all(), series.id) == folder
+    assert %{path: ^folder} = Library.series_folder_cover(Access.all(), series)
+    assert Library.get_series_cover(kid, series.id) == main.path
+    assert Library.series_folder_cover(kid, series) == nil
+  end
+
   test "the book's covers list every variant", %{book: book} do
     book = Repo.preload(book, [:cover, :covers])
     assert book.cover.blurhash == "MAIN"

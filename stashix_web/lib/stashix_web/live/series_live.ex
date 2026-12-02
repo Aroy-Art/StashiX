@@ -57,7 +57,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: cover_book,
        folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover),
+       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover.path),
        continue_book: continue_book,
        summary_info: summary_info,
        scanning: false,
@@ -472,7 +472,7 @@ defmodule StashixWeb.SeriesLive do
        total_size: total_size,
        cover_book: List.first(books),
        folder_cover?: folder_cover != nil,
-       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover),
+       folder_cover_blurhash: folder_cover && ImageResizer.blurhash(folder_cover.path),
        continue_book: find_continue_book(books, progress_map),
        summary_info: derive_summary(series, books),
        file_formats: Library.series_file_formats(socket.assigns.access, series.id)

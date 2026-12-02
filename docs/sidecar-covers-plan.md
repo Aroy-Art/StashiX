@@ -193,7 +193,7 @@ Data and scanner only; the UI still shows the main cover.
   (or a variant of one), in a folder that is a known `series.path`, debounces a
   `{:trigger_series_covers, series_id}` instead of a book scan. Calibre book
   folders' `cover.jpg` still goes to the book (metadata.opf next to it).
-- [ ] `Library.series_folder_cover/2` and `get_series_cover/2` read
+- [x] `Library.series_folder_cover/2` and `get_series_cover/2` read
   `series_covers` (main) — no `File.exists?`. Keep `sees_whole_series?` (S8).
 - [ ] `attach_series_blurhashes/2` / `series_cover_blurhash_map/2`: one query
   for series with a main folder cover, one batched "series with a book this

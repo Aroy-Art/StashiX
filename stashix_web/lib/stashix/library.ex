@@ -47,6 +47,7 @@ defmodule Stashix.Library do
     ReadingProgress,
     Publisher,
     SeriesAlternativeName,
+    SeriesCover,
     SeriesExternalId,
     SummaryCache
   }
@@ -1343,29 +1344,33 @@ defmodule Stashix.Library do
   def get_series_cover(access, series_id) do
     series = get_series!(access, series_id)
 
-    series_folder_cover(access, series) ||
-      from(bc in BookCover,
-        join: b in ^Access.books(access),
-        on: b.id == bc.book_id,
-        where: bc.main and b.series_id == ^series_id and is_nil(b.deleted_at),
-        order_by: [asc_nulls_last: b.issue_number, asc: b.inserted_at],
-        limit: 1,
-        select: bc.path
-      )
-      |> Repo.one()
+    case series_folder_cover(access, series) do
+      %SeriesCover{path: path} -> path
+      nil -> first_issue_cover_path(access, series_id)
+    end
+  end
+
+  defp first_issue_cover_path(access, series_id) do
+    from(bc in BookCover,
+      join: b in ^Access.books(access),
+      on: b.id == bc.book_id,
+      where: bc.main and b.series_id == ^series_id and is_nil(b.deleted_at),
+      order_by: [asc_nulls_last: b.issue_number, asc: b.inserted_at],
+      limit: 1,
+      select: bc.path
+    )
+    |> Repo.one()
   end
 
   @doc """
-  Path of the series folder's `cover.*` image, or nil. The folder cover is
-  unrated, so it is only returned to users who can see every book of the
-  series; others fall back to the cover of a book they can see.
+  The main folder cover of the series (`%SeriesCover{}`, from the scan), or
+  nil. The folder cover is unrated, so it is only returned to users who can
+  see every book of the series; others fall back to the cover of a book they
+  can see.
   """
   def series_folder_cover(access, series) do
-    series.path && sees_whole_series?(access, series.id) &&
-      Enum.find_value(~w(cover.jpg cover.jpeg cover.png cover.webp), fn name ->
-        path = Path.join(series.path, name)
-        if File.exists?(path), do: path
-      end)
+    cover = Repo.one(from c in SeriesCover, where: c.series_id == ^series.id and c.main)
+    if cover && sees_whole_series?(access, series.id), do: cover
   end
 
   defp sees_whole_series?(%Access{all?: true}, _series_id), do: true
