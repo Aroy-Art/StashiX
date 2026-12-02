@@ -482,6 +482,7 @@ defmodule Stashix.Scanner do
     end
 
     Library.update_series_counts(library_id)
+    Stashix.Covers.sync_library_series_covers(library_id)
 
     update_task_status(library_id, %{scanned: total, total: total, done: true})
     broadcast_progress(library_id, total, total, true)
@@ -1021,6 +1022,7 @@ defmodule Stashix.Scanner do
     end
 
     Library.update_series_counts(library_id)
+    Stashix.Covers.sync_series_covers(series)
 
     broadcast_progress(library_id, total, total, true)
     Logger.info("Series rescan complete: #{series.name} (#{total} files)")
@@ -1055,6 +1057,10 @@ defmodule Stashix.Scanner do
         {book, path} = job
         broadcast_progress(library_id, 0, 1, false, :thumbnails)
         generate_thumbnail(book, path)
+
+        # Picks up the folder covers of a series this file just created.
+        if book.series_id,
+          do: book.series_id |> Library.get_series() |> then(&(&1 && Stashix.Covers.sync_series_covers(&1)))
       end
 
       Library.update_series_counts(library_id)

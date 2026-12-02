@@ -18,16 +18,18 @@ defmodule Stashix.Covers do
 
   require Logger
 
-  alias Stashix.Library.BookCover
+  alias Stashix.Library.{BookCover, SeriesCover}
   alias Stashix.Media.{Formats, ImageResizer, Thumbnail}
   alias Stashix.Repo
 
   @image_exts ~w(.jpg .jpeg .png .webp .avif .gif)
+  # Series folder cover names, best first (S4, S10).
+  @series_stems ~w(cover folder poster)
 
   @typedoc "A cover image found on disk."
   @type found :: %{
           path: Path.t(),
-          source: :sidecar | :calibre,
+          source: :sidecar | :calibre | :folder,
           variant: non_neg_integer(),
           mtime: DateTime.t(),
           size: non_neg_integer()
@@ -92,6 +94,42 @@ defmodule Stashix.Covers do
     end
   end
 
+  @doc """
+  The cover images of a series folder: `cover.*`, `folder.*` and `poster.*`
+  (Kodi and Plex names) and their numbered variants, names matched without
+  regard to case. Nothing for a Calibre book folder (it has a
+  `metadata.opf`): its `cover.jpg` is the book's. Sorted like
+  `find_book_sidecars/1`.
+  """
+  @spec find_series_covers(Path.t()) :: [found()]
+  def find_series_covers(dir) do
+    case File.ls(dir) do
+      {:ok, names} ->
+        if "metadata.opf" in names do
+          []
+        else
+          for name <- names,
+              image?(name),
+              variant = series_variant(name),
+              found = stat(Path.join(dir, name), :folder, variant) do
+            found
+          end
+          |> Enum.sort_by(&{&1.variant, Path.basename(&1.path)})
+        end
+
+      {:error, _} ->
+        []
+    end
+  end
+
+  @doc "Whether `name` (a file name) is a series folder cover: `cover.jpg`, `Folder-2.png`, …"
+  def series_cover_name?(name), do: image?(name) and series_variant(name) != nil
+
+  defp series_variant(name) do
+    stem = name |> Path.rootname() |> String.downcase()
+    Enum.find_value(@series_stems, &variant_of(stem, &1))
+  end
+
   # A Calibre book folder (it has a metadata.opf) keeps its cover as cover.jpg.
   defp calibre_cover(dir, names) do
     if "metadata.opf" in names and "cover.jpg" in names,
@@ -99,7 +137,7 @@ defmodule Stashix.Covers do
   end
 
   @doc "A found-cover map for the image at `path`, or nil when it is not a regular file."
-  @spec stat(Path.t(), :sidecar | :calibre, non_neg_integer()) :: found() | nil
+  @spec stat(Path.t(), :sidecar | :calibre | :folder, non_neg_integer()) :: found() | nil
   def stat(path, source, variant) do
     case File.stat(path, time: :posix) do
       {:ok, %File.Stat{type: :regular, mtime: mtime, size: size}} ->
@@ -133,27 +171,64 @@ defmodule Stashix.Covers do
     {embedded, stored} = Enum.split_with(existing, &(&1.source == :embedded))
 
     found = with_calibre_image(find_book_sidecars(file_path), calibre_image)
-    found_paths = MapSet.new(found, & &1.path)
-
-    gone = Enum.reject(stored, &(&1.path in found_paths))
-    Enum.each(gone, &ImageResizer.bust_cache(&1.path, {&1.mtime, &1.size}))
-    Repo.delete_all(from c in BookCover, where: c.id in ^Enum.map(gone, & &1.id))
-
-    by_path = Map.new(stored, &{&1.path, &1})
-    upserted = Enum.map(found, &upsert_found(book.id, &1, by_path[&1.path]))
+    {files_changed?, rows} = sync_rows(BookCover, :book_id, book.id, stored, found)
     {embedded_changed?, embedded} = sync_embedded(book, file_path, List.first(embedded))
+    {main_changed?, main} = set_main(BookCover, :book_id, book.id, rows ++ List.wrap(embedded))
 
-    covers = Enum.reject(upserted, &(&1 == :failed)) |> Enum.map(&elem(&1, 1)) |> Kernel.++(List.wrap(embedded))
-    {main_changed?, main} = set_main(book.id, covers)
-
-    changed? =
-      gone != [] or embedded_changed? or main_changed? or Enum.any?(upserted, &match?({:changed, _}, &1))
-
-    if changed? do
+    if files_changed? or embedded_changed? or main_changed? do
       Phoenix.PubSub.broadcast(Stashix.PubSub, "scan:#{book.library_id}", {:cover_updated, book.id})
     end
 
     main
+  end
+
+  @doc """
+  Brings the series' folder-cover rows in line with `series.path` (see
+  `find_series_covers/1`) and picks the main one, like `sync_book_covers/3`.
+  Broadcasts `{:series_cover_updated, series_id}` on
+  `series_cover_topic/1` (not the scan topic: every page listens there) when
+  anything changed. Returns the main cover, or nil.
+  """
+  @spec sync_series_covers(map()) :: SeriesCover.t() | nil
+  def sync_series_covers(series) do
+    stored = Repo.all(from c in SeriesCover, where: c.series_id == ^series.id)
+    found = if series.path, do: find_series_covers(series.path), else: []
+    {files_changed?, rows} = sync_rows(SeriesCover, :series_id, series.id, stored, found)
+    {main_changed?, main} = set_main(SeriesCover, :series_id, series.id, rows)
+
+    if files_changed? or main_changed? do
+      Phoenix.PubSub.broadcast(Stashix.PubSub, series_cover_topic(series.id), {:series_cover_updated, series.id})
+    end
+
+    main
+  end
+
+  @doc "Syncs the folder covers of every live series of the library that has a folder."
+  def sync_library_series_covers(library_id) do
+    from(s in Stashix.Library.Series,
+      where: s.library_id == ^library_id and is_nil(s.deleted_at) and not is_nil(s.path)
+    )
+    |> Repo.all()
+    |> Task.async_stream(&sync_series_covers/1, max_concurrency: 4, ordered: false, timeout: 60_000)
+    |> Stream.run()
+  end
+
+  @doc "PubSub topic of a series' cover changes."
+  def series_cover_topic(series_id), do: "series_cover:#{series_id}"
+
+  # Deletes rows whose file is gone and upserts one per found file.
+  # {changed?, rows now stored}.
+  defp sync_rows(schema, owner_key, owner_id, stored, found) do
+    found_paths = MapSet.new(found, & &1.path)
+    gone = Enum.reject(stored, &(&1.path in found_paths))
+    Enum.each(gone, &ImageResizer.bust_cache(&1.path, {&1.mtime, &1.size}))
+    Repo.delete_all(from c in schema, where: c.id in ^Enum.map(gone, & &1.id))
+
+    by_path = Map.new(stored, &{&1.path, &1})
+    upserted = Enum.map(found, &upsert_found(schema, %{owner_key => owner_id}, &1, by_path[&1.path]))
+    rows = for {_, row} <- upserted, do: row
+
+    {gone != [] or Enum.any?(upserted, &match?({:changed, _}, &1)), rows}
   end
 
   defp with_calibre_image(found, nil), do: found
@@ -165,16 +240,16 @@ defmodule Stashix.Covers do
   end
 
   # {:same | :changed, row}, or :failed when the row can't be written.
-  defp upsert_found(book_id, found, nil) do
-    attrs = Map.merge(found, %{book_id: book_id, blurhash: blurhash(found.path)})
+  defp upsert_found(schema, owner, found, nil) do
+    attrs = found |> Map.merge(owner) |> Map.put(:blurhash, blurhash(found.path))
 
-    case %BookCover{} |> BookCover.changeset(attrs) |> Repo.insert() do
+    case schema |> struct() |> schema.changeset(attrs) |> Repo.insert() do
       {:ok, row} -> {:changed, row}
       {:error, cs} -> log_failed(found.path, cs)
     end
   end
 
-  defp upsert_found(_book_id, found, row) do
+  defp upsert_found(schema, _owner, found, row) do
     restamped? = {row.mtime, row.size} != {found.mtime, found.size}
     attrs = Map.take(found, [:source, :variant, :mtime, :size])
 
@@ -186,7 +261,7 @@ defmodule Stashix.Covers do
         attrs
       end
 
-    case BookCover.changeset(row, attrs) do
+    case schema.changeset(row, attrs) do
       %{changes: changes} when changes == %{} ->
         {:same, row}
 
@@ -256,23 +331,30 @@ defmodule Stashix.Covers do
   end
 
   @doc """
-  The cover that should be main: the pinned one, else a base sidecar (or
-  Calibre's cover), else the lowest variant, else the embedded cover.
+  The cover that should be main: the pinned one, else a base file, else the
+  lowest variant, else (books) the embedded cover. A book's base sidecar
+  beats Calibre's cover; a series' `cover.*` beats `folder.*` beats
+  `poster.*`. Ties go by file name.
   """
-  @spec pick_main([BookCover.t()]) :: BookCover.t() | nil
+  @spec pick_main([BookCover.t() | SeriesCover.t()]) :: BookCover.t() | SeriesCover.t() | nil
   def pick_main([]), do: nil
   def pick_main(covers), do: Enum.min_by(covers, &main_rank/1)
 
   defp main_rank(%{pinned: true}), do: {0, 0, 0, ""}
   defp main_rank(%{source: :embedded}), do: {3, 0, 0, ""}
-  defp main_rank(%{variant: 0} = c), do: {1, 0, source_rank(c.source), Path.basename(c.path)}
-  defp main_rank(c), do: {2, c.variant, source_rank(c.source), Path.basename(c.path)}
+  defp main_rank(%{variant: 0} = c), do: {1, 0, kind_rank(c), Path.basename(c.path)}
+  defp main_rank(c), do: {2, kind_rank(c), c.variant, Path.basename(c.path)}
 
-  defp source_rank(:sidecar), do: 0
-  defp source_rank(_source), do: 1
+  defp kind_rank(%{source: :sidecar}), do: 0
+  defp kind_rank(%{source: :calibre}), do: 1
 
-  # {changed?, main}. Clears the old main first: one main per book is an index.
-  defp set_main(book_id, covers) do
+  defp kind_rank(%{source: :folder, path: path}) do
+    name = path |> Path.basename() |> String.downcase()
+    Enum.find_index(@series_stems, &String.starts_with?(name, &1)) || length(@series_stems)
+  end
+
+  # {changed?, main}. Clears the old main first: one main per owner is an index.
+  defp set_main(schema, owner_key, owner_id, covers) do
     case pick_main(covers) do
       nil ->
         {false, nil}
@@ -282,8 +364,8 @@ defmodule Stashix.Covers do
 
       main ->
         Repo.transaction(fn ->
-          Repo.update_all(from(c in BookCover, where: c.book_id == ^book_id and c.main), set: [main: false])
-          Repo.update_all(from(c in BookCover, where: c.id == ^main.id), set: [main: true])
+          Repo.update_all(from(c in schema, where: field(c, ^owner_key) == ^owner_id and c.main), set: [main: false])
+          Repo.update_all(from(c in schema, where: c.id == ^main.id), set: [main: true])
         end)
 
         {true, %{main | main: true}}

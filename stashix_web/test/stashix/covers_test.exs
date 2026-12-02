@@ -100,4 +100,40 @@ defmodule Stashix.CoversTest do
       assert Covers.find_book_sidecars("/nonexistent/dir/book.cbz") == []
     end
   end
+
+  describe "find_series_covers/1" do
+    defp series_found(dir), do: dir |> Covers.find_series_covers() |> Enum.map(&{Path.basename(&1.path), &1.variant})
+
+    test "cover, folder and poster names and their variants, any case", %{dir: dir} do
+      touch(dir, [
+        "Cover.JPG",
+        "cover-2.png",
+        "folder.webp",
+        "Poster (1).avif",
+        "covers.jpg",
+        "Batman 001.jpg",
+        "cover.txt"
+      ])
+
+      assert series_found(dir) == [
+               {"Cover.JPG", 0},
+               {"folder.webp", 0},
+               {"Poster (1).avif", 1},
+               {"cover-2.png", 2}
+             ]
+
+      assert Enum.all?(Covers.find_series_covers(dir), &(&1.source == :folder))
+    end
+
+    test "a Calibre book folder has no series covers", %{dir: dir} do
+      touch(dir, ["cover.jpg", "metadata.opf", "Dune.epub"])
+      assert series_found(dir) == []
+    end
+
+    test "series_cover_name?/1" do
+      assert Covers.series_cover_name?("folder_3.gif")
+      refute Covers.series_cover_name?("folder 3.gif")
+      refute Covers.series_cover_name?("cover.xml")
+    end
+  end
 end

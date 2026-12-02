@@ -180,10 +180,15 @@ Data and scanner only; the UI still shows the main cover.
 
 - [x] Migration + schema: `series_covers` (§3); `Series has_one :cover`
   (main), `has_many :covers`.
-- [ ] `Covers.sync_series_covers(series)`: scan `series.path` for
+- [x] `Covers.sync_series_covers(series)`: scan `series.path` for
   `cover*` / `folder*` / `poster*` per S4 and S10, same upsert / blurhash / delete / pick-main as books. Called from
   the scanner once per series folder per scan (not per book), and for new
   series.
+  *Note:* changes broadcast `{:series_cover_updated, id}` on their own
+  topic (`Covers.series_cover_topic/1`), not `scan:` — every LiveView
+  listens there without a catch-all. A folder with a `metadata.opf` has no
+  series covers. Variants of different names rank by name first
+  (`cover-2` beats `folder-1`).
 - [ ] FileWatcher: an image whose stem is `cover`, `folder` or `poster`
   (or a variant of one), in a folder that is a known `series.path`, debounces a
   `{:trigger_series_covers, series_id}` instead of a book scan. Calibre book

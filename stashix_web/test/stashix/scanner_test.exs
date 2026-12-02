@@ -315,6 +315,22 @@ defmodule Stashix.ScannerTest do
       cover = Repo.get_by(BookCover, book_id: book.id, main: true)
       assert {cover.source, cover.path} == {:sidecar, Path.join(folder, "Issue 001.jpg")}
     end
+
+    test "series folder cover is stored once per scan", %{lib: lib, tmp: tmp} do
+      folder = mkdir(tmp, "My Series (2020)")
+      write_cbz(folder, "Issue 001.cbz")
+
+      File.write!(
+        Path.join(folder, "cover.jpg"),
+        Image.new!(8, 12, color: :red) |> Image.write!(:memory, suffix: ".jpg")
+      )
+
+      Scanner.scan_sync(lib.id)
+
+      [book] = Library.list_books(lib.id, access: Access.all())
+      series = Repo.get!(Stashix.Library.Series, book.series_id) |> Repo.preload(:cover)
+      assert {Path.basename(series.cover.path), series.cover.blurhash != nil} == {"cover.jpg", true}
+    end
   end
 
   # ── orphan handling ───────────────────────────────────────────────────────

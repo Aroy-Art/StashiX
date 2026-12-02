@@ -156,6 +156,64 @@ defmodule Stashix.CoversSyncTest do
     assert gif.blurhash == Covers.blurhash(Path.join(dir, "red.gif"))
   end
 
+  describe "sync_series_covers/1" do
+    setup %{dir: dir, book: book} do
+      folder = Path.join(dir, "Saga")
+      File.mkdir_p!(folder)
+      {:ok, lib} = {:ok, Repo.preload(book, :library).library}
+      series = Repo.insert!(%Stashix.Library.Series{name: "Saga", library_id: lib.id, path: folder})
+      Phoenix.PubSub.subscribe(Stashix.PubSub, Covers.series_cover_topic(series.id))
+      %{folder: folder, series: series}
+    end
+
+    defp series_covers(series) do
+      from(c in Stashix.Library.SeriesCover, where: c.series_id == ^series.id, order_by: [c.variant, c.path])
+      |> Repo.all()
+      |> Enum.map(&{Path.basename(&1.path), &1.variant, &1.main})
+    end
+
+    test "cover beats folder beats poster; all are kept", %{folder: folder, series: series} do
+      write_image(folder, "poster.jpg")
+      write_image(folder, "folder.jpg")
+      write_image(folder, "cover-1.jpg")
+
+      assert %{path: path, blurhash: hash} = Covers.sync_series_covers(series)
+      assert {Path.basename(path), hash != nil} == {"folder.jpg", true}
+      assert_received {:series_cover_updated, _}
+
+      write_image(folder, "Cover.png")
+      assert Path.basename(Covers.sync_series_covers(series).path) == "Cover.png"
+
+      assert series_covers(series) == [
+               {"Cover.png", 0, true},
+               {"folder.jpg", 0, false},
+               {"poster.jpg", 0, false},
+               {"cover-1.jpg", 1, false}
+             ]
+    end
+
+    test "with only variants, the best name wins, then the lowest number", %{folder: folder, series: series} do
+      write_image(folder, "poster-1.jpg")
+      write_image(folder, "cover-3.jpg")
+      write_image(folder, "cover-2.jpg")
+      assert Path.basename(Covers.sync_series_covers(series).path) == "cover-2.jpg"
+    end
+
+    test "removed files drop their rows; an unchanged folder broadcasts nothing", %{folder: folder, series: series} do
+      write_image(folder, "cover.jpg")
+      Covers.sync_series_covers(series)
+      assert_received {:series_cover_updated, _}
+
+      Covers.sync_series_covers(series)
+      refute_received {:series_cover_updated, _}
+
+      File.rm!(Path.join(folder, "cover.jpg"))
+      assert Covers.sync_series_covers(series) == nil
+      assert series_covers(series) == []
+      assert_received {:series_cover_updated, _}
+    end
+  end
+
   test "pick_main/1 order" do
     c = fn attrs -> struct(BookCover, Map.merge(%{path: "/x.jpg", variant: 0, pinned: false}, attrs)) end
     emb = c.(%{source: :embedded})
