@@ -257,7 +257,7 @@ defmodule Stashix.Library do
     siblings =
       from(b in Access.books(access),
         left_join: c in BookCover,
-        on: c.book_id == b.id,
+        on: c.book_id == b.id and c.main,
         where: b.series_id == ^series_id and is_nil(b.deleted_at),
         select: %{
           id: b.id,
@@ -1347,7 +1347,7 @@ defmodule Stashix.Library do
       from(bc in BookCover,
         join: b in ^Access.books(access),
         on: b.id == bc.book_id,
-        where: b.series_id == ^series_id and is_nil(b.deleted_at),
+        where: bc.main and b.series_id == ^series_id and is_nil(b.deleted_at),
         order_by: [asc_nulls_last: b.issue_number, asc: b.inserted_at],
         limit: 1,
         select: bc.path
@@ -2179,7 +2179,7 @@ defmodule Stashix.Library do
       join: b in ^Access.books(access),
       on: b.id == bp.book_id,
       join: c in BookCover,
-      on: c.book_id == b.id,
+      on: c.book_id == b.id and c.main,
       where: bp.publisher_id in ^all_bins and is_nil(b.deleted_at),
       select: {bp.publisher_id, bp.book_id, c.blurhash}
     )
@@ -2563,7 +2563,7 @@ defmodule Stashix.Library do
     from(bc in BookCover,
       join: b in Book,
       on: b.id == bc.book_id,
-      where: is_nil(bc.blurhash) and not is_nil(bc.path),
+      where: bc.main and is_nil(bc.blurhash) and not is_nil(bc.path),
       select: {b.id, bc.path}
     )
     |> Repo.all()
@@ -2575,7 +2575,7 @@ defmodule Stashix.Library do
     from(bc in BookCover,
       join: b in ^Access.books(access),
       on: b.id == bc.book_id and is_nil(b.deleted_at),
-      where: b.series_id in ^series_ids,
+      where: bc.main and b.series_id in ^series_ids,
       distinct: [asc: b.series_id],
       order_by: [asc: b.series_id, asc_nulls_last: b.issue_number, asc: b.inserted_at],
       select: {b.series_id, bc.blurhash}
@@ -2601,7 +2601,7 @@ defmodule Stashix.Library do
     from(bc in BookCover,
       join: b in ^Access.books(access),
       on: b.id == bc.book_id and is_nil(b.deleted_at),
-      where: not is_nil(bc.path),
+      where: bc.main and not is_nil(bc.path),
       order_by: fragment("RANDOM()"),
       limit: ^count,
       select: b.id
@@ -2620,7 +2620,7 @@ defmodule Stashix.Library do
       from bc in BookCover,
         join: b in ^Access.books(access),
         on: b.id == bc.book_id and is_nil(b.deleted_at),
-        where: b.series_id in ^series_ids and not is_nil(bc.path),
+        where: bc.main and b.series_id in ^series_ids and not is_nil(bc.path),
         select: %{
           book_id: b.id,
           series_id: b.series_id,
@@ -3314,7 +3314,11 @@ defmodule Stashix.Library do
     result
   end
 
+  # Busts the resize cache for every cover, but only removes files Stashix
+  # made (under `:thumbnail_dir`); sidecar covers belong to the library.
   defp delete_cover_files(paths) do
+    thumb_dir = Path.expand(Application.get_env(:stashix, :thumbnail_dir, "/tmp/stashix/thumbnails"))
+
     cache_dir =
       Application.get_env(:stashix, :image_cache_dir, "/tmp/stashix/cache/images/resized")
 
@@ -3325,7 +3329,7 @@ defmodule Stashix.Library do
       end
 
     Enum.each(paths, fn path ->
-      File.rm(path)
+      if String.starts_with?(Path.expand(path), thumb_dir <> "/"), do: File.rm(path)
       prefix = :crypto.hash(:md5, path) |> Base.encode16(case: :lower)
 
       cached_files

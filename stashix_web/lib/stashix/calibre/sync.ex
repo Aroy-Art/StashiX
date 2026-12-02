@@ -513,7 +513,12 @@ defmodule Stashix.Calibre.Sync do
   # ── Covers ─────────────────────────────────────────────────────────────────
 
   defp covered_book_ids(library) do
-    from(c in BookCover, join: b in Book, on: b.id == c.book_id, where: b.library_id == ^library.id, select: b.id)
+    from(c in BookCover,
+      join: b in Book,
+      on: b.id == c.book_id,
+      where: c.main and b.library_id == ^library.id,
+      select: b.id
+    )
     |> Repo.all()
     |> MapSet.new()
   end

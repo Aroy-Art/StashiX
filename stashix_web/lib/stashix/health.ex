@@ -63,7 +63,7 @@ defmodule Stashix.Health do
   def list_books_without_cover(library_id) do
     from(b in Book,
       left_join: c in BookCover,
-      on: c.book_id == b.id,
+      on: c.book_id == b.id and c.main,
       where: b.library_id == ^library_id and is_nil(b.deleted_at) and is_nil(c.id),
       select: %{book_id: b.id, title: b.title, series_id: b.series_id},
       order_by: [asc: b.title]
@@ -74,7 +74,7 @@ defmodule Stashix.Health do
   def count_books_without_cover(library_id) do
     from(b in Book,
       left_join: c in BookCover,
-      on: c.book_id == b.id,
+      on: c.book_id == b.id and c.main,
       where: b.library_id == ^library_id and is_nil(b.deleted_at) and is_nil(c.id),
       select: count()
     )

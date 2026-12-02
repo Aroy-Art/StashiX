@@ -143,7 +143,7 @@ Data and scanner only; the UI still shows the main cover.
   scan corrects sidecar rows). `BookCover` schema + changeset;
   `Book.has_one :cover` with `where: [main: true]`, `has_many :covers`.
   Also widened `path` to `text` (library paths outgrow varchar(255)).
-- [ ] Audit every `BookCover` join (`library.ex`, `health.ex`,
+- [x] Audit every `BookCover` join (`library.ex`, `health.ex`,
   `calibre/sync.ex`, `kobo_controller.ex`, OPDS feed) to filter `main`.
   Delete paths (`library.ex:3233…3346`) delete every row and only remove
   files under `:thumbnail_dir`, never library sidecars. Test: a book with
