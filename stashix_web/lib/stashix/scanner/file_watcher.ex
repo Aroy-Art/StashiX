@@ -11,7 +11,7 @@ defmodule Stashix.Scanner.FileWatcher do
   # Calibre libraries sync as a whole once changes stop for this long, so an
   # rsync push (database and files, in any order) lands before the sync.
   @calibre_debounce_ms 30_000
-  @sidecar_exts ~w(.jpg .jpeg .png .webp .xml .opf)
+  @sidecar_exts ~w(.xml .opf) ++ Stashix.Covers.image_extensions()
   # Events for paths Stashix itself just wrote (metadata write-back) are ignored
   # for this long, so our own writes don't trigger a re-import.
   @suppress_ms 30_000
@@ -90,7 +90,7 @@ defmodule Stashix.Scanner.FileWatcher do
   # metadata.db replaced or written, or a book file arrived: (re)start the
   # library's quiet-period timer. Journal and temp files are ignored.
   defp calibre_event(library_id, path, events, state) do
-    if interesting_event?(events) and (Path.basename(path) == "metadata.db" or supported_file?(path)) do
+    if interesting_event?(path, events) and (Path.basename(path) == "metadata.db" or supported_file?(path)) do
       key = {:calibre, library_id}
       {existing_timer, _} = Map.get(state.debounce, key, {nil, nil})
       cancel_timer(existing_timer)
@@ -103,14 +103,9 @@ defmodule Stashix.Scanner.FileWatcher do
   end
 
   defp folder_event(path, events, state) do
-    scan_path =
-      cond do
-        supported_file?(path) -> path
-        sidecar_file?(path) -> find_comic_for_sidecar(path)
-        true -> nil
-      end
+    scan_path = if interesting_event?(path, events), do: book_for_file(path)
 
-    if scan_path && interesting_event?(events) && not suppressed?(state, path) do
+    if scan_path && not suppressed?(state, path) do
       library_id = find_library_id(scan_path, state.libraries)
 
       if library_id do
@@ -173,12 +168,67 @@ defmodule Stashix.Scanner.FileWatcher do
     String.downcase(Path.extname(path)) in @sidecar_exts
   end
 
+  @doc """
+  The book file to rescan when `path` changes: the book itself, the book a
+  sidecar (metadata or cover image, base or numbered variant) belongs to, or
+  nil.
+  """
+  def book_for_file(path) do
+    cond do
+      supported_file?(path) -> path
+      Stashix.Covers.image?(path) -> find_book_for_cover(path)
+      sidecar_file?(path) -> find_comic_for_sidecar(path)
+      true -> nil
+    end
+  end
+
+  @doc """
+  Whether the events on `path` may change a book. A cover image counts when
+  it goes away too: the book falls back to another cover.
+  """
+  def interesting_event?(path, events) do
+    wanted =
+      if Stashix.Covers.image?(path),
+        do: [:created, :modified, :moved_to, :deleted, :moved_from],
+        else: [:created, :modified, :moved_to]
+
+    Enum.any?(events, &(&1 in wanted))
+  end
+
   # Calibre's `metadata.opf` belongs to the book files of its folder (one
   # book, maybe several formats); scanning one updates the book.
   defp find_comic_for_sidecar(sidecar_path) do
     if Path.basename(sidecar_path) == "metadata.opf",
       do: sidecar_path |> Path.dirname() |> first_book_file(),
       else: find_comic_for_stem(sidecar_path)
+  end
+
+  # The book whose cover (base or variant) the image is; an exact stem wins.
+  # Calibre's cover.jpg goes to the folder's book when there is a metadata.opf.
+  defp find_book_for_cover(image_path) do
+    dir = Path.dirname(image_path)
+    image_stem = Path.rootname(Path.basename(image_path))
+
+    with {:ok, names} <- File.ls(dir) do
+      books = names |> Enum.filter(&supported_file?/1) |> Enum.sort()
+      stems = MapSet.new(books, &Stashix.Media.Formats.stem/1)
+
+      cond do
+        found = Enum.find(books, &(Stashix.Media.Formats.stem(&1) == image_stem)) ->
+          Path.join(dir, found)
+
+        image_stem == "cover" and "metadata.opf" in names ->
+          first_book_file(dir)
+
+        found = Enum.find(books, &Stashix.Covers.variant_of(image_stem, Stashix.Media.Formats.stem(&1), stems)) ->
+          Path.join(dir, found)
+
+        true ->
+          nil
+      end
+    else
+      _ -> nil
+    end
   end
 
   defp first_book_file(dir) do
@@ -195,10 +245,6 @@ defmodule Stashix.Scanner.FileWatcher do
       candidate = base <> ext
       if File.exists?(candidate), do: candidate
     end)
-  end
-
-  defp interesting_event?(events) do
-    Enum.any?(events, &(&1 in [:created, :modified, :moved_to]))
   end
 
   defp find_library_id(path, libraries) do
