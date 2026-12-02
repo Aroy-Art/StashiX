@@ -1236,7 +1236,7 @@ defmodule Stashix.Scanner do
     dest = Path.join(thumb_dir, "#{book.id}.jpg")
 
     result =
-      case image || find_sidecar_image(file_path) do
+      case image || main_sidecar(file_path) do
         nil -> Thumbnail.generate(file_path, dest)
         sidecar -> File.cp(sidecar, dest)
       end
@@ -1275,21 +1275,12 @@ defmodule Stashix.Scanner do
     Library.create_or_update_cover(book_id, path, blurhash)
   end
 
-  @doc false
-  def find_sidecar_image(file_path) do
-    dir = Path.dirname(file_path)
-    base = Path.join(dir, Formats.stem(file_path))
-
-    Enum.find_value(~w(.jpg .jpeg .png .webp), fn ext ->
-      path = base <> ext
-      if File.exists?(path), do: path
-    end) || calibre_folder_cover(dir)
-  end
-
-  # A Calibre book folder (it has a metadata.opf) keeps its cover as cover.jpg.
-  defp calibre_folder_cover(dir) do
-    cover = Path.join(dir, "cover.jpg")
-    if File.regular?(Path.join(dir, "metadata.opf")) and File.regular?(cover), do: cover
+  # The base sidecar (or Calibre's cover.jpg), else the lowest variant.
+  defp main_sidecar(file_path) do
+    case Stashix.Covers.find_book_sidecars(file_path) do
+      [] -> nil
+      found -> Enum.min_by(found, & &1.variant).path
+    end
   end
 
   defp enrich_publisher(metadata, file_path, library) do

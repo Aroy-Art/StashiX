@@ -148,7 +148,7 @@ Data and scanner only; the UI still shows the main cover.
   Delete paths (`library.ex:3233…3346`) delete every row and only remove
   files under `:thumbnail_dir`, never library sidecars. Test: a book with
   three covers appears once in every list.
-- [ ] `Stashix.Covers.find_book_sidecars(file_path)`: one `File.ls` of the
+- [x] `Stashix.Covers.find_book_sidecars(file_path)`: one `File.ls` of the
   folder, match S4 rules (case-insensitive, exact-stem-wins against the
   folder's book files), return `[%{path, variant, mtime, size}]` sorted.
   Replaces `Scanner.find_sidecar_image/1`; `calibre_folder_cover/1` moves in.

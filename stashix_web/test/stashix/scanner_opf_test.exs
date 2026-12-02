@@ -74,7 +74,8 @@ defmodule Stashix.ScannerOpfTest do
     assert Enum.map(dune.tags, & &1.name) == ["Science Fiction"]
 
     # Calibre's cover.jpg is the cover.
-    assert Scanner.find_sidecar_image(hd(dune.files).path) == Path.join(dir, "cover.jpg")
+    assert [%{source: :calibre, path: cover}] = Stashix.Covers.find_book_sidecars(hd(dune.files).path)
+    assert cover == Path.join(dir, "cover.jpg")
     assert Repo.preload(dune, :cover).cover
 
     star = book!("Whipping Star")

@@ -45,42 +45,6 @@ defmodule Stashix.ScannerTest do
     end
   end
 
-  # ── find_sidecar_image ────────────────────────────────────────────────────
-
-  describe "find_sidecar_image/1" do
-    test "returns nil when no sidecar exists", %{tmp: tmp} do
-      cbz = Path.join(tmp, "book.cbz")
-      File.write!(cbz, "fake")
-      assert Scanner.find_sidecar_image(cbz) == nil
-    end
-
-    test "finds .jpg sidecar", %{tmp: tmp} do
-      cbz = Path.join(tmp, "book.cbz")
-      jpg = Path.join(tmp, "book.jpg")
-      File.write!(cbz, "fake")
-      File.write!(jpg, "image")
-      assert Scanner.find_sidecar_image(cbz) == jpg
-    end
-
-    test "finds .png sidecar when no jpg", %{tmp: tmp} do
-      cbz = Path.join(tmp, "book.cbz")
-      png = Path.join(tmp, "book.png")
-      File.write!(cbz, "fake")
-      File.write!(png, "png")
-      assert Scanner.find_sidecar_image(cbz) == png
-    end
-
-    test "prefers .jpg over .png when both exist", %{tmp: tmp} do
-      cbz = Path.join(tmp, "book.cbz")
-      jpg = Path.join(tmp, "book.jpg")
-      png = Path.join(tmp, "book.png")
-      File.write!(cbz, "fake")
-      File.write!(jpg, "jpg")
-      File.write!(png, "png")
-      assert Scanner.find_sidecar_image(cbz) == jpg
-    end
-  end
-
   # ── standalone detection ──────────────────────────────────────────────────
 
   describe "scan_sync/2 standalone detection" do
