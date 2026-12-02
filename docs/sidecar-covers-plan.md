@@ -189,7 +189,7 @@ Data and scanner only; the UI still shows the main cover.
   listens there without a catch-all. A folder with a `metadata.opf` has no
   series covers. Variants of different names rank by name first
   (`cover-2` beats `folder-1`).
-- [ ] FileWatcher: an image whose stem is `cover`, `folder` or `poster`
+- [x] FileWatcher: an image whose stem is `cover`, `folder` or `poster`
   (or a variant of one), in a folder that is a known `series.path`, debounces a
   `{:trigger_series_covers, series_id}` instead of a book scan. Calibre book
   folders' `cover.jpg` still goes to the book (metadata.opf next to it).

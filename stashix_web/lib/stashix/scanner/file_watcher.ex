@@ -3,6 +3,7 @@
 
 defmodule Stashix.Scanner.FileWatcher do
   use GenServer
+  import Ecto.Query
   require Logger
 
   alias Stashix.Library
@@ -81,6 +82,14 @@ defmodule Stashix.Scanner.FileWatcher do
     {:noreply, %{state | debounce: Map.delete(state.debounce, path)}}
   end
 
+  def handle_info({:trigger_series_covers, series_id}, state) do
+    Task.Supervisor.start_child(Stashix.Scanner.TaskSupervisor, fn ->
+      with %{} = series <- Library.get_series(series_id), do: Stashix.Covers.sync_series_covers(series)
+    end)
+
+    {:noreply, %{state | debounce: Map.delete(state.debounce, {:series_covers, series_id})}}
+  end
+
   def handle_info({:trigger_calibre_sync, library_id}, state) do
     Logger.info("FileWatcher: Calibre library #{library_id} changed, syncing")
     Stashix.Scanner.scan_library(library_id)
@@ -103,6 +112,25 @@ defmodule Stashix.Scanner.FileWatcher do
   end
 
   defp folder_event(path, events, state) do
+    series_id = if interesting_event?(path, events), do: series_for_cover(path)
+
+    cond do
+      series_id && not suppressed?(state, path) ->
+        key = {:series_covers, series_id}
+        {existing_timer, _} = Map.get(state.debounce, key, {nil, nil})
+        cancel_timer(existing_timer)
+        timer = Process.send_after(self(), {:trigger_series_covers, series_id}, @debounce_ms)
+        {:noreply, put_in(state, [:debounce, key], {timer, series_id})}
+
+      series_id ->
+        {:noreply, state}
+
+      true ->
+        book_event(path, events, state)
+    end
+  end
+
+  defp book_event(path, events, state) do
     scan_path = if interesting_event?(path, events), do: book_for_file(path)
 
     if scan_path && not suppressed?(state, path) do
@@ -179,6 +207,20 @@ defmodule Stashix.Scanner.FileWatcher do
       Stashix.Covers.image?(path) -> find_book_for_cover(path)
       sidecar_file?(path) -> find_comic_for_sidecar(path)
       true -> nil
+    end
+  end
+
+  @doc """
+  The id of the series whose folder cover `path` is (`cover.*`, `folder.*`,
+  `poster.*` or a variant, in a known series folder), or nil. A Calibre book
+  folder's `cover.jpg` (next to a `metadata.opf`) is the book's, not this.
+  """
+  def series_for_cover(path) do
+    dir = Path.dirname(path)
+
+    if Stashix.Covers.series_cover_name?(Path.basename(path)) and not File.exists?(Path.join(dir, "metadata.opf")) do
+      from(s in Stashix.Library.Series, where: s.path == ^dir and is_nil(s.deleted_at), select: s.id, limit: 1)
+      |> Stashix.Repo.one()
     end
   end
 
