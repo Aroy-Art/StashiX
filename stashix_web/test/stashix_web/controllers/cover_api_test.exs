@@ -106,10 +106,21 @@ defmodule StashixWeb.CoverApiTest do
   end
 
   test "pinning is for admins", %{api: api, book: book, root: root, series: series, conn: conn} do
-    base = add(BookCover, %{book_id: book.id, path: image(Path.join(root, "Saga/Saga 001.jpg"), :red), main: true})
+    base =
+      add(BookCover, %{
+        book_id: book.id,
+        path: image(Path.join(root, "Saga/Saga 001.jpg"), :red),
+        source: :sidecar,
+        main: true
+      })
 
     variant =
-      add(BookCover, %{book_id: book.id, path: image(Path.join(root, "Saga/Saga 001-1.jpg"), :blue), variant: 1})
+      add(BookCover, %{
+        book_id: book.id,
+        path: image(Path.join(root, "Saga/Saga 001-1.jpg"), :blue),
+        source: :sidecar,
+        variant: 1
+      })
 
     assert %{"error" => "forbidden"} =
              api |> put(~p"/api/books/#{book.id}/covers/#{variant.id}/pin") |> json_response(403)

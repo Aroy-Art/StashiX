@@ -405,7 +405,8 @@ defmodule Stashix.Covers do
   defp tag(term), do: term |> :erlang.phash2() |> Integer.to_string(36)
 
   defp main_rank(%{pinned: true}), do: {0, 0, 0, ""}
-  defp main_rank(%{source: :embedded}), do: {3, 0, 0, ""}
+  # Ties broken by variant and file name, so main doesn't hang on row order.
+  defp main_rank(%{source: :embedded} = c), do: {3, 0, c.variant, Path.basename(c.path)}
   defp main_rank(%{variant: 0} = c), do: {1, 0, kind_rank(c), Path.basename(c.path)}
   defp main_rank(c), do: {2, kind_rank(c), c.variant, Path.basename(c.path)}
 

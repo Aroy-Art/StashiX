@@ -14,9 +14,11 @@ config :stashix, Stashix.Repo,
   hostname: "localhost",
   database: "stashix_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
-  # One connection per concurrent test case (ExUnit's max_cases default), so
+  # One connection per concurrent test case (max_cases in test_helper.exs), so
   # async tests don't queue for a checkout and time out on a busy machine.
-  pool_size: System.schedulers_online() * 2
+  # Capped: on a many-core CI runner schedulers * 2 runs past Postgres'
+  # max_connections ("too many clients already").
+  pool_size: min(System.schedulers_online() * 2, 20)
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
