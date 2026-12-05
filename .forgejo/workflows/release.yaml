@@ -65,3 +65,7 @@ jobs:
             ${{ env.GHCR_IMAGE }}:${{ steps.version.outputs.version }}
             ${{ env.GHCR_IMAGE }}:latest
           labels: org.opencontainers.image.source=https://github.com/aroy-art/stashix
+          # Layer cache lives in the Forgejo registry. mode=max also caches the
+          # build stage, where deps fetch/compile happens.
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max

@@ -11,6 +11,7 @@ on:
       - "stashix_web/mix.exs"
       - "stashix_web/.formatter.exs"
       - ".forgejo/workflows/format.yaml"
+      - ".forgejo/actions/setup-elixir/**"
   pull_request:
     paths:
       - "stashix_web/lib/**"
@@ -20,62 +21,20 @@ on:
       - "stashix_web/mix.exs"
       - "stashix_web/.formatter.exs"
       - ".forgejo/workflows/format.yaml"
+      - ".forgejo/actions/setup-elixir/**"
 
 jobs:
   format:
     runs-on: act-ubuntu-24.04-amd64
-    env:
-      ELIXIR_VERSION: "1.20.5"
-      OTP_VERSION: "29.1.2"
 
     steps:
       - name: checkout code
         uses: https://code.forgejo.org/actions/checkout@v7
 
-      - name: cache elixir install
-        id: cache-elixir
-        uses: https://code.forgejo.org/actions/cache@v6
+      - name: set up elixir
+        uses: ./.forgejo/actions/setup-elixir
         with:
-          path: ~/.elixir-install
-          key: ${{ runner.os }}-elixir-${{ env.ELIXIR_VERSION }}-otp-${{ env.OTP_VERSION }}
-
-      - name: install elixir
-        if: steps.cache-elixir.outputs.cache-hit != 'true'
-        shell: bash
-        run: |
-          curl -fsSO https://elixir-lang.org/install.sh
-          sh install.sh elixir@$ELIXIR_VERSION otp@$OTP_VERSION
-
-      - name: add elixir to path
-        shell: bash
-        run: |
-          installs_dir="$HOME/.elixir-install/installs"
-          otp_major="${OTP_VERSION%%.*}"
-          echo "$installs_dir/otp/$OTP_VERSION/bin" >> "$GITHUB_PATH"
-          echo "$installs_dir/elixir/$ELIXIR_VERSION-otp-$otp_major/bin" >> "$GITHUB_PATH"
-
-      - name: cache deps
-        uses: https://code.forgejo.org/actions/cache@v6
-        with:
-          path: stashix_web/deps
-          key: ${{ runner.os }}-mix-deps-${{ hashFiles('stashix_web/mix.lock') }}
-          restore-keys: ${{ runner.os }}-mix-deps-
-
-      - name: cache build
-        uses: https://code.forgejo.org/actions/cache@v6
-        with:
-          path: stashix_web/_build
-          key: ${{ runner.os }}-mix-build-format-${{ hashFiles('stashix_web/mix.lock') }}
-          restore-keys: ${{ runner.os }}-mix-build-format-
-
-      - name: install hex and rebar
-        shell: sh
-        run: mix local.hex --force && mix local.rebar --force
-
-      - name: install dependencies
-        shell: sh
-        working-directory: stashix_web
-        run: mix deps.get
+          build-key: format
 
       - name: check formatting
         shell: sh
