@@ -36,8 +36,8 @@ msgstr ""
 msgid "is reserved"
 msgstr ""
 
-## From Ecto.Changeset.validate_confirmation/3
-msgid "does not match confirmation"
+## From Stashix.Accounts.User.password_changeset/2 (validate_confirmation)
+msgid "does not match"
 msgstr ""
 
 ## From Ecto.Changeset.no_assoc_constraint/3
