@@ -15,11 +15,11 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 "Last-Translator: Aroy <aroy@users.noreply.hosted.weblate.org>\n"
-"PO-Revision-Date: 2026-11-24 10:26+0000\n"
+"PO-Revision-Date: 2026-12-09 20:51+0000\n"
 "Project-Id-Version: \n"
 "Language-Team: German <https://hosted.weblate.org/projects/stashix/default/"
 "de/>\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: lib/stashix_web/components/core_components.ex
 #, elixir-autogen, elixir-format
@@ -77,9 +77,9 @@ msgid "That is not one of the choices."
 msgstr "Das ist keine der Auswahlmöglichkeiten."
 
 #: lib/stashix_web/components/core_components.ex
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "We can't find the internet"
-msgstr "Wir finden das Internet nicht"
+msgstr "Verbindung unterbrochen"
 
 #: lib/stashix_web/components/core_components.ex
 #, elixir-autogen, elixir-format
@@ -146,12 +146,12 @@ msgid "Absolute path to the folder containing your books."
 msgstr "Absoluter Pfad zum Ordner mit deinen Büchern."
 
 #: lib/stashix_web/live/setup_live.ex
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Account"
 msgstr "Konto"
 
 #: lib/stashix_web/components/ui/data.ex
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -202,7 +202,7 @@ msgid "Back"
 msgstr "Zurück"
 
 #: lib/stashix_web/components/layouts/app.html.heex
-#, elixir-autogen, elixir-format, fuzzy
+#, elixir-autogen, elixir-format
 msgid "Back to library"
 msgstr "Zurück zur Bibliothek"
 
