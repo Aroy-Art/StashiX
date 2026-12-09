@@ -273,6 +273,30 @@ defmodule Stashix.Metadata.ParserTest do
       r = Parser.parse_filename("Saga 001 - Chapter One (Image 2012)")
       assert r[:source_format] == nil
     end
+
+    test "story-arc part number before the year is not the issue" do
+      r =
+        Parser.parse_filename("The Accelerators 008 - Monentum 02 (of 04) (2015) (digital) (d'argh-Empire)")
+
+      assert r[:series] == "The Accelerators"
+      assert r[:issue_number] == d("8")
+      assert r[:title] == "Monentum 02"
+      assert r[:year] == 2015
+
+      r =
+        Parser.parse_filename("The Accelerators 016 - Forwards and Backwards 01 (of 05) (2020) (Digital-Empire)")
+
+      assert r[:series] == "The Accelerators"
+      assert r[:issue_number] == d("16")
+      assert r[:title] == "Forwards and Backwards 01"
+      assert r[:year] == 2020
+    end
+
+    test "year-like number before the dash stays in the series name" do
+      r = Parser.parse_filename("Spider-Man 2099 - Dark Genesis 01 (2015)")
+      assert r[:issue_number] == d("1")
+      assert r[:year] == 2015
+    end
   end
 
   describe "parse_filename/1 — Series (YEAR) general pattern" do

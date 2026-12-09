@@ -224,6 +224,30 @@ defmodule Stashix.Metadata.Parser do
         end
       end
 
+    # "Series NN - Title (Publisher YEAR) ..." e.g. "The Bank 01 - The Waterloo Insider (Cinebook 2025)".
+    # Runs before "Series NN (YEAR)": in "The Accelerators 008 - Momentum 02 (2015)" the
+    # issue is 008, not the story-arc part number before the year. A year-like number
+    # ("Spider-Man 2099 - ...") is part of the series name, not the issue.
+    result =
+      if map_size(result) > 0 do
+        result
+      else
+        case Regex.run(
+               ~r/^(.+?)\s+(?!(?:19|20)\d\d\b)(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*\([^)]*?(\d{4})[^)]*\)/,
+               clean
+             ) do
+          [_, series, issue, title, year] ->
+            result
+            |> Map.put(:series, String.trim(series))
+            |> Map.put(:issue_number, parse_decimal(issue))
+            |> Map.put(:title, String.trim(title))
+            |> Map.put(:year, String.to_integer(year))
+
+          nil ->
+            result
+        end
+      end
+
     result =
       if map_size(result) > 0 do
         result
@@ -373,27 +397,6 @@ defmodule Stashix.Metadata.Parser do
             |> Map.put(:issue_number, parse_decimal(issue))
             |> then(&if(title != "", do: Map.put(&1, :title, String.trim(title)), else: &1))
             |> maybe_put(:year, parse_int(Enum.at(rest, 0)))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series NN - Title (Publisher YEAR) ..." e.g. "The Bank 01 - The Waterloo Insider (Cinebook 2025)"
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s+(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*\([^)]*?(\d{4})[^)]*\)/,
-               clean
-             ) do
-          [_, series, issue, title, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:title, String.trim(title))
-            |> Map.put(:year, String.to_integer(year))
 
           nil ->
             result
