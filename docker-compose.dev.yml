@@ -31,6 +31,7 @@ services:
   db:
     image: postgres:18-alpine
     command: postgres -c shared_preload_libraries=pg_stat_statements
+    restart: unless-stopped
     ports:
       - "5432:5432"
     environment:
