@@ -22,7 +22,21 @@ on:
       - ".forgejo/actions/setup-elixir/**"
 
 jobs:
+  # The runner starts job and service containers with network=host, so a
+  # fixed 5432 collides when several runs execute concurrently (e.g. a batch
+  # of Renovate PRs) and `ports:` is ignored. Derive a per-run port;
+  # concurrent runs have adjacent run_ids, so they never share one.
+  pg-port:
+    runs-on: docker-cli
+    outputs:
+      port: ${{ steps.port.outputs.port }}
+    steps:
+      - id: port
+        run: echo "port=$((15432 + ${{ github.run_id }} % 10000))" >> "$GITHUB_OUTPUT"
+        shell: sh
+
   test:
+    needs: pg-port
     runs-on: act-ubuntu-24.04-amd64
 
     services:
@@ -32,13 +46,16 @@ jobs:
           POSTGRES_USER: stashix
           POSTGRES_PASSWORD: stashix
           POSTGRES_DB: stashix_test
+          # postgres and pg_isready both honour PGPORT
+          PGPORT: ${{ needs.pg-port.outputs.port }}
         options: >-
           --health-cmd "pg_isready -U stashix"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-        ports:
-          - 5432:5432
+
+    env:
+      DB_PORT: ${{ needs.pg-port.outputs.port }}
 
     steps:
       - name: checkout code

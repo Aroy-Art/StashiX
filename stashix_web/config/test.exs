@@ -12,6 +12,8 @@ config :stashix, Stashix.Repo,
   username: "stashix",
   password: "stashix",
   hostname: "localhost",
+  # CI sets DB_PORT to a per-run port (see .forgejo/workflows/test.yaml).
+  port: String.to_integer(System.get_env("DB_PORT", "5432")),
   database: "stashix_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   # One connection per concurrent test case (max_cases in test_helper.exs), so
