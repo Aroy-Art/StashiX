@@ -820,32 +820,34 @@ defmodule StashixWeb.SeriesLive do
 
           <%!-- Read, download and collection buttons --%>
           <div
-            class="rise flex items-center justify-center sm:justify-start gap-5 flex-wrap mt-7"
+            class="rise relative z-10 flex items-center justify-center sm:justify-start gap-5 flex-wrap mt-7"
             style="--i:4"
           >
             <%= if @continue_book do %>
               <% has_progress = (@progress_map[@continue_book.id] || 0) > 0 %>
-              <.ink_button navigate={~p"/read/#{@continue_book}"}>
+              <%!-- Same shape as the book page: secondary read options live in the split menu --%>
+              <.split_button navigate={~p"/read/#{@continue_book}"}>
                 <.icon name="lucide-play" class="w-4 h-4" />
                 {if has_progress, do: gettext("Continue"), else: gettext("Start Reading")}
                 <span :if={lbl = Formatters.book_number_label(@continue_book, volume_counts)} class="text-ink">{lbl}</span>
-              </.ink_button>
-              <.text_link
-                :if={has_progress && first_book && first_book.id != @continue_book.id}
-                tone="subtle"
-                navigate={~p"/read/#{first_book}"}
-              >
-                <.icon name="lucide-rotate-ccw" class="w-4 h-4" /> {gettext("Read from #1")}
-              </.text_link>
-              <.text_link
-                tone="subtle"
-                navigate={~p"/read/#{@continue_book}?#{[incognito: 1]}"}
-                title={gettext("Read without saving progress")}
-                aria-label={gettext("Read incognito")}
-              >
-                <.icon name="lucide-hat-glasses" class="w-4 h-4" />
-                <span class="hidden sm:inline">{gettext("Incognito")}</span>
-              </.text_link>
+                <:aside>
+                  <.ink_menu id="series-read-options-menu">
+                    <:trigger class={split_aside_class()} label={gettext("More reading options")}>
+                      <.icon name="lucide-chevron-down" class="w-4 h-4" />
+                    </:trigger>
+                    <.menu_item
+                      :if={has_progress && first_book && first_book.id != @continue_book.id}
+                      icon="lucide-rotate-ccw"
+                      navigate={~p"/read/#{first_book}"}
+                    >
+                      {gettext("Read from #1")}
+                    </.menu_item>
+                    <.menu_item icon="lucide-hat-glasses" navigate={~p"/read/#{@continue_book}?#{[incognito: 1]}"}>
+                      {gettext("Read incognito")}
+                    </.menu_item>
+                  </.ink_menu>
+                </:aside>
+              </.split_button>
             <% end %>
             <%!-- One format downloads straight away; several open a picker --%>
             <.text_link
