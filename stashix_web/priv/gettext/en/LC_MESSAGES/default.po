@@ -1501,6 +1501,7 @@ msgid "Metadata source"
 msgstr ""
 
 #: lib/stashix_web/live/book_live.ex
+#: lib/stashix_web/live/series_live.ex
 #, elixir-autogen, elixir-format
 msgid "More reading options"
 msgstr ""
@@ -6055,11 +6056,6 @@ msgstr ""
 msgid "Highlights, notes and bookmarks from everything you read."
 msgstr ""
 
-#: lib/stashix_web/live/series_live.ex
-#, elixir-autogen, elixir-format
-msgid "Incognito"
-msgstr ""
-
 #: lib/stashix_web/live/reader_live.ex
 #: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format
@@ -6090,11 +6086,6 @@ msgstr ""
 #: lib/stashix_web/live/series_live.ex
 #, elixir-autogen, elixir-format
 msgid "Read incognito"
-msgstr ""
-
-#: lib/stashix_web/live/series_live.ex
-#, elixir-autogen, elixir-format
-msgid "Read without saving progress"
 msgstr ""
 
 #: lib/stashix_web/live/reader_annotations.ex
