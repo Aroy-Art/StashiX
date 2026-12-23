@@ -54,8 +54,7 @@ defmodule Stashix.Metadata.HTTP do
       |> Enum.filter(&(&1.type == :cookies))
       |> Enum.map(&Map.get(config, &1.key))
       |> Enum.reject(&(&1 in [nil, ""]))
-      |> Enum.map(&normalize_cookies/1)
-      |> Enum.join("; ")
+      |> Enum.map_join("; ", &normalize_cookies/1)
 
     if cookie == "", do: req, else: Req.Request.put_header(req, "cookie", cookie)
   end
@@ -66,13 +65,12 @@ defmodule Stashix.Metadata.HTTP do
     |> String.split(["\n", ";"], trim: true)
     |> Enum.map(&String.trim/1)
     |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
-    |> Enum.map(fn line ->
+    |> Enum.map_join("; ", fn line ->
       case String.split(line, "\t") do
         [_domain, _flag, _path, _secure, _expiry, name, value] -> "#{name}=#{value}"
         _ -> line
       end
     end)
-    |> Enum.join("; ")
   end
 
   defp cache_config(refresh) do

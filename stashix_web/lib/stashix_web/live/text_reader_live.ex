@@ -134,7 +134,7 @@ defmodule StashixWeb.TextReaderLive do
       at_end: false,
       next_book: next_book,
       volume_counts: Library.series_volume_counts(socket.assigns.access, book),
-      next_href: next_book && next_href(user.id, next_book, params["incognito"] == "1"),
+      next_href: next_book && ReaderLive.next_href(user.id, next_book, params["incognito"] == "1"),
       # ?incognito=1: read without saving progress (see save_progress/1).
       incognito: params["incognito"] == "1",
       view_layout:
@@ -524,8 +524,7 @@ defmodule StashixWeb.TextReaderLive do
   # Leaving is an event rather than a plain link so the pending save lands
   # first (see ReaderLive).
   def handle_event("exit", %{"to" => to}, socket) when to in ["book", "series"] do
-    book = socket.assigns.book
-    path = if to == "series" and book.series_id, do: ~p"/series/#{book.series}", else: ~p"/book/#{book}"
+    path = ReaderLive.exit_path(socket.assigns.book, to)
     {:noreply, socket |> flush_progress() |> push_event("reader:exit", %{to: path})}
   end
 
@@ -819,14 +818,6 @@ defmodule StashixWeb.TextReaderLive do
   end
 
   defp sync_page_count(book, _count), do: book
-
-  # Incognito carries on into the next book.
-  defp next_href(user_id, next_book, incognito) do
-    progress = Library.get_progress(user_id, next_book.id)
-    finished = progress && progress.progression >= 1
-    query = Enum.reject([page: finished && 0, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
-    ~p"/read/#{slug_param(next_book)}?#{query}"
-  end
 
   defp slider_fill(_page, count) when count <= 1, do: 100
   defp slider_fill(page, count), do: Float.round(page / (count - 1) * 100, 2)

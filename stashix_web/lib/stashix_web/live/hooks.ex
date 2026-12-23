@@ -13,115 +13,16 @@ defmodule StashixWeb.Live.Hooks do
 
   def on_mount(:require_auth, _params, session, socket) do
     case authenticate_from_session(session) do
-      {:ok, user} ->
-        libraries = Library.list_libraries(user)
-
-        {initial_progress, initial_health} =
-          if connected?(socket) do
-            Stashix.Accounts.touch_session(session["session_id"])
-            Accounts.touch_last_seen(user)
-            Enum.each(libraries, &Phoenix.PubSub.subscribe(Stashix.PubSub, "scan:#{&1.id}"))
-            Enum.each(libraries, &Health.subscribe(&1.id))
-            {load_active_scan_progress(libraries), load_active_health_progress(libraries)}
-          else
-            {%{}, %{}}
-          end
-
-        scan_queue = if connected?(socket) and user.role == :admin, do: load_scan_queue(libraries), else: %{}
-
-        socket =
-          socket
-          |> assign(
-            current_user: user,
-            access: Access.for_user(user),
-            all_libraries: libraries,
-            sidebar_scan_progress: initial_progress,
-            sidebar_health_progress: initial_health,
-            sidebar_scan_queue: scan_queue,
-            navbar_search_query: "",
-            navbar_search_results: []
-          )
-          |> attach_hook(:sidebar_scan, :handle_event, &handle_sidebar_scan/3)
-          |> attach_hook(:navbar_search, :handle_event, &handle_navbar_search/3)
-          |> assign_library_kind()
-          |> assign_sidebar_collections()
-          |> attach_hook(:theme, :handle_event, &handle_theme/3)
-          |> attach_hook(:library_kind, :handle_event, &handle_library_kind/3)
-          |> push_theme()
-          |> attach_hook(:sidebar_scan_progress, :handle_info, &handle_sidebar_progress/2)
-          |> attach_hook(:read_changed, :handle_info, &handle_read_changed/2)
-          |> attach_hook(:navbar_search_clear_on_nav, :handle_params, fn _params, uri, sock ->
-            # current_path lets the sidebar mark the page we are on.
-            {:cont,
-             assign(sock,
-               navbar_search_query: "",
-               navbar_search_results: [],
-               current_path: URI.parse(uri).path
-             )}
-          end)
-
-        {:cont, socket}
-
-      {:error, _} ->
-        {:halt, redirect(socket, to: "/login")}
+      {:ok, user} -> mount_shell(socket, user, session)
+      {:error, _} -> {:halt, redirect(socket, to: "/login")}
     end
   end
 
   def on_mount(:require_admin, _params, session, socket) do
     case authenticate_from_session(session) do
-      {:ok, user} when user.role == :admin ->
-        libraries = Library.list_libraries(user)
-
-        {initial_progress, initial_health} =
-          if connected?(socket) do
-            Stashix.Accounts.touch_session(session["session_id"])
-            Accounts.touch_last_seen(user)
-            Enum.each(libraries, &Phoenix.PubSub.subscribe(Stashix.PubSub, "scan:#{&1.id}"))
-            Enum.each(libraries, &Health.subscribe(&1.id))
-            {load_active_scan_progress(libraries), load_active_health_progress(libraries)}
-          else
-            {%{}, %{}}
-          end
-
-        scan_queue = if connected?(socket) and user.role == :admin, do: load_scan_queue(libraries), else: %{}
-
-        socket =
-          socket
-          |> assign(
-            current_user: user,
-            access: Access.for_user(user),
-            all_libraries: libraries,
-            sidebar_scan_progress: initial_progress,
-            sidebar_health_progress: initial_health,
-            sidebar_scan_queue: scan_queue,
-            navbar_search_query: "",
-            navbar_search_results: []
-          )
-          |> attach_hook(:sidebar_scan, :handle_event, &handle_sidebar_scan/3)
-          |> attach_hook(:navbar_search, :handle_event, &handle_navbar_search/3)
-          |> assign_library_kind()
-          |> assign_sidebar_collections()
-          |> attach_hook(:theme, :handle_event, &handle_theme/3)
-          |> attach_hook(:library_kind, :handle_event, &handle_library_kind/3)
-          |> push_theme()
-          |> attach_hook(:sidebar_scan_progress, :handle_info, &handle_sidebar_progress/2)
-          |> attach_hook(:navbar_search_clear_on_nav, :handle_params, fn _params, uri, sock ->
-            # current_path lets the sidebar mark the page we are on.
-            {:cont,
-             assign(sock,
-               navbar_search_query: "",
-               navbar_search_results: [],
-               current_path: URI.parse(uri).path
-             )}
-          end)
-
-        {:cont, socket}
-
-      {:ok, _user} ->
-        {:halt, redirect(socket, to: "/")}
-
-      {:error, _} ->
-        {:halt, redirect(socket, to: "/login")}
+      {:ok, user} when user.role == :admin -> mount_shell(socket, user, session)
+      {:ok, _user} -> {:halt, redirect(socket, to: "/")}
+      {:error, _} -> {:halt, redirect(socket, to: "/login")}
     end
   end
 
@@ -143,6 +44,58 @@ defmodule StashixWeb.Live.Hooks do
       {:error, _} ->
         {:cont, assign(socket, :current_user, nil)}
     end
+  end
+
+  # The app shell every signed-in page shares: sidebar libraries, scan and
+  # health progress, navbar search, theme and read-state hooks.
+  defp mount_shell(socket, user, session) do
+    libraries = Library.list_libraries(user)
+
+    {initial_progress, initial_health} =
+      if connected?(socket) do
+        Stashix.Accounts.touch_session(session["session_id"])
+        Accounts.touch_last_seen(user)
+        Enum.each(libraries, &Phoenix.PubSub.subscribe(Stashix.PubSub, "scan:#{&1.id}"))
+        Enum.each(libraries, &Health.subscribe(&1.id))
+        {load_active_scan_progress(libraries), load_active_health_progress(libraries)}
+      else
+        {%{}, %{}}
+      end
+
+    scan_queue = if connected?(socket) and user.role == :admin, do: load_scan_queue(libraries), else: %{}
+
+    socket =
+      socket
+      |> assign(
+        current_user: user,
+        access: Access.for_user(user),
+        all_libraries: libraries,
+        sidebar_scan_progress: initial_progress,
+        sidebar_health_progress: initial_health,
+        sidebar_scan_queue: scan_queue,
+        navbar_search_query: "",
+        navbar_search_results: []
+      )
+      |> attach_hook(:sidebar_scan, :handle_event, &handle_sidebar_scan/3)
+      |> attach_hook(:navbar_search, :handle_event, &handle_navbar_search/3)
+      |> assign_library_kind()
+      |> assign_sidebar_collections()
+      |> attach_hook(:theme, :handle_event, &handle_theme/3)
+      |> attach_hook(:library_kind, :handle_event, &handle_library_kind/3)
+      |> push_theme()
+      |> attach_hook(:sidebar_scan_progress, :handle_info, &handle_sidebar_progress/2)
+      |> attach_hook(:read_changed, :handle_info, &handle_read_changed/2)
+      |> attach_hook(:navbar_search_clear_on_nav, :handle_params, fn _params, uri, sock ->
+        # current_path lets the sidebar mark the page we are on.
+        {:cont,
+         assign(sock,
+           navbar_search_query: "",
+           navbar_search_results: [],
+           current_path: URI.parse(uri).path
+         )}
+      end)
+
+    {:cont, socket}
   end
 
   # Pages that sync the navbar box (assign :navbar_sync_query) handle typing

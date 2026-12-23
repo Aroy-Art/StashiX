@@ -489,8 +489,10 @@ defmodule Stashix.Calibre.Sync do
           do: read_progression(new)
       end
 
+    new_position = m.book.calibre_position
+
     position =
-      if (new = m.book.calibre_position) && changed?.(new, existing && existing.calibre_position), do: new
+      if new_position && changed?.(new_position, existing && existing.calibre_position), do: new_position
 
     with p when p > 0 <- Enum.max([column || 0.0, position || 0.0]),
          current = Library.get_progress(read.user_id, book.id),

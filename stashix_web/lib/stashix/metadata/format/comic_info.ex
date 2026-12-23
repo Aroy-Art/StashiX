@@ -477,7 +477,7 @@ defmodule Stashix.Metadata.Format.ComicInfo do
   defp arc_numbers(_), do: nil
 
   defp web(nil), do: nil
-  defp web(urls), do: urls |> Enum.map(&String.replace(&1.url, " ", "%20")) |> Enum.join(" ")
+  defp web(urls), do: Enum.map_join(urls, " ", &String.replace(&1.url, " ", "%20"))
 
   defp build_page(page, version) do
     empty_el("Page", [

@@ -6,7 +6,7 @@ defmodule StashixWeb.LibraryController do
   use OpenApiSpex.ControllerSpecs
 
   alias Stashix.Library
-  alias StashixWeb.Schemas
+  alias StashixWeb.{ErrorJSON, Schemas}
 
   operation :index,
     summary: "List libraries",
@@ -108,7 +108,7 @@ defmodule StashixWeb.LibraryController do
       {:error, changeset} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: format_errors(changeset)})
+        |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
     end
   end
 
@@ -147,7 +147,7 @@ defmodule StashixWeb.LibraryController do
       {:error, changeset} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: format_errors(changeset)})
+        |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
     end
   end
 
@@ -172,13 +172,5 @@ defmodule StashixWeb.LibraryController do
   def scan(conn, %{"id" => id}) do
     Stashix.Scanner.scan_library(id)
     json(conn, %{status: "scan_started", library_id: id})
-  end
-
-  defp format_errors(changeset) do
-    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
-      Regex.replace(~r/%{(\w+)}/, msg, fn _, key ->
-        opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
-      end)
-    end)
   end
 end

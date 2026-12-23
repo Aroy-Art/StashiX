@@ -147,6 +147,15 @@ defmodule StashixWeb.CoreComponents do
   ## JS Commands
 
   @doc """
+  A form field's first error, translated, once the form was submitted
+  (its source has an action); nil otherwise. For `<.field error={...}>`.
+  """
+  def field_error(%Phoenix.HTML.FormField{errors: [error | _], form: form}),
+    do: if(form.source.action, do: translate_error(error))
+
+  def field_error(%Phoenix.HTML.FormField{}), do: nil
+
+  @doc """
   A changeset error `{message, opts}` in the user's language, from the
   `errors` domain. Messages Ecto and our schemas produce are listed in
   priv/gettext/errors.pot.
@@ -708,7 +717,7 @@ defmodule StashixWeb.CoreComponents do
     value = dc |> String.to_charlist() |> Enum.reduce(0, &(&2 * 83 + Map.get(@base83, &1, 0)))
 
     luminance =
-      [{div(value, 65536), 0.2126}, {rem(div(value, 256), 256), 0.7152}, {rem(value, 256), 0.0722}]
+      [{div(value, 65_536), 0.2126}, {rem(div(value, 256), 256), 0.7152}, {rem(value, 256), 0.0722}]
       |> Enum.map(fn {c, weight} -> weight * srgb_to_linear(c) end)
       |> Enum.sum()
 

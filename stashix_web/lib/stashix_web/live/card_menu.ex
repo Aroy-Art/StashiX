@@ -317,7 +317,7 @@ defmodule StashixWeb.CardMenu do
       >
         <:description>{gettext("“%{title}” goes in it.", title: @info.title)}</:description>
         <.form for={@creating} id={"#{@id}-new-form"} phx-submit="create" phx-target={@myself} class="space-y-4">
-          <.field label={gettext("Name")} error={name_error(@creating)}>
+          <.field label={gettext("Name")} error={field_error(@creating[:name])}>
             <.text_input name="collection[name]" value={@creating[:name].value} required maxlength="120" autofocus />
           </.field>
           <.dialog_footer>
@@ -335,11 +335,4 @@ defmodule StashixWeb.CardMenu do
   defp check_state(:direct), do: true
   defp check_state(:series), do: "partial"
   defp check_state(_), do: false
-
-  defp name_error(form) do
-    case form[:name].errors do
-      [error | _] -> if form.source.action, do: translate_error(error)
-      _ -> nil
-    end
-  end
 end

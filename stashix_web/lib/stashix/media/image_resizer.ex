@@ -9,8 +9,6 @@ defmodule Stashix.Media.ImageResizer do
 
   def sizes, do: @sizes
 
-  def size_width(size) when is_atom(size), do: Map.get(@sizes, size)
-
   # Resize to a predefined named size and cache the result to disk.
   def resize(source_path, size, format \\ :jpeg) when is_atom(size) do
     case Map.get(@sizes, size) do
@@ -25,9 +23,8 @@ defmodule Stashix.Media.ImageResizer do
     width = min(width, @max_width)
     vips_suffix = if format == :webp, do: ".webp[Q=#{@quality}]", else: ".jpg[Q=#{@quality}]"
 
-    with {:ok, image} <- Image.thumbnail(source_path, "#{width}x9999"),
-         {:ok, binary} <- Vix.Vips.Image.write_to_buffer(image, vips_suffix) do
-      {:ok, binary}
+    with {:ok, image} <- Image.thumbnail(source_path, "#{width}x9999") do
+      Vix.Vips.Image.write_to_buffer(image, vips_suffix)
     end
   end
 

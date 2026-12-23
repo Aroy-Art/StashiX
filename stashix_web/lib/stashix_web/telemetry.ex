@@ -52,9 +52,9 @@ defmodule StashixWeb.Telemetry do
   end
 
   def handle_socket_connected(_event, _measurements, %{transport: :longpoll} = meta, _config) do
-    Logger.warning("LiveView client fell back to long polling",
-      user_socket: inspect(meta.user_socket),
-      result: meta.result
+    Logger.warning(
+      "LiveView client fell back to long polling " <>
+        "(socket: #{inspect(meta.user_socket)}, result: #{inspect(meta.result)})"
     )
   end
 

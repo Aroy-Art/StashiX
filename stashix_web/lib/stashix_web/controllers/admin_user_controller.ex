@@ -6,7 +6,7 @@ defmodule StashixWeb.AdminUserController do
   use OpenApiSpex.ControllerSpecs
 
   alias Stashix.{Accounts, Library}
-  alias StashixWeb.Schemas
+  alias StashixWeb.{ErrorJSON, Schemas}
 
   operation :index,
     summary: "List all users (admin)",
@@ -75,7 +75,7 @@ defmodule StashixWeb.AdminUserController do
       {:error, changeset} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: format_errors(changeset)})
+        |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
     end
   end
 
@@ -119,7 +119,7 @@ defmodule StashixWeb.AdminUserController do
       {:error, changeset} ->
         conn
         |> put_status(:unprocessable_entity)
-        |> json(%{errors: format_errors(changeset)})
+        |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
     end
   end
 
@@ -188,15 +188,7 @@ defmodule StashixWeb.AdminUserController do
         json(conn, %{status: "ok"})
 
       {:error, changeset} ->
-        conn |> put_status(:unprocessable_entity) |> json(%{errors: format_errors(changeset)})
+        conn |> put_status(:unprocessable_entity) |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
     end
-  end
-
-  defp format_errors(changeset) do
-    Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
-      Regex.replace(~r/%{(\w+)}/, msg, fn _, key ->
-        opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
-      end)
-    end)
   end
 end

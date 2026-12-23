@@ -336,15 +336,7 @@ defmodule Stashix.Library do
 
     query = if limit, do: limit(query, ^limit), else: query
 
-    query =
-      case sort do
-        "title_desc" -> order_by(query, [s], desc: s.name)
-        "year_asc" -> order_by(query, [s], asc_nulls_last: s.start_year, asc: s.name)
-        "year_desc" -> order_by(query, [s], desc_nulls_last: s.start_year, asc: s.name)
-        "added_asc" -> order_by(query, [s], asc: s.inserted_at)
-        "added_desc" -> order_by(query, [s], desc: s.inserted_at)
-        _ -> order_by(query, [s], asc: s.name)
-      end
+    query = order_series(query, sort)
 
     Repo.all(query) |> Repo.preload(:publishers) |> attach_series_blurhashes(access)
   end
@@ -1444,25 +1436,6 @@ defmodule Stashix.Library do
     |> Map.new()
   end
 
-  def find_series_by_book_hashes(library_id, hashes) do
-    series_id =
-      from(bf in BookFile,
-        join: b in Book,
-        on: b.id == bf.book_id,
-        where: b.library_id == ^library_id and bf.file_hash in ^hashes and is_nil(bf.deleted_at),
-        group_by: b.series_id,
-        order_by: [desc: count(bf.id)],
-        limit: 1,
-        select: b.series_id
-      )
-      |> Repo.one()
-
-    case series_id do
-      nil -> nil
-      id -> Repo.get(Series, id)
-    end
-  end
-
   @doc """
   The library's series named `name` (any case) that no folder or Calibre
   library owns — one an OPF names — revived when it was deleted, or a new one.
@@ -1505,18 +1478,10 @@ defmodule Stashix.Library do
   def update_series(series, attrs) do
     {publisher_ids, series_attrs} = Map.pop(attrs, "publisher_ids")
 
-    changeset = Series.changeset(series, series_attrs)
-
-    changeset =
-      if publisher_ids do
-        ids = Enum.reject(publisher_ids, &(&1 == ""))
-        publishers = Repo.all(from p in Publisher, where: p.id in ^ids)
-        Ecto.Changeset.put_assoc(changeset, :publishers, publishers)
-      else
-        changeset
-      end
-
-    Repo.update(changeset)
+    series
+    |> Series.changeset(series_attrs)
+    |> put_publishers(publisher_ids)
+    |> Repo.update()
   end
 
   @doc """
@@ -1913,15 +1878,7 @@ defmodule Stashix.Library do
         limit: ^limit,
         offset: ^offset
 
-    query =
-      case sort do
-        "title_desc" -> order_by(query, [s], desc: s.name)
-        "year_asc" -> order_by(query, [s], asc_nulls_last: s.start_year, asc: s.name)
-        "year_desc" -> order_by(query, [s], desc_nulls_last: s.start_year, asc: s.name)
-        "added_asc" -> order_by(query, [s], asc: s.inserted_at)
-        "added_desc" -> order_by(query, [s], desc: s.inserted_at)
-        _ -> order_by(query, [s], asc: s.name)
-      end
+    query = order_series(query, sort)
 
     Repo.all(query) |> attach_series_blurhashes(access)
   end
@@ -2032,47 +1989,6 @@ defmodule Stashix.Library do
       order_by: [asc: p.name]
     )
     |> Repo.all()
-  end
-
-  def merge_publishers(source_id, target_id) when source_id == target_id,
-    do: {:error, :same_publisher}
-
-  def merge_publishers(source_id, target_id) do
-    source_bin = Ecto.UUID.dump!(source_id)
-    target_bin = Ecto.UUID.dump!(target_id)
-
-    Repo.transaction(fn ->
-      book_ids =
-        from(bp in "book_publishers", where: bp.publisher_id == ^source_bin, select: bp.book_id)
-        |> Repo.all()
-
-      if book_ids != [] do
-        Repo.insert_all(
-          "book_publishers",
-          Enum.map(book_ids, &%{book_id: &1, publisher_id: target_bin}),
-          on_conflict: :nothing
-        )
-      end
-
-      series_ids =
-        from(sp in "series_publishers",
-          where: sp.publisher_id == ^source_bin,
-          select: sp.series_id
-        )
-        |> Repo.all()
-
-      if series_ids != [] do
-        Repo.insert_all(
-          "series_publishers",
-          Enum.map(series_ids, &%{series_id: &1, publisher_id: target_bin}),
-          on_conflict: :nothing
-        )
-      end
-
-      from(bp in "book_publishers", where: bp.publisher_id == ^source_bin) |> Repo.delete_all()
-      from(sp in "series_publishers", where: sp.publisher_id == ^source_bin) |> Repo.delete_all()
-      Repo.get!(Publisher, source_id) |> Repo.delete!()
-    end)
   end
 
   # Canonical, non-hidden publishers with at least one live book `access` can
@@ -2517,18 +2433,20 @@ defmodule Stashix.Library do
   def update_book(book, attrs) do
     {publisher_ids, book_attrs} = Map.pop(attrs, "publisher_ids")
 
-    changeset = Book.changeset(book, book_attrs)
+    book
+    |> Book.changeset(book_attrs)
+    |> put_publishers(publisher_ids)
+    |> Repo.update()
+  end
 
-    changeset =
-      if publisher_ids do
-        ids = Enum.reject(publisher_ids, &(&1 == ""))
-        publishers = Repo.all(from p in Publisher, where: p.id in ^ids)
-        Ecto.Changeset.put_assoc(changeset, :publishers, publishers)
-      else
-        changeset
-      end
+  # Replaces the publishers when the form sent `publisher_ids` (blank ids are
+  # the empty select's placeholder); nil leaves them as they are.
+  defp put_publishers(changeset, nil), do: changeset
 
-    Repo.update(changeset)
+  defp put_publishers(changeset, publisher_ids) do
+    ids = Enum.reject(publisher_ids, &(&1 == ""))
+    publishers = Repo.all(from p in Publisher, where: p.id in ^ids)
+    Ecto.Changeset.put_assoc(changeset, :publishers, publishers)
   end
 
   def load_books_cache(library_id) do
@@ -2547,26 +2465,6 @@ defmodule Stashix.Library do
     )
     |> Repo.all()
     |> Map.new()
-  end
-
-  def get_book_by_path(path) do
-    case from(bf in BookFile, where: bf.path == ^path, select: bf.book_id, limit: 1)
-         |> Repo.one() do
-      nil -> nil
-      book_id -> Repo.get(Book, book_id)
-    end
-  end
-
-  def get_book_by_hash(hash) do
-    case from(bf in BookFile,
-           where: bf.file_hash == ^hash and is_nil(bf.deleted_at),
-           select: bf.book_id,
-           limit: 1
-         )
-         |> Repo.one() do
-      nil -> nil
-      book_id -> Repo.get(Book, book_id)
-    end
   end
 
   @doc "Stores a cover's blurhash (backfill); nil leaves it unset."
@@ -3068,70 +2966,6 @@ defmodule Stashix.Library do
     query |> Repo.all() |> put_series_volume_counts(access!(opts))
   end
 
-  def list_series_for_issues(opts \\ []) do
-    limit = Keyword.get(opts, :limit, 12)
-    offset = Keyword.get(opts, :offset, 0)
-    sort = Keyword.get(opts, :sort, "title_asc")
-    library_id = Keyword.get(opts, :library_id)
-    access = access!(opts)
-
-    query =
-      from s in Series,
-        where: is_nil(s.deleted_at) and s.id in subquery(series_with_issues(access)),
-        limit: ^limit,
-        offset: ^offset
-
-    query = if library_id, do: where(query, [s], s.library_id == ^library_id), else: query
-
-    query =
-      case sort do
-        "title_desc" -> order_by(query, [s], desc: s.name)
-        "year_asc" -> order_by(query, [s], asc_nulls_last: s.start_year, asc: s.name)
-        "year_desc" -> order_by(query, [s], desc_nulls_last: s.start_year, asc: s.name)
-        "added_asc" -> order_by(query, [s], asc: s.inserted_at)
-        "added_desc" -> order_by(query, [s], desc: s.inserted_at)
-        _ -> order_by(query, [s], asc: s.name)
-      end
-
-    issues_query =
-      from b in Access.books(access),
-        where: is_nil(b.deleted_at) and b.type == "issue",
-        order_by: [asc_nulls_last: b.issue_number, asc: b.title]
-
-    Repo.all(query) |> Repo.preload(books: {issues_query, [:cover]})
-  end
-
-  def count_series_for_issues(opts \\ []) do
-    library_id = Keyword.get(opts, :library_id)
-
-    query =
-      from s in Series,
-        where: is_nil(s.deleted_at) and s.id in subquery(series_with_issues(access!(opts)))
-
-    query = if library_id, do: where(query, [s], s.library_id == ^library_id), else: query
-    Repo.aggregate(query, :count, :id)
-  end
-
-  defp series_with_issues(access) do
-    from(b in Access.books(access),
-      where: is_nil(b.deleted_at) and b.type == "issue" and not is_nil(b.series_id),
-      select: b.series_id
-    )
-  end
-
-  def list_ungrouped_issues(opts \\ []) do
-    library_id = Keyword.get(opts, :library_id)
-
-    query =
-      from b in Access.books(access!(opts)),
-        where: is_nil(b.deleted_at) and b.type == "issue" and is_nil(b.series_id),
-        order_by: [asc: b.title],
-        preload: [:cover]
-
-    query = if library_id, do: where(query, [b], b.library_id == ^library_id), else: query
-    Repo.all(query)
-  end
-
   def list_all_books(opts \\ []) do
     limit = Keyword.get(opts, :limit, 48)
     offset = Keyword.get(opts, :offset, 0)
@@ -3150,6 +2984,18 @@ defmodule Stashix.Library do
     query = if library_id, do: where(query, [b], b.library_id == ^library_id), else: query
 
     query |> order_books(sort) |> Repo.all()
+  end
+
+  # Series list orders; unknown sorts fall back to name.
+  defp order_series(query, sort) do
+    case sort do
+      "title_desc" -> order_by(query, [s], desc: s.name)
+      "year_asc" -> order_by(query, [s], asc_nulls_last: s.start_year, asc: s.name)
+      "year_desc" -> order_by(query, [s], desc_nulls_last: s.start_year, asc: s.name)
+      "added_asc" -> order_by(query, [s], asc: s.inserted_at)
+      "added_desc" -> order_by(query, [s], desc: s.inserted_at)
+      _ -> order_by(query, [s], asc: s.name)
+    end
   end
 
   # Book list orders. Titles sort by `sort_title` when a book has one
@@ -3228,15 +3074,7 @@ defmodule Stashix.Library do
 
     query = if library_id, do: where(query, [s], s.library_id == ^library_id), else: query
 
-    query =
-      case sort do
-        "title_desc" -> order_by(query, [s], desc: s.name)
-        "year_asc" -> order_by(query, [s], asc_nulls_last: s.start_year, asc: s.name)
-        "year_desc" -> order_by(query, [s], desc_nulls_last: s.start_year, asc: s.name)
-        "added_asc" -> order_by(query, [s], asc: s.inserted_at)
-        "added_desc" -> order_by(query, [s], desc: s.inserted_at)
-        _ -> order_by(query, [s], asc: s.name)
-      end
+    query = order_series(query, sort)
 
     Repo.all(query) |> Repo.preload(:publishers) |> attach_series_blurhashes(access)
   end
@@ -3482,15 +3320,6 @@ defmodule Stashix.Library do
       order_by: [desc: count(b.id)],
       limit: ^limit,
       select: {s.name, count(b.id)}
-    )
-    |> Repo.all()
-  end
-
-  def stats_series_by_format(access) do
-    from(s in Access.series(access),
-      where: is_nil(s.deleted_at) and not is_nil(s.format),
-      group_by: s.format,
-      select: {s.format, count(s.id)}
     )
     |> Repo.all()
   end

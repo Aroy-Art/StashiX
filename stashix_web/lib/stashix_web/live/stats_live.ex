@@ -197,12 +197,16 @@ defmodule StashixWeb.StatsLive do
     }
   end
 
-  defp build_top_series([]) do
+  defp build_top_series(rows), do: horizontal_bar(rows, 30, "#7c3aed")
+
+  # Top-N bar chart: `rows` are `{name, count}`, largest first; names are
+  # cut to `max_name` characters.
+  defp horizontal_bar([], _max_name, _color) do
     %{"series" => [], "yAxis" => %{"data" => []}, "xAxis" => %{}}
   end
 
-  defp build_top_series(rows) do
-    names = rows |> Enum.map(fn {name, _} -> shorten(name, 30) end) |> Enum.reverse()
+  defp horizontal_bar(rows, max_name, color) do
+    names = rows |> Enum.map(fn {name, _} -> shorten(name, max_name) end) |> Enum.reverse()
     counts = rows |> Enum.map(fn {_, c} -> c end) |> Enum.reverse()
 
     %{
@@ -221,7 +225,7 @@ defmodule StashixWeb.StatsLive do
         %{
           "type" => "bar",
           "data" => counts,
-          "itemStyle" => %{"color" => "#7c3aed", "borderRadius" => [0, 3, 3, 0]}
+          "itemStyle" => %{"color" => color, "borderRadius" => [0, 3, 3, 0]}
         }
       ]
     }
@@ -363,65 +367,9 @@ defmodule StashixWeb.StatsLive do
     }
   end
 
-  defp build_top_genres([]) do
-    %{"series" => [], "yAxis" => %{"data" => []}, "xAxis" => %{}}
-  end
+  defp build_top_genres(rows), do: horizontal_bar(rows, 25, "var(--color-ink)")
 
-  defp build_top_genres(rows) do
-    names = rows |> Enum.map(fn {n, _} -> shorten(n, 25) end) |> Enum.reverse()
-    counts = rows |> Enum.map(fn {_, c} -> c end) |> Enum.reverse()
-
-    %{
-      "grid" => grid_opts_horizontal(),
-      "tooltip" => %{"trigger" => "axis", "axisPointer" => %{"type" => "shadow"}},
-      "xAxis" => %{
-        "type" => "value",
-        "splitLine" => %{"lineStyle" => %{"color" => "color-mix(in oklab, var(--color-fg) 8%, transparent)"}}
-      },
-      "yAxis" => %{
-        "type" => "category",
-        "data" => names,
-        "axisLabel" => %{"color" => "var(--color-muted)", "fontSize" => 11}
-      },
-      "series" => [
-        %{
-          "type" => "bar",
-          "data" => counts,
-          "itemStyle" => %{"color" => "var(--color-ink)", "borderRadius" => [0, 3, 3, 0]}
-        }
-      ]
-    }
-  end
-
-  defp build_top_creators([]) do
-    %{"series" => [], "yAxis" => %{"data" => []}, "xAxis" => %{}}
-  end
-
-  defp build_top_creators(rows) do
-    names = rows |> Enum.map(fn {n, _} -> shorten(n, 25) end) |> Enum.reverse()
-    counts = rows |> Enum.map(fn {_, c} -> c end) |> Enum.reverse()
-
-    %{
-      "grid" => grid_opts_horizontal(),
-      "tooltip" => %{"trigger" => "axis", "axisPointer" => %{"type" => "shadow"}},
-      "xAxis" => %{
-        "type" => "value",
-        "splitLine" => %{"lineStyle" => %{"color" => "color-mix(in oklab, var(--color-fg) 8%, transparent)"}}
-      },
-      "yAxis" => %{
-        "type" => "category",
-        "data" => names,
-        "axisLabel" => %{"color" => "var(--color-muted)", "fontSize" => 11}
-      },
-      "series" => [
-        %{
-          "type" => "bar",
-          "data" => counts,
-          "itemStyle" => %{"color" => "#7c3aed", "borderRadius" => [0, 3, 3, 0]}
-        }
-      ]
-    }
-  end
+  defp build_top_creators(rows), do: horizontal_bar(rows, 25, "#7c3aed")
 
   @role_groups %{
     "Writing" => ~w[Writer Script Story Plot Interviewer]a,
@@ -516,65 +464,10 @@ defmodule StashixWeb.StatsLive do
     }
   end
 
-  defp build_top_characters([]) do
-    %{"series" => [], "yAxis" => %{"data" => []}, "xAxis" => %{}}
-  end
+  defp build_top_characters(rows), do: horizontal_bar(rows, 25, "var(--color-ink)")
 
-  defp build_top_characters(rows) do
-    names = rows |> Enum.map(fn {n, _} -> shorten(n, 25) end) |> Enum.reverse()
-    counts = rows |> Enum.map(fn {_, c} -> c end) |> Enum.reverse()
-
-    %{
-      "grid" => grid_opts_horizontal(),
-      "tooltip" => %{"trigger" => "axis", "axisPointer" => %{"type" => "shadow"}},
-      "xAxis" => %{
-        "type" => "value",
-        "splitLine" => %{"lineStyle" => %{"color" => "color-mix(in oklab, var(--color-fg) 8%, transparent)"}}
-      },
-      "yAxis" => %{
-        "type" => "category",
-        "data" => names,
-        "axisLabel" => %{"color" => "var(--color-muted)", "fontSize" => 11}
-      },
-      "series" => [
-        %{
-          "type" => "bar",
-          "data" => counts,
-          "itemStyle" => %{"color" => "var(--color-ink)", "borderRadius" => [0, 3, 3, 0]}
-        }
-      ]
-    }
-  end
-
-  defp build_top_publishers([]) do
-    %{"series" => [], "yAxis" => %{"data" => []}, "xAxis" => %{}}
-  end
-
-  defp build_top_publishers(rows) do
-    names = rows |> Enum.map(fn {_, n, _} -> shorten(n, 25) end) |> Enum.reverse()
-    counts = rows |> Enum.map(fn {_, _, c} -> c end) |> Enum.reverse()
-
-    %{
-      "grid" => grid_opts_horizontal(),
-      "tooltip" => %{"trigger" => "axis", "axisPointer" => %{"type" => "shadow"}},
-      "xAxis" => %{
-        "type" => "value",
-        "splitLine" => %{"lineStyle" => %{"color" => "color-mix(in oklab, var(--color-fg) 8%, transparent)"}}
-      },
-      "yAxis" => %{
-        "type" => "category",
-        "data" => names,
-        "axisLabel" => %{"color" => "var(--color-muted)", "fontSize" => 11}
-      },
-      "series" => [
-        %{
-          "type" => "bar",
-          "data" => counts,
-          "itemStyle" => %{"color" => "#7c3aed", "borderRadius" => [0, 3, 3, 0]}
-        }
-      ]
-    }
-  end
+  defp build_top_publishers(rows),
+    do: rows |> Enum.map(fn {_id, name, count} -> {name, count} end) |> horizontal_bar(25, "#7c3aed")
 
   defp shorten(str, max) when byte_size(str) > max, do: String.slice(str, 0, max - 1) <> "…"
   defp shorten(str, _), do: str
@@ -582,8 +475,7 @@ defmodule StashixWeb.StatsLive do
   defp title_case(str) do
     str
     |> String.split(" ")
-    |> Enum.map(&String.capitalize/1)
-    |> Enum.join(" ")
+    |> Enum.map_join(" ", &String.capitalize/1)
   end
 
   attr :id, :string, required: true

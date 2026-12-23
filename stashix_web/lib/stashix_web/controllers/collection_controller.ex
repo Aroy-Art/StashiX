@@ -13,7 +13,7 @@ defmodule StashixWeb.CollectionController do
 
   alias Stashix.Collections
   alias Stashix.Library.Collection
-  alias StashixWeb.Schemas
+  alias StashixWeb.{ErrorJSON, Schemas}
 
   @sorts Collection.sorts()
 
@@ -348,13 +348,6 @@ defmodule StashixWeb.CollectionController do
     do: conn |> put_status(:forbidden) |> json(%{error: "only the owner can change this collection"})
 
   defp validation_error(conn, changeset) do
-    errors =
-      Ecto.Changeset.traverse_errors(changeset, fn {msg, opts} ->
-        Regex.replace(~r/%{(\w+)}/, msg, fn _, key ->
-          opts |> Keyword.get(String.to_existing_atom(key), key) |> to_string()
-        end)
-      end)
-
-    conn |> put_status(:unprocessable_entity) |> json(%{errors: errors})
+    conn |> put_status(:unprocessable_entity) |> json(%{errors: ErrorJSON.changeset_errors(changeset)})
   end
 end

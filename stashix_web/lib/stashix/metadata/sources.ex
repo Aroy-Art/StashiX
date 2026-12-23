@@ -142,10 +142,9 @@ defmodule Stashix.Metadata.Sources do
         {:ok, value} ->
           value = cast_field(field.type, value)
 
-          cond do
-            field.type in [:secret, :cookies] and value in ["", nil, @masked] -> acc
-            true -> Map.put(acc, field.key, value)
-          end
+          if field.type in [:secret, :cookies] and value in ["", nil, @masked],
+            do: acc,
+            else: Map.put(acc, field.key, value)
       end
     end)
   end

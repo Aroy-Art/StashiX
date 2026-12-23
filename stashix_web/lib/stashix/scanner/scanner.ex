@@ -1038,9 +1038,7 @@ defmodule Stashix.Scanner do
   end
 
   defp do_scan_file_safe(library_id, file_path) do
-    unless File.regular?(file_path) do
-      Logger.warning("FileWatcher: #{file_path} no longer exists, skipping")
-    else
+    if File.regular?(file_path) do
       library = Library.get_library!(library_id)
       Logger.info("Scanning file #{file_path}")
 
@@ -1066,6 +1064,8 @@ defmodule Stashix.Scanner do
       Library.update_series_counts(library_id)
 
       broadcast_progress(library_id, 1, 1, true, :file)
+    else
+      Logger.warning("FileWatcher: #{file_path} no longer exists, skipping")
     end
   end
 
@@ -1261,7 +1261,7 @@ defmodule Stashix.Scanner do
 
     case File.open(file_path, [:read, :binary]) do
       {:ok, file} ->
-        chunk = IO.binread(file, 65536)
+        chunk = IO.binread(file, 65_536)
         File.close(file)
         hash = :crypto.hash(:sha256, chunk) |> Base.encode16(case: :lower)
         prefix <> hash

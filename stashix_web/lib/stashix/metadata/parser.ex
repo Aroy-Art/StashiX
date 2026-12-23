@@ -201,260 +201,68 @@ defmodule Stashix.Metadata.Parser do
           result
       end
 
-    # "Series Vol. NN (YEAR)" or "Series Volume N" — e.g. Pariah Vol. 01 (2014), 9-11 Volume 2
-    # Lookbehind prevents matching when dash immediately precedes "Vol." (handled by dash-Vol pattern below)
     result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)(?<![–\-])\s+Vol(?:ume)?\.?\s+(\d{1,4}(?:\.\d+)?)(?:\s+\((\d{4})\))?/i,
-               clean
-             ) do
-          [_, series, volume | rest] ->
-            year = Enum.at(rest, 0)
-
-            result
-            |> Map.put(:series, String.trim(series))
-            |> maybe_put(:year, parse_int(year))
-            |> Map.put(:volume, parse_int(volume))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series NN - Title (Publisher YEAR) ..." e.g. "The Bank 01 - The Waterloo Insider (Cinebook 2025)".
-    # Runs before "Series NN (YEAR)": in "The Accelerators 008 - Momentum 02 (2015)" the
-    # issue is 008, not the story-arc part number before the year. A year-like number
-    # ("Spider-Man 2099 - ...") is part of the series name, not the issue.
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s+(?!(?:19|20)\d\d\b)(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*\([^)]*?(\d{4})[^)]*\)/,
-               clean
-             ) do
-          [_, series, issue, title, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:title, String.trim(title))
-            |> Map.put(:year, String.to_integer(year))
-
-          nil ->
-            result
-        end
-      end
-
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(~r/^(.+?)\s+(\d{1,4})\s+\((\d{4})\)/i, clean) do
-          [_, series, issue, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:year, String.to_integer(year))
-            |> Map.put(:issue_number, parse_decimal(issue))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series NN (Publisher-YEAR)" — e.g. Jonny Demon 02 (Dark Horse-1994)
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(~r/^(.+?)\s+(\d{1,4})\s+\([^)]*?(\d{4})[^)]*?\)/, clean) do
-          [_, series, issue, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:year, String.to_integer(year))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series #DATECODE - Vol. NNN[: Subtitle] (YEAR)" — e.g. Heavy Metal
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*(?:-|–)\s*Vol\.?\s+(\d+(?:\.\d+)?)(?:\s*:.*?)?\s*\((\d{4})\)/i,
-               clean
-             ) do
-          [_, series, issue, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:year, String.to_integer(year))
-            |> Map.put(:issue_number, parse_decimal(issue))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series - cNN Title (YEAR)" — e.g. Amulet - c01 The Stonekeeper (2008)
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*(?:-|–)\s*[#c](\d{1,4})\s+(.+?)\s*\((\d{4})\)/i,
-               clean
-             ) do
-          [_, series, issue, title, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:title, String.trim(title))
-            |> Map.put(:year, String.to_integer(year))
-
-          nil ->
-            result
-        end
-      end
-
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*\((\d{4})(?:-\d*)?\)\s*(?:-|–)\s*(?:Chapter|Ch\.?)\s+(\d{1,4})/i,
-               clean
-             ) do
-          [_, series, year, chapter] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:year, String.to_integer(year))
-            |> Map.put(:issue_number, parse_decimal(chapter))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series - cNN - Title" — e.g. AKIRA - c001 - The Highway (no year)
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*(?:-|–)\s*[#c](\d{1,4})\s*(?:-|–)\s*(.+?)\s*$/i,
-               clean
-             ) do
-          [_, series, issue, title] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:title, String.trim(title))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series (YEAR) - Issue N" or "Series (YEAR) - Issue N - Title"
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*\((\d{4})(?:-\d*)?\)\s*(?:-|–)\s*(?:Issue|Iss\.?)\s+(\d+(?:\.\d+)?)/i,
-               clean
-             ) do
-          [_, series, year, issue] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:year, String.to_integer(year))
-            |> Map.put(:issue_number, parse_decimal(issue))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series - Title - Issue N" — e.g. "Ghost in the Shell 1.5 - Human Error Processor - Issue 02".
-    # An explicit trailing "Issue N" beats a number embedded in the series name.
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s*(?:-|–)\s*(?:(.+?)\s*(?:-|–)\s*)?(?:Issue|Iss\.?)\s+(\d+(?:\.\d+)?)(?:\s*\((\d{4})\))?\s*$/i,
-               clean
-             ) do
-          [_, series, title, issue | rest] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> then(&if(title != "", do: Map.put(&1, :title, String.trim(title)), else: &1))
-            |> maybe_put(:year, parse_int(Enum.at(rest, 0)))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series #NN (YEAR)" — e.g. "Clockwork Angels #06 (2014)"
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(~r/^(.+?)\s+#(\d{1,4})[^(]*\((\d{4})\)/i, clean) do
-          [_, series, issue, year] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:year, String.to_integer(year))
-
-          nil ->
-            result
-        end
-      end
-
-    # "Series NN - Title" — e.g. "Asterix 11 - Asterix and the Chieftains Shield"
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        case Regex.run(
-               ~r/^(.+?)\s+(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*$/,
-               clean
-             ) do
-          [_, series, issue, title] ->
-            result
-            |> Map.put(:series, String.trim(series))
-            |> Map.put(:issue_number, parse_decimal(issue))
-            |> Map.put(:title, String.trim(title))
-
-          nil ->
-            result
-        end
-      end
-
-    result =
-      if map_size(result) > 0 do
-        result
-      else
-        match_filename_fallback(result, clean)
-      end
+      if map_size(result) > 0,
+        do: result,
+        else: match_filename_patterns(clean) || match_filename_fallback(result, clean)
 
     result = maybe_put(result, :source_format, source_format)
 
-    if not Map.has_key?(result, :title) do
-      Map.put_new(result, :title, Map.get(result, :series, clean))
-    else
-      result
-    end
+    Map.put_new_lazy(result, :title, fn -> Map.get(result, :series, clean) end)
   end
+
+  # Filename shapes after the "Issue N - Title" one, tried in order; the first
+  # match wins. Each lists what its capture groups hold.
+  defp filename_patterns do
+    [
+      # "Series Vol. NN (YEAR)" or "Series Volume N" — e.g. Pariah Vol. 01 (2014), 9-11 Volume 2
+      # Lookbehind prevents matching when dash immediately precedes "Vol." (handled by dash-Vol pattern below)
+      {~r/^(.+?)(?<![–\-])\s+Vol(?:ume)?\.?\s+(\d{1,4}(?:\.\d+)?)(?:\s+\((\d{4})\))?/i, [:series, :volume, :year]},
+      # "Series NN - Title (Publisher YEAR) ..." e.g. "The Bank 01 - The Waterloo Insider (Cinebook 2025)".
+      # Runs before "Series NN (YEAR)": in "The Accelerators 008 - Momentum 02 (2015)" the
+      # issue is 008, not the story-arc part number before the year. A year-like number
+      # ("Spider-Man 2099 - ...") is part of the series name, not the issue.
+      {~r/^(.+?)\s+(?!(?:19|20)\d\d\b)(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*\([^)]*?(\d{4})[^)]*\)/,
+       [:series, :issue, :title, :year]},
+      {~r/^(.+?)\s+(\d{1,4})\s+\((\d{4})\)/i, [:series, :issue, :year]},
+      # "Series NN (Publisher-YEAR)" — e.g. Jonny Demon 02 (Dark Horse-1994)
+      {~r/^(.+?)\s+(\d{1,4})\s+\([^)]*?(\d{4})[^)]*?\)/, [:series, :issue, :year]},
+      # "Series #DATECODE - Vol. NNN[: Subtitle] (YEAR)" — e.g. Heavy Metal
+      {~r/^(.+?)\s*(?:-|–)\s*Vol\.?\s+(\d+(?:\.\d+)?)(?:\s*:.*?)?\s*\((\d{4})\)/i, [:series, :issue, :year]},
+      # "Series - cNN Title (YEAR)" — e.g. Amulet - c01 The Stonekeeper (2008)
+      {~r/^(.+?)\s*(?:-|–)\s*[#c](\d{1,4})\s+(.+?)\s*\((\d{4})\)/i, [:series, :issue, :title, :year]},
+      {~r/^(.+?)\s*\((\d{4})(?:-\d*)?\)\s*(?:-|–)\s*(?:Chapter|Ch\.?)\s+(\d{1,4})/i, [:series, :year, :issue]},
+      # "Series - cNN - Title" — e.g. AKIRA - c001 - The Highway (no year)
+      {~r/^(.+?)\s*(?:-|–)\s*[#c](\d{1,4})\s*(?:-|–)\s*(.+?)\s*$/i, [:series, :issue, :title]},
+      # "Series (YEAR) - Issue N" or "Series (YEAR) - Issue N - Title"
+      {~r/^(.+?)\s*\((\d{4})(?:-\d*)?\)\s*(?:-|–)\s*(?:Issue|Iss\.?)\s+(\d+(?:\.\d+)?)/i, [:series, :year, :issue]},
+      # "Series - Title - Issue N" — e.g. "Ghost in the Shell 1.5 - Human Error Processor - Issue 02".
+      # An explicit trailing "Issue N" beats a number embedded in the series name.
+      {~r/^(.+?)\s*(?:-|–)\s*(?:(.+?)\s*(?:-|–)\s*)?(?:Issue|Iss\.?)\s+(\d+(?:\.\d+)?)(?:\s*\((\d{4})\))?\s*$/i,
+       [:series, :title, :issue, :year]},
+      # "Series #NN (YEAR)" — e.g. "Clockwork Angels #06 (2014)"
+      {~r/^(.+?)\s+#(\d{1,4})[^(]*\((\d{4})\)/i, [:series, :issue, :year]},
+      # "Series NN - Title" — e.g. "Asterix 11 - Asterix and the Chieftains Shield"
+      {~r/^(.+?)\s+(\d{1,4}(?:\.\d+)?)\s*(?:-|–)\s*(.+?)\s*$/, [:series, :issue, :title]}
+    ]
+  end
+
+  defp match_filename_patterns(clean) do
+    Enum.find_value(filename_patterns(), fn {regex, fields} ->
+      case Regex.run(regex, clean) do
+        [_ | captures] -> fields |> Enum.zip(captures) |> Enum.reduce(%{}, &put_capture/2)
+        nil -> nil
+      end
+    end)
+  end
+
+  # Optional groups that did not take part come back "" (or not at all).
+  defp put_capture({_field, ""}, acc), do: acc
+  defp put_capture({:series, v}, acc), do: Map.put(acc, :series, String.trim(v))
+  defp put_capture({:title, v}, acc), do: Map.put(acc, :title, String.trim(v))
+  defp put_capture({:issue, v}, acc), do: Map.put(acc, :issue_number, parse_decimal(v))
+  defp put_capture({:volume, v}, acc), do: Map.put(acc, :volume, parse_int(v))
+  defp put_capture({:year, v}, acc), do: maybe_put(acc, :year, parse_int(v))
 
   defp match_filename_fallback(result, clean) do
     # Yearless paren groups are story-arc or scanner tags — e.g.

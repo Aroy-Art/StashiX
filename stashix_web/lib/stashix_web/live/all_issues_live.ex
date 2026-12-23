@@ -5,6 +5,7 @@ defmodule StashixWeb.AllIssuesLive do
   use StashixWeb, :live_view
 
   alias Stashix.Library
+  alias StashixWeb.Live.BrowseList
 
   on_mount {StashixWeb.Live.Hooks, :require_auth}
 
@@ -28,37 +29,12 @@ defmodule StashixWeb.AllIssuesLive do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    page = max(1, String.to_integer(params["page"] || "1"))
-    sort = params["sort"] || socket.assigns.sort
-    library_id = params["library"] || nil
-
-    {:noreply,
-     socket
-     |> assign(page: page, sort: sort, library_id: library_id)
-     |> load_issues(page)}
+    socket = BrowseList.assign_params(socket, params)
+    {:noreply, load_issues(socket, socket.assigns.page)}
   end
 
   @impl true
-  def handle_event("filter_library", %{"id" => id}, socket) do
-    library_id = if id == "", do: nil, else: id
-    {:noreply, push_patch(socket, to: build_path(1, socket.assigns.sort, library_id))}
-  end
-
-  def handle_event("sort", %{"value" => sort}, socket) do
-    {:noreply, push_patch(socket, to: build_path(1, sort, socket.assigns.library_id))}
-  end
-
-  def handle_event("goto_page", %{"page" => p}, socket) do
-    page = String.to_integer(p) |> max(1) |> min(socket.assigns.total_pages)
-
-    {:noreply, push_patch(socket, to: build_path(page, socket.assigns.sort, socket.assigns.library_id))}
-  end
-
-  defp build_path(page, sort, library_id) do
-    params = %{page: page, sort: sort}
-    params = if library_id, do: Map.put(params, :library, library_id), else: params
-    ~p"/issues?#{params}"
-  end
+  def handle_event(event, params, socket), do: BrowseList.handle_event(event, params, socket, ~p"/issues")
 
   defp load_issues(socket, page) do
     opts = [

@@ -260,13 +260,7 @@ defmodule StashixWeb.ReaderLive do
   # the next page loads and reads it. The client picks how to get there (see the
   # "reader:exit" handler in app.js) so the reader never stays in the history.
   def handle_event("exit", %{"to" => to}, socket) when to in ["book", "series"] do
-    book = socket.assigns.book
-
-    path =
-      if to == "series" and book.series_id,
-        do: ~p"/series/#{book.series}",
-        else: ~p"/book/#{book}"
-
+    path = exit_path(socket.assigns.book, to)
     {:noreply, socket |> flush_progress() |> push_event("reader:exit", %{to: path})}
   end
 
@@ -397,9 +391,16 @@ defmodule StashixWeb.ReaderLive do
     assign(socket, at_end: true, save_timer: nil)
   end
 
-  # A finished next issue would resume on its last page; start it over instead.
-  # Incognito carries on into the next issue.
-  defp next_href(user_id, next_book, incognito) do
+  @doc "Where the reader's exit button leads: the book's page, or its series'."
+  def exit_path(book, "series") when book.series_id != nil, do: ~p"/series/#{book.series}"
+  def exit_path(book, _to), do: ~p"/book/#{book}"
+
+  @doc """
+  The link to read `next_book` after this one. A finished next book would
+  resume on its last page, so it starts over instead; incognito carries on.
+  Shared with TextReaderLive.
+  """
+  def next_href(user_id, next_book, incognito) do
     progress = Library.get_progress(user_id, next_book.id)
     finished = progress && progress.progression >= 1
     query = Enum.reject([page: finished && 0, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))

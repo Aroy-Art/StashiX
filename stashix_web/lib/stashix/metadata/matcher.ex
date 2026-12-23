@@ -90,9 +90,7 @@ defmodule Stashix.Metadata.Matcher do
     run_sources(query, settings, series.library_id, fn source, ctx ->
       case known_id(series.external_ids, source.module) do
         nil ->
-          with {:ok, candidates} <- search_series(source, ctx, query) do
-            {:ok, candidates}
-          end
+          search_series(source, ctx, query)
 
         id ->
           {:ok, [%Candidate{source_key: source.module.key(), kind: :series, id: id, series_id: id, score: 1.0}]}
