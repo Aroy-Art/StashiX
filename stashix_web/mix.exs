@@ -116,7 +116,7 @@ defmodule Stashix.MixProject do
       {:req, "~> 0.7"},
       {:oban, "~> 2.19"},
       {:cloak_ecto, "~> 1.3"},
-      {:unzip, "~> 0.12"},
+      {:unzip, "~> 0.13"},
       {:cors_plug, "~> 3.0"},
       {:file_system, "~> 1.0"},
       {:exqlite, "~> 0.44"},
