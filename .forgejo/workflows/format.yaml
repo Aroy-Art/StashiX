@@ -10,6 +10,7 @@ on:
       - "stashix_web/priv/gettext/**"
       - "stashix_web/mix.exs"
       - "stashix_web/.formatter.exs"
+      - "stashix_web/.credo.exs"
       - ".forgejo/workflows/format.yaml"
       - ".forgejo/actions/setup-elixir/**"
   pull_request:
@@ -20,6 +21,7 @@ on:
       - "stashix_web/priv/gettext/**"
       - "stashix_web/mix.exs"
       - "stashix_web/.formatter.exs"
+      - "stashix_web/.credo.exs"
       - ".forgejo/workflows/format.yaml"
       - ".forgejo/actions/setup-elixir/**"
 
@@ -48,5 +50,14 @@ jobs:
         shell: sh
         working-directory: stashix_web
         run: mix gettext.extract --check-up-to-date
+        env:
+          MIX_ENV: test
+
+      # Lint with Credo (config in stashix_web/.credo.exs). Complexity,
+      # nesting and duplicate-code findings print but don't fail the job.
+      - name: lint
+        shell: sh
+        working-directory: stashix_web
+        run: mix credo
         env:
           MIX_ENV: test
