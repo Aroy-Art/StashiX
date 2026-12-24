@@ -8,6 +8,93 @@ upgrading.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+Several covers per book, incognito reading, and a Notes page.
+
+- Every sidecar cover of a book or series is stored, browsable in a lightbox,
+  and admins pick which one is main.
+- Read incognito without saving progress.
+- Named bookmarks, bookmarks and notes on the page slider, and one Notes page
+  with everything you marked, exportable as Markdown or JSON.
+- A lightbox with zoom and pan, and full-size marked page areas.
+
+This release adds 2 database migrations. Back up the database before
+upgrading.
+
+### Added
+
+- Several covers per book: every sidecar cover image is found and stored on scan, and a book is rescanned when any of its cover images changes
+  ([`6e9c688`](https://github.com/aroy-art/stashix/commit/6e9c688de3d198d8b97a256ca4a5552e1dd16d58), [`ad91ff6`](https://github.com/aroy-art/stashix/commit/ad91ff666b83c59907638e7dcf10194ada89e91a), [`070a157`](https://github.com/aroy-art/stashix/commit/070a15700a644082e4c3ece5ac4d3063d401669b), [`43178c4`](https://github.com/aroy-art/stashix/commit/43178c491b048022ef3c97a316c0d2923815a021)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Series folder covers stored in the database and kept in sync when the folder's images change
+  ([`2bb699b`](https://github.com/aroy-art/stashix/commit/2bb699b8df4ddefbac6cf85c527f9805baa8aa12), [`edd4416`](https://github.com/aroy-art/stashix/commit/edd44163542a63267a6d98d1368b9fa2cb034035), [`ed35315`](https://github.com/aroy-art/stashix/commit/ed353150f5df822f48b1f7574c3e3f96a2990325), [`1e4b844`](https://github.com/aroy-art/stashix/commit/1e4b8442f12bc91f2576a7eac63d35cbf9c55550), [`1e270a5`](https://github.com/aroy-art/stashix/commit/1e270a5cf95b4706ceaf048485466e166aeb61dd)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- AVIF and GIF sidecar covers
+  ([`5584136`](https://github.com/aroy-art/stashix/commit/5584136cacd614e7884d50f69cb414105fa69512)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- A book's or series' covers listed and served one by one, with a lightbox on the page hero that steps through every cover
+  ([`440728e`](https://github.com/aroy-art/stashix/commit/440728edb425c533156048b46c6b8d0c6c58340f), [`5ce0e76`](https://github.com/aroy-art/stashix/commit/5ce0e766eaeec49ec94a72c16d91116253c0fa41)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Admins can pick which cover is main
+  ([`5be5253`](https://github.com/aroy-art/stashix/commit/5be525399ab06fd5f8319be9e8e22ecbeb2b849e)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Find and remove cover thumbnails nothing uses
+  ([`22d6829`](https://github.com/aroy-art/stashix/commit/22d6829b887fafaa46325429387baee3a396b4f0)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Read incognito from an issue's or series' read menu: no progress is saved, and the place is kept in the URL so a reload resumes it
+  ([`689c5ae`](https://github.com/aroy-art/stashix/commit/689c5aeed15a8bb789c0e41a8f28144dc1e8f2c7), [`d9992d3`](https://github.com/aroy-art/stashix/commit/d9992d3fd2dd3d971745895407af1e825c390dae)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Named bookmarks
+  ([`d3f97a0`](https://github.com/aroy-art/stashix/commit/d3f97a0252ca8954e06d0e035e68cf30e473e7ff)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Bookmarks and notes marked on the reader's page slider
+  ([`6f78ebe`](https://github.com/aroy-art/stashix/commit/6f78ebec8c7833e86ea126ddc2e9c1bb5dd36821)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- A Notes page (`/notes`) with every book's highlights, notes and bookmarks, searchable, filtered by kind, and exportable as Markdown or JSON
+  ([`97ec409`](https://github.com/aroy-art/stashix/commit/97ec40941870acfdfd1279cdf4612eebd39dc355)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The reader keeps the open panel and search across reloads
+  ([`4a2c316`](https://github.com/aroy-art/stashix/commit/4a2c3165f637595882a7c7c31b8a3e1a66d714c6), [`6b8d7d2`](https://github.com/aroy-art/stashix/commit/6b8d7d26c9f812d1219d3902237435c9843e870c)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- A reusable lightbox with zoom and pan; marked page areas open in it at full size
+  ([`a26a884`](https://github.com/aroy-art/stashix/commit/a26a884c74a288a3ed52a4f08bb61ac69c924518), [`26fe9dc`](https://github.com/aroy-art/stashix/commit/26fe9dc6b0818ad3a060de53db909a6837faa6f9), [`aa8950d`](https://github.com/aroy-art/stashix/commit/aa8950df7aa34f90c004b943a66144c3e07fcd89)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- An 18+ sign on adult issue, book and series cards
+  ([`7f3fb82`](https://github.com/aroy-art/stashix/commit/7f3fb82c81f6083400c8930f8ef370c074367f9d)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Checkbox items in menus, and a close icon and disabled Clear in the selection bar
+  ([`9453e8f`](https://github.com/aroy-art/stashix/commit/9453e8ff432a921c9de5f70da087800c67e2c683), [`2a9f4f4`](https://github.com/aroy-art/stashix/commit/2a9f4f40aab43721039c1fee72f3c9f93d2a2125)) by [@Aroy-Art](https://github.com/Aroy-Art)
+
+### Changed
+
+- Cover URLs are versioned, so a replaced image is fetched again
+  ([`8c26e15`](https://github.com/aroy-art/stashix/commit/8c26e155637ef28270f3df44752ac8f6475ce702)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The cover resize cache is keyed on the file's stamp
+  ([`f62db72`](https://github.com/aroy-art/stashix/commit/f62db7223aa831c83f791cc7b6f9fd2fbc1443b5)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Series cards blur in with the folder cover they show
+  ([`d58e677`](https://github.com/aroy-art/stashix/commit/d58e677f80ac664b97ec0f05645f703d5c488b9e)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The series page's secondary read options moved into a split-button menu, like the book page
+  ([`8d29a6a`](https://github.com/aroy-art/stashix/commit/8d29a6ae7a9c67b4e25e21e0bb920762a113b39b)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The name is spelled StashiX wherever people see it
+  ([`54bfde0`](https://github.com/aroy-art/stashix/commit/54bfde02a3178d2312f757c421eb9f7a781c6cc7), [`ca216c3`](https://github.com/aroy-art/stashix/commit/ca216c3546716cabcaf8f9efe82d210285e9e25f)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Restore the trimmed ECharts build
+  ([`214d143`](https://github.com/aroy-art/stashix/commit/214d14354975ecac4682a6e526d864bb5440a9dc)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Remove dead code and deduplicate shared logic
+  ([`afeace6`](https://github.com/aroy-art/stashix/commit/afeace6dbed20adaad4c5307aaf177ff2de749de)) by [@Aroy-Art](https://github.com/Aroy-Art)
+
+### Fixed
+
+- Joins and lists read only the main cover
+  ([`0935c1e`](https://github.com/aroy-art/stashix/commit/0935c1ec63124391d316e967400ca1cd101809dc)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- EPUB "set" collections are no longer taken as the series
+  ([`66f435b`](https://github.com/aroy-art/stashix/commit/66f435b3b236defcf32093d4a8a8adf92c9891db)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The parser takes the issue number before " - Title", not the arc part
+  ([`a5b731d`](https://github.com/aroy-art/stashix/commit/a5b731dce2ab0b9f2255ae6e8e41a83030a93929)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Translate the password confirmation mismatch error
+  ([`5040ba0`](https://github.com/aroy-art/stashix/commit/5040ba0e3fc6bd52bcb75c9d14457f414e9d197d)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- Menus stay above the on-screen keyboard
+  ([`5ff6957`](https://github.com/aroy-art/stashix/commit/5ff6957daff757735eab85b518984850fb4fcc93)) by [@Aroy-Art](https://github.com/Aroy-Art)
+- The incognito sign moved out of the reader's top bar
+  ([`d9992d3`](https://github.com/aroy-art/stashix/commit/d9992d3fd2dd3d971745895407af1e825c390dae)) by [@Aroy-Art](https://github.com/Aroy-Art)
+
+### Known issues
+
+- The metrics listener (port 9568) has no authentication. `docker-compose.yml`
+  does not publish it; if you publish it, bind it to localhost or a private
+  interface.
+- `X-Forwarded-For` is trusted from any client, so the IP shown in the
+  sessions list can be spoofed.
+- Library files with many made-up XML element names can, over many scans,
+  exhaust the atom table and crash the server.
+
 ## [0.1.0] - 2026-11-28
 
 Books support, Calibre libraries, reader sync and collections.
@@ -217,7 +304,8 @@ First public release.
 - Library files with many made-up XML element names can, over many scans,
   exhaust the atom table and crash the server.
 
-[Unreleased]: https://github.com/aroy-art/stashix/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/aroy-art/stashix/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/aroy-art/stashix/releases/tag/v0.2.0
 [0.1.0]: https://github.com/aroy-art/stashix/releases/tag/v0.1.0
 [0.0.2]: https://github.com/aroy-art/stashix/releases/tag/v0.0.2
 [0.0.1]: https://github.com/aroy-art/stashix/releases/tag/v0.0.1
