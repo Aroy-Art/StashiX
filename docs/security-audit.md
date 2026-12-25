@@ -177,10 +177,12 @@ OTP default.
 Fix: both XML parse calls pass `dtd: :none`. Tests cover an external entity
 pointing at a local file.
 
-Still open: xmerl turns element names into atoms, so files with many distinct
-made-up element names can fill the atom table over many scans (a VM crash, not
-a data leak). Fixing it means replacing xmerl with a parser that keeps names as
-binaries (e.g. Saxy).
+Atom exhaustion — fixed: xmerl turned element and attribute names into atoms,
+so files with many distinct made-up names could fill the atom table over many
+scans (a VM crash, not a data leak). SweetXml and xmerl are replaced by Saxy,
+which keeps names as binaries, with small query helpers in
+`Stashix.Metadata.Format.XML`. Saxy never resolves DTDs or external entities.
+A test parses 2000 made-up names and checks no atoms are created.
 
 ## Low — open
 

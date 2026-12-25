@@ -13,7 +13,7 @@ defmodule Stashix.Media.Epub do
   to `Stashix.Media.Archive`.
   """
 
-  import SweetXml, only: [sigil_x: 2, xpath: 2, xpath: 3]
+  import Stashix.Metadata.Format.XML, only: [local: 1, find: 2, attr: 2]
 
   alias Stashix.Media.{Archive, PageCache}
   alias Stashix.Metadata.Format.XML
@@ -90,7 +90,7 @@ defmodule Stashix.Media.Epub do
       with {:ok, container} <- read(path, "META-INF/container.xml"),
            {:ok, doc} <- XML.parse_document(container),
            opf when is_binary(opf) and opf != "" <-
-             xpath(doc, ~x"//*[local-name()='rootfile'][1]/@full-path"s) |> blank_to_nil(),
+             doc |> find(local("rootfile")) |> attr("full-path") |> blank_to_nil(),
            {:ok, data} <- read(path, opf),
            {:ok, doc} <- XML.parse_document(data) do
         {:ok, parse_package(doc, opf)}
@@ -106,31 +106,38 @@ defmodule Stashix.Media.Epub do
 
     manifest =
       doc
-      |> xpath(~x"//*[local-name()='manifest']/*[local-name()='item']"l,
-        id: ~x"./@id"s,
-        href: ~x"./@href"s,
-        media_type: ~x"./@media-type"s,
-        properties: ~x"./@properties"s
-      )
+      |> find(local("manifest"))
+      |> XML.children(local("item"))
       |> Map.new(fn item ->
-        {item.id,
-         %{item | href: resolve(base, item.href), properties: String.split(item.properties, ~r/\s+/, trim: true)}}
+        id = attr(item, "id") || ""
+
+        {id,
+         %{
+           id: id,
+           href: resolve(base, attr(item, "href") || ""),
+           media_type: attr(item, "media-type") || "",
+           properties: String.split(attr(item, "properties") || "", ~r/\s+/, trim: true)
+         }}
       end)
 
     spine =
       doc
-      |> xpath(~x"//*[local-name()='spine']/*[local-name()='itemref']"l, idref: ~x"./@idref"s, linear: ~x"./@linear"s)
+      |> find(local("spine"))
+      |> XML.children(local("itemref"))
       |> Enum.flat_map(fn ref ->
-        case manifest[ref.idref] do
+        case manifest[attr(ref, "idref") || ""] do
           nil -> []
-          item -> [%{item: item, linear: ref.linear != "no"}]
+          item -> [%{item: item, linear: attr(ref, "linear") != "no"}]
         end
       end)
 
+    metas = XML.find_all(doc, local("meta"))
+
     layout =
-      xpath(doc, ~x"//*[local-name()='meta'][@property='rendition:layout']/text()"s) |> blank_to_nil() ||
-        xpath(doc, ~x"//*[local-name()='meta'][@name='fixed-layout']/@content"s)
-        |> then(&if(&1 == "true", do: "pre-paginated"))
+      Enum.find_value(metas, &(attr(&1, "property") == "rendition:layout" && blank_to_nil(XML.text(&1)))) ||
+        if(Enum.find(metas, &(attr(&1, "name") == "fixed-layout")) |> attr("content") == "true",
+          do: "pre-paginated"
+        )
 
     %{opf: opf, layout: layout, manifest: manifest, spine: spine}
   end

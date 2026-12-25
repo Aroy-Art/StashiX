@@ -10,8 +10,13 @@ defmodule Stashix.Metadata.Format.XML do
   #
   # Parsing: metadata in library files is untrusted, so DTDs/entities are never
   # resolved, and malformed input yields `{:error, _}` instead of raising.
-
-  import SweetXml, only: [parse: 2]
+  # Saxy keeps element and attribute names as binaries; xmerl, used before,
+  # made every name an atom, so files with many made-up names could fill the
+  # atom table over many scans and crash the VM.
+  #
+  # Parsed nodes are Saxy's simple form, `{name, [{attr, value}], children}`,
+  # children being nodes and text binaries. Names keep their prefix
+  # (`dc:title`); `local/1` matches on the part after it.
 
   def document(root) do
     IO.iodata_to_binary([~s(<?xml version="1.0" encoding="UTF-8"?>\n), render(root, 0)])
@@ -72,30 +77,111 @@ defmodule Stashix.Metadata.Format.XML do
     |> String.replace(~r/[\x00-\x08\x0B\x0C\x0E-\x1F]/u, "")
   end
 
-  @doc "Parses untrusted XML. `{:ok, doc}` or `{:error, reason}`, never raises."
+  @doc "Parses untrusted XML to its root element. `{:ok, node}` or `{:error, reason}`, never raises."
   def parse_document(data) when is_binary(data) do
-    {:ok, data |> sanitize() |> parse(dtd: :none, quiet: true)}
+    case Saxy.SimpleForm.parse_string(to_utf8(data), expand_entity: :keep) do
+      {:ok, root} -> {:ok, root}
+      {:error, reason} -> {:error, reason}
+    end
   rescue
     e -> {:error, e}
   catch
     :exit, reason -> {:error, reason}
   end
 
-  # xmerl is fatal on duplicate namespace declarations; deduplicate xmlns:* attrs.
-  defp sanitize(data) do
-    Regex.replace(
-      ~r/(<[A-Za-z][^>]*?)((\s+xmlns:[A-Za-z0-9_]+=("[^"]*"|'[^']*'))+)/,
-      data,
-      fn _, tag_open, ns_block, _, _ ->
-        deduped =
-          Regex.scan(~r/\s+xmlns:[A-Za-z0-9_]+=(?:"[^"]*"|'[^']*')/, ns_block)
-          |> Enum.map(&hd/1)
-          |> Enum.uniq_by(fn attr -> Regex.run(~r/xmlns:[A-Za-z0-9_]+/, attr) end)
-          |> Enum.join("")
+  # Saxy reads UTF-8 only, and refuses a declaration naming anything else.
+  # Strip a BOM; convert the Latin-1 family, which xmerl used to read; and
+  # declare UTF-8 for text that already is.
+  @xml_decl ~r/\A(<\?xml[^>]*encoding\s*=\s*["'])([^"']+)(["'])/i
+  @latin1 ["iso-8859-1", "latin1", "windows-1252"]
 
-        tag_open <> deduped
-      end
-    )
+  defp to_utf8(<<0xEF, 0xBB, 0xBF, rest::binary>>), do: to_utf8(rest)
+
+  defp to_utf8(data) do
+    case Regex.run(@xml_decl, data, capture: :all_but_first) do
+      [_, enc, _] ->
+        enc = String.downcase(enc)
+
+        cond do
+          enc in ["utf-8", "utf8"] -> data
+          String.valid?(data) -> declare_utf8(data)
+          enc in @latin1 -> data |> :unicode.characters_to_binary(:latin1) |> declare_utf8()
+          true -> data
+        end
+
+      _ ->
+        data
+    end
+  end
+
+  defp declare_utf8(data), do: Regex.replace(@xml_decl, data, "\\1UTF-8\\3", global: false)
+
+  ## Querying parsed nodes
+
+  @doc """
+  A name matcher: a binary matches the whole name, prefix included;
+  `local(name)` matches the part after any prefix (XPath's `local-name()`);
+  a list of matchers matches when any of them does.
+  """
+  def local(name), do: {:local, name}
+
+  @doc "The node's name."
+  def name({name, _, _}), do: name
+
+  @doc "The child elements matching `matcher`, in order."
+  def children(nil, _matcher), do: []
+  def children({_, _, content}, matcher), do: for({n, _, _} = el <- content, matches?(n, matcher), do: el)
+
+  @doc "The first child element matching `matcher`, or nil."
+  def child(node, matcher), do: node |> children(matcher) |> List.first()
+
+  @doc "The elements reached by following `path`, a list of matchers, from `node`."
+  def all(nil, _path), do: []
+  def all(node, []), do: [node]
+  def all(node, [m | rest]), do: node |> children(m) |> Enum.flat_map(&all(&1, rest))
+
+  @doc "The first element reached by `path`, or nil."
+  def at(node, path), do: node |> all(path) |> List.first()
+
+  @doc "The first element matching `matcher` in document order, `node` itself included (XPath `//`)."
+  def find(nil, _matcher), do: nil
+
+  def find({n, _, content} = node, matcher) do
+    if matches?(n, matcher), do: node, else: Enum.find_value(content, &(is_tuple(&1) && find(&1, matcher)))
+  end
+
+  @doc "Every element matching `matcher` below `node`, in document order (XPath `//`)."
+  def find_all(nil, _matcher), do: []
+
+  def find_all({_, _, content}, matcher) do
+    Enum.flat_map(content, fn
+      {n, _, _} = el -> if(matches?(n, matcher), do: [el], else: []) ++ find_all(el, matcher)
+      _ -> []
+    end)
+  end
+
+  @doc "An attribute's value, or nil. Takes a matcher like `children/2`."
+  def attr(nil, _matcher), do: nil
+  def attr({_, attrs, _}, matcher), do: Enum.find_value(attrs, fn {k, v} -> matches?(k, matcher) && v end)
+
+  @doc "The node's own text (XPath `text()`), or nil for no node."
+  def text(nil), do: nil
+  def text({_, _, content}), do: for(t <- content, is_binary(t), into: "", do: t)
+
+  @doc "The text of the node and everything below it, piece by piece (XPath `.//text()`)."
+  def deep_texts(nil), do: []
+  def deep_texts({_, _, content}), do: Enum.flat_map(content, &if(is_binary(&1), do: [&1], else: deep_texts(&1)))
+
+  defp matches?(name, {:local, local}), do: local_name(name) == local
+  defp matches?(name, matchers) when is_list(matchers), do: Enum.any?(matchers, &matches?(name, &1))
+  defp matches?(name, name), do: true
+  defp matches?(_, _), do: false
+
+  defp local_name(name) do
+    case :binary.split(name, ":") do
+      [_, local] -> local
+      [local] -> local
+    end
   end
 
   ## Value helpers shared by the format readers

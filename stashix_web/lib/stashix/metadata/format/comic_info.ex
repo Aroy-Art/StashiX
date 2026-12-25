@@ -26,7 +26,6 @@ defmodule Stashix.Metadata.Format.ComicInfo do
   and written back as given; Stashix doesn't store it, but `FileWriter` carries
   it over from the archive's existing ComicInfo.xml.
   """
-  import SweetXml, only: [sigil_x: 2, xpath: 2, xpath: 3]
   import Stashix.Metadata.Format.XML
 
   alias Stashix.Metadata.Record
@@ -140,19 +139,19 @@ defmodule Stashix.Metadata.Format.ComicInfo do
   @spec parse(binary()) :: {:ok, Record.t()} | {:error, term()}
   def parse(xml) when is_binary(xml) do
     with {:ok, doc} <- parse_document(xml) do
-      if xpath(doc, ~x"/ComicInfo"o), do: {:ok, read(doc)}, else: {:error, :not_comicinfo}
+      if name(doc) == "ComicInfo", do: {:ok, read(doc)}, else: {:error, :not_comicinfo}
     end
   end
 
   @doc "The lowest schema version that defines every element in the document."
   @spec detect_version(binary()) :: String.t() | nil
   def detect_version(xml) do
-    with {:ok, doc} <- parse_document(xml), true <- xpath(doc, ~x"/ComicInfo"o) != nil do
-      present = fn names -> Enum.any?(names, &xpath(doc, ~x"/ComicInfo/#{&1}"o)) end
+    with {:ok, doc} <- parse_document(xml), "ComicInfo" <- name(doc) do
+      present = fn names -> Enum.any?(names, &child(doc, &1)) end
 
       cond do
         present.(@elements_2_1) -> "2.1"
-        present.(@elements_2_0) or xpath(doc, ~x"/ComicInfo/Manga/text()"s) == "YesAndRightToLeft" -> "2.0"
+        present.(@elements_2_0) or text(child(doc, "Manga")) == "YesAndRightToLeft" -> "2.0"
         true -> "1.0"
       end
     else
@@ -161,7 +160,7 @@ defmodule Stashix.Metadata.Format.ComicInfo do
   end
 
   defp read(doc) do
-    t = fn name -> doc |> xpath(~x"/ComicInfo/#{name}/text()"os) |> blank_to_nil() end
+    t = fn name -> doc |> child(name) |> text() |> blank_to_nil() end
     notes = t.("Notes")
     urls = split_web(t.("Web"))
     year = parse_int(t.("Year"))
@@ -209,16 +208,19 @@ defmodule Stashix.Metadata.Format.ComicInfo do
   # rewrite of the archive doesn't lose it; invalid attributes are dropped.
   defp pages(doc) do
     doc
-    |> xpath(~x"/ComicInfo/Pages/Page"l,
-      image: ~x"./@Image"os,
-      type: ~x"./@Type"os,
-      double_page: ~x"./@DoublePage"os,
-      image_size: ~x"./@ImageSize"os,
-      key: ~x"./@Key"os,
-      bookmark: ~x"./@Bookmark"os,
-      image_width: ~x"./@ImageWidth"os,
-      image_height: ~x"./@ImageHeight"os
-    )
+    |> all(["Pages", "Page"])
+    |> Enum.map(fn page ->
+      %{
+        image: attr(page, "Image"),
+        type: attr(page, "Type"),
+        double_page: attr(page, "DoublePage"),
+        image_size: attr(page, "ImageSize"),
+        key: attr(page, "Key"),
+        bookmark: attr(page, "Bookmark"),
+        image_width: attr(page, "ImageWidth"),
+        image_height: attr(page, "ImageHeight")
+      }
+    end)
     |> Enum.flat_map(fn p ->
       case parse_int(p.image) do
         image when is_integer(image) and image >= 0 ->

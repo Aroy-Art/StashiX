@@ -22,7 +22,6 @@ defmodule Stashix.Metadata.Format.MetronInfo do
   story is read as the book title. `build/2` therefore always leads `<Stories>`
   with the record's title.
   """
-  import SweetXml, only: [sigil_x: 2, xpath: 2, xpath: 3]
   import Stashix.Metadata.Format.XML
 
   alias Stashix.Metadata.Record
@@ -71,7 +70,7 @@ defmodule Stashix.Metadata.Format.MetronInfo do
   @spec parse(binary()) :: {:ok, Record.t()} | {:error, term()}
   def parse(xml) when is_binary(xml) do
     with {:ok, doc} <- parse_document(xml) do
-      if xpath(doc, ~x"/MetronInfo"o), do: {:ok, read(doc)}, else: {:error, :not_metroninfo}
+      if name(doc) == "MetronInfo", do: {:ok, read(doc)}, else: {:error, :not_metroninfo}
     end
   end
 
@@ -81,17 +80,18 @@ defmodule Stashix.Metadata.Format.MetronInfo do
   """
   @spec detect_version(binary()) :: String.t() | nil
   def detect_version(xml) do
-    with {:ok, doc} <- parse_document(xml), true <- xpath(doc, ~x"/MetronInfo"o) != nil do
-      lang = xpath(doc, ~x"/MetronInfo/Series/@lang"s)
+    with {:ok, doc} <- parse_document(xml), "MetronInfo" <- name(doc) do
+      series = child(doc, "Series")
+      lang = attr(series, "lang") || ""
 
       cond do
-        xpath(doc, ~x"/MetronInfo/Series/EndYear | /MetronInfo/Series/Status | /MetronInfo/Series/Summary"o) ->
+        Enum.any?(~w(EndYear Status Summary), &child(series, &1)) ->
           "1.2"
 
         lang != "" and not String.match?(lang, ~r/^[a-z][a-z]$/) ->
           "1.2"
 
-        xpath(doc, ~x"/MetronInfo/AlternativeNumber | /MetronInfo/CommunityRating"o) ->
+        Enum.any?(~w(AlternativeNumber CommunityRating), &child(doc, &1)) ->
           "1.1"
 
         true ->
@@ -103,59 +103,60 @@ defmodule Stashix.Metadata.Format.MetronInfo do
   end
 
   defp read(doc) do
-    t = fn path -> doc |> xpath(path) |> blank_to_nil() end
-    cover_date = parse_date(t.(~x"/MetronInfo/CoverDate/text()"os))
-    store_date = parse_date(t.(~x"/MetronInfo/StoreDate/text()"os))
-    series_name = t.(~x"/MetronInfo/Series/Name/text()"os)
-    stories = resources(doc, ~x"/MetronInfo/Stories/Story"l)
+    t = fn path -> doc |> at(path) |> text() |> blank_to_nil() end
+    a = fn path, name -> doc |> at(path) |> attr(name) |> blank_to_nil() end
+    cover_date = parse_date(t.(~w(CoverDate)))
+    store_date = parse_date(t.(~w(StoreDate)))
+    series_name = t.(~w(Series Name))
+    stories = resources(doc, ~w(Stories Story))
 
     %{}
     |> put(:external_ids, external_ids(doc))
-    |> put(:publisher, t.(~x"/MetronInfo/Publisher/Name/text()"os))
-    |> put(:imprint, t.(~x"/MetronInfo/Publisher/Imprint/text()"os))
+    |> put(:publisher, t.(~w(Publisher Name)))
+    |> put(:imprint, t.(~w(Publisher Imprint)))
     |> put(:series, series_name)
-    |> put(:series_source_id, t.(~x"/MetronInfo/Series/@id"os))
-    |> put(:language, t.(~x"/MetronInfo/Series/@lang"os))
-    |> put(:series_sort_name, t.(~x"/MetronInfo/Series/SortName/text()"os))
-    |> put(:volume, parse_int(t.(~x"/MetronInfo/Series/Volume/text()"os)))
-    |> put(:series_format, t.(~x"/MetronInfo/Series/Format/text()"os))
-    |> put(:series_start_year, parse_int(t.(~x"/MetronInfo/Series/StartYear/text()"os)))
-    |> put(:series_end_year, parse_int(t.(~x"/MetronInfo/Series/EndYear/text()"os)))
-    |> put(:series_status, t.(~x"/MetronInfo/Series/Status/text()"os))
-    |> put(:series_issue_count, parse_int(t.(~x"/MetronInfo/Series/IssueCount/text()"os)))
-    |> put(:series_volume_count, parse_int(t.(~x"/MetronInfo/Series/VolumeCount/text()"os)))
-    |> put(:series_summary, t.(~x"/MetronInfo/Series/Summary/text()"os))
+    |> put(:series_source_id, a.(~w(Series), "id"))
+    |> put(:language, a.(~w(Series), "lang"))
+    |> put(:series_sort_name, t.(~w(Series SortName)))
+    |> put(:volume, parse_int(t.(~w(Series Volume))))
+    |> put(:series_format, t.(~w(Series Format)))
+    |> put(:series_start_year, parse_int(t.(~w(Series StartYear))))
+    |> put(:series_end_year, parse_int(t.(~w(Series EndYear))))
+    |> put(:series_status, t.(~w(Series Status)))
+    |> put(:series_issue_count, parse_int(t.(~w(Series IssueCount))))
+    |> put(:series_volume_count, parse_int(t.(~w(Series VolumeCount))))
+    |> put(:series_summary, t.(~w(Series Summary)))
     |> put(:series_alternative_names, alternative_names(doc))
-    |> put(:manga_volume, t.(~x"/MetronInfo/MangaVolume/text()"os))
-    |> put(:collection_title, t.(~x"/MetronInfo/CollectionTitle/text()"os))
-    |> put(:issue_number, parse_decimal(t.(~x"/MetronInfo/Number/text()"os)))
-    |> put(:alternative_number, t.(~x"/MetronInfo/AlternativeNumber/text()"os))
+    |> put(:manga_volume, t.(~w(MangaVolume)))
+    |> put(:collection_title, t.(~w(CollectionTitle)))
+    |> put(:issue_number, parse_decimal(t.(~w(Number))))
+    |> put(:alternative_number, t.(~w(AlternativeNumber)))
     |> put(:stories, stories)
     |> put(:title, title(stories, series_name))
-    |> put(:summary, t.(~x"/MetronInfo/Summary/text()"os))
+    |> put(:summary, t.(~w(Summary)))
     |> put(:prices, prices(doc))
     |> put(:cover_date, cover_date)
     |> put(:store_date, store_date)
     # No Year element; derive it from the dates.
     |> put(:year, (cover_date && cover_date.year) || (store_date && store_date.year))
-    |> put(:page_count, parse_int(t.(~x"/MetronInfo/PageCount/text()"os)))
-    |> put(:notes, t.(~x"/MetronInfo/Notes/text()"os))
-    |> put(:genres, texts(doc, ~x"/MetronInfo/Genres/Genre/text()"ls))
-    |> put(:tags, texts(doc, ~x"/MetronInfo/Tags/Tag/text()"ls))
+    |> put(:page_count, parse_int(t.(~w(PageCount))))
+    |> put(:notes, t.(~w(Notes)))
+    |> put(:genres, texts(doc, ~w(Genres Genre)))
+    |> put(:tags, texts(doc, ~w(Tags Tag)))
     |> put(:arcs, arcs(doc))
-    |> put(:characters, resources(doc, ~x"/MetronInfo/Characters/Character"l))
-    |> put(:teams, resources(doc, ~x"/MetronInfo/Teams/Team"l))
+    |> put(:characters, resources(doc, ~w(Characters Character)))
+    |> put(:teams, resources(doc, ~w(Teams Team)))
     |> put(:universes, universes(doc))
-    |> put(:locations, resources(doc, ~x"/MetronInfo/Locations/Location"l))
-    |> put(:reprints, resources(doc, ~x"/MetronInfo/Reprints/Reprint"l))
-    |> put(:isbn, t.(~x"/MetronInfo/GTIN/ISBN/text()"os))
-    |> put(:upc, t.(~x"/MetronInfo/GTIN/UPC/text()"os))
-    |> put(:age_rating, Map.get(@age_ratings_in, String.downcase(t.(~x"/MetronInfo/AgeRating/text()"os) || "")))
-    |> put(:community_rating, parse_float(t.(~x"/MetronInfo/CommunityRating/AverageRating/text()"os)))
-    |> put(:community_rating_count, parse_int(t.(~x"/MetronInfo/CommunityRating/RatingCount/text()"os)))
+    |> put(:locations, resources(doc, ~w(Locations Location)))
+    |> put(:reprints, resources(doc, ~w(Reprints Reprint)))
+    |> put(:isbn, t.(~w(GTIN ISBN)))
+    |> put(:upc, t.(~w(GTIN UPC)))
+    |> put(:age_rating, Map.get(@age_ratings_in, String.downcase(t.(~w(AgeRating)) || "")))
+    |> put(:community_rating, parse_float(t.(~w(CommunityRating AverageRating))))
+    |> put(:community_rating_count, parse_int(t.(~w(CommunityRating RatingCount))))
     |> put(:urls, urls(doc))
     |> put(:credits, credits(doc))
-    |> put(:last_modified, last_modified(t.(~x"/MetronInfo/LastModified/text()"os)))
+    |> put(:last_modified, last_modified(t.(~w(LastModified))))
   end
 
   # The first story is the title unless it's only a format label (alone or
@@ -173,94 +174,109 @@ defmodule Stashix.Metadata.Format.MetronInfo do
     |> Enum.all?(&(String.trim(&1) in @format_descriptors))
   end
 
-  defp texts(doc, path), do: doc |> xpath(path) |> Enum.map(&blank_to_nil/1) |> Enum.reject(&is_nil/1)
+  defp texts(doc, path), do: doc |> all(path) |> Enum.map(&blank_to_nil(text(&1))) |> Enum.reject(&is_nil/1)
 
   defp resources(doc, path) do
     doc
-    |> xpath(path, name: ~x"./text()"s, external_id: ~x"./@id"os)
+    |> all(path)
     |> Enum.flat_map(fn r ->
-      case blank_to_nil(r.name) do
+      case blank_to_nil(text(r)) do
         nil -> []
-        name -> [%{name: name, external_id: blank_to_nil(r.external_id)}]
+        name -> [%{name: name, external_id: blank_to_nil(attr(r, "id"))}]
       end
     end)
   end
 
   defp alternative_names(doc) do
     doc
-    |> xpath(~x"/MetronInfo/Series/AlternativeNames/AlternativeName"l,
-      name: ~x"./text()"s,
-      lang: ~x"./@lang"os,
-      external_id: ~x"./@id"os
-    )
+    |> all(~w(Series AlternativeNames AlternativeName))
     |> Enum.flat_map(fn a ->
-      case blank_to_nil(a.name) do
+      case blank_to_nil(text(a)) do
         nil -> []
-        name -> [%{name: name, lang: blank_to_nil(a.lang) || "en", external_id: blank_to_nil(a.external_id)}]
+        name -> [%{name: name, lang: blank_to_nil(attr(a, "lang")) || "en", external_id: blank_to_nil(attr(a, "id"))}]
       end
     end)
   end
 
   defp arcs(doc) do
     doc
-    |> xpath(~x"/MetronInfo/Arcs/Arc"l, name: ~x"./Name/text()"s, arc_number: ~x"./Number/text()"os, id: ~x"./@id"os)
+    |> all(~w(Arcs Arc))
     |> Enum.flat_map(fn a ->
-      case blank_to_nil(a.name) do
-        nil -> []
-        name -> [%{name: name, arc_number: parse_int(a.arc_number), external_id: blank_to_nil(a.id)}]
+      case blank_to_nil(text(child(a, "Name"))) do
+        nil ->
+          []
+
+        name ->
+          [%{name: name, arc_number: parse_int(text(child(a, "Number"))), external_id: blank_to_nil(attr(a, "id"))}]
       end
     end)
   end
 
   defp universes(doc) do
     doc
-    |> xpath(~x"/MetronInfo/Universes/Universe"l,
-      name: ~x"./Name/text()"s,
-      designation: ~x"./Designation/text()"os,
-      id: ~x"./@id"os
-    )
+    |> all(~w(Universes Universe))
     |> Enum.flat_map(fn u ->
-      case blank_to_nil(u.name) do
-        nil -> []
-        name -> [%{name: name, designation: blank_to_nil(u.designation), external_id: blank_to_nil(u.id)}]
+      case blank_to_nil(text(child(u, "Name"))) do
+        nil ->
+          []
+
+        name ->
+          [
+            %{
+              name: name,
+              designation: blank_to_nil(text(child(u, "Designation"))),
+              external_id: blank_to_nil(attr(u, "id"))
+            }
+          ]
       end
     end)
   end
 
   defp credits(doc) do
     doc
-    |> xpath(~x"/MetronInfo/Credits/Credit"l,
-      creator: ~x"./Creator/text()"s,
-      creator_id: ~x"./Creator/@id"os,
-      roles: ~x"./Roles/Role/text()"ls
-    )
+    |> all(~w(Credits Credit))
     |> Enum.flat_map(fn c ->
-      case blank_to_nil(c.creator) do
-        nil -> []
-        name -> [%{creator: name, creator_id: blank_to_nil(c.creator_id), roles: Enum.map(c.roles, &String.trim/1)}]
+      creator = child(c, "Creator")
+
+      case blank_to_nil(text(creator)) do
+        nil ->
+          []
+
+        name ->
+          [
+            %{
+              creator: name,
+              creator_id: blank_to_nil(attr(creator, "id")),
+              roles: Enum.map(all(c, ~w(Roles Role)), &String.trim(text(&1)))
+            }
+          ]
       end
     end)
   end
 
   defp urls(doc) do
     doc
-    |> xpath(~x"/MetronInfo/URLs/URL"l, url: ~x"./text()"s, primary: ~x"./@primary"os)
-    |> Enum.map(&%{url: String.trim(&1.url), is_primary: parse_bool(&1.primary)})
+    |> all(~w(URLs URL))
+    |> Enum.map(&%{url: String.trim(text(&1)), is_primary: parse_bool(attr(&1, "primary"))})
     |> Enum.filter(&String.starts_with?(&1.url, ["http://", "https://"]))
   end
 
   defp prices(doc) do
     doc
-    |> xpath(~x"/MetronInfo/Prices/Price"l, amount: ~x"./text()"s, country: ~x"./@country"s)
-    |> Enum.map(&%{amount: parse_decimal(&1.amount), country: String.trim(&1.country)})
+    |> all(~w(Prices Price))
+    |> Enum.map(&%{amount: parse_decimal(text(&1)), country: String.trim(attr(&1, "country") || "")})
     |> Enum.reject(&(is_nil(&1.amount) or &1.country == ""))
   end
 
   defp external_ids(doc) do
     doc
-    |> xpath(~x"/MetronInfo/IDS/ID"l, source: ~x"./@source"s, source_id: ~x"./text()"s, primary: ~x"./@primary"os)
+    |> all(~w(IDS ID))
     |> Enum.map(
-      &%{source: String.trim(&1.source), source_id: String.trim(&1.source_id), is_primary: parse_bool(&1.primary)}
+      &%{
+        source: String.trim(attr(&1, "source") || ""),
+        source_id: String.trim(text(&1)),
+        is_primary: parse_bool(attr(&1, "primary"))
+      }
     )
     |> Enum.reject(&(&1.source == "" or &1.source_id == ""))
   end

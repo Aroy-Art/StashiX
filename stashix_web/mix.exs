@@ -112,7 +112,7 @@ defmodule Stashix.MixProject do
       {:bandit, "~> 1.5"},
       {:guardian, "~> 2.0"},
       {:bcrypt_elixir, "~> 4.0"},
-      {:sweet_xml, "~> 0.7"},
+      {:saxy, "~> 1.6"},
       {:req, "~> 0.7"},
       {:oban, "~> 2.19"},
       {:cloak_ecto, "~> 1.3"},

@@ -12,7 +12,7 @@ defmodule Stashix.Media.Fb2 do
   FB2 files are small (rarely over a few MB) and read whole.
   """
 
-  import SweetXml, only: [sigil_x: 2, xpath: 2, xpath: 3]
+  import Stashix.Metadata.Format.XML, only: [local: 1, attr: 2, child: 2, children: 2, find: 2]
 
   alias Stashix.Media.{Archive, Formats, PageCache}
   alias Stashix.Metadata.Format.XML
@@ -65,39 +65,37 @@ defmodule Stashix.Media.Fb2 do
   end
 
   defp parse_description(doc) do
-    title = ~x"//*[local-name()='title-info']"
-    publish = ~x"//*[local-name()='publish-info']"
-    text = fn node, path -> node |> xpath(path) |> clean() end
-    info = xpath(doc, title)
-    pub = xpath(doc, publish)
+    info = find(doc, local("title-info"))
+    pub = find(doc, local("publish-info"))
+    text = fn node, name -> node |> child(local(name)) |> XML.text() |> clean() end
 
     {series, number} =
-      case info && xpath(info, ~x"./*[local-name()='sequence'][1]") do
+      case child(info, local("sequence")) do
         nil -> {nil, nil}
-        seq -> {seq |> xpath(~x"./@name"s) |> clean(), xpath(seq, ~x"./@number"s)}
+        seq -> {seq |> attr("name") |> clean(), attr(seq, "number") || ""}
       end
 
-    year =
-      info &&
-        year(text.(info, ~x"./*[local-name()='date']/@value"s) || text.(info, ~x"./*[local-name()='date']/text()"s))
-
-    year = year || (pub && year(text.(pub, ~x"./*[local-name()='year']/text()"s)))
+    year = info && year(info |> child(local("date")) |> attr("value") |> clean() || text.(info, "date"))
+    year = year || (pub && year(text.(pub, "year")))
 
     if info do
       %{}
-      |> put(:title, text.(info, ~x"./*[local-name()='book-title']/text()"s))
+      |> put(:title, text.(info, "book-title"))
       |> put(:credits, credits(info))
       |> put(:series, series)
       |> put(:issue_number, series && decimal(number))
-      |> put(:summary, info |> xpath(~x"./*[local-name()='annotation']//text()"ls) |> Enum.join(" ") |> squash())
+      |> put(
+        :summary,
+        info |> children(local("annotation")) |> Enum.flat_map(&XML.deep_texts/1) |> Enum.join(" ") |> squash()
+      )
       |> put(
         :genres,
-        info |> xpath(~x"./*[local-name()='genre']/text()"ls) |> Enum.map(&clean/1) |> Enum.reject(&is_nil/1)
+        info |> children(local("genre")) |> Enum.map(&clean(XML.text(&1))) |> Enum.reject(&is_nil/1)
       )
-      |> put(:language, text.(info, ~x"./*[local-name()='lang']/text()"s))
+      |> put(:language, text.(info, "lang"))
       |> put(:year, year)
-      |> put(:publisher, pub && text.(pub, ~x"./*[local-name()='publisher']/text()"s))
-      |> put(:isbn, pub && pub |> text.(~x"./*[local-name()='isbn']/text()"s) |> isbn())
+      |> put(:publisher, pub && text.(pub, "publisher"))
+      |> put(:isbn, pub && pub |> text.("isbn") |> isbn())
     else
       %{}
     end
@@ -106,18 +104,8 @@ defmodule Stashix.Media.Fb2 do
   defp credits(info) do
     people = fn tag ->
       info
-      |> xpath(~x"./*[local-name()='#{tag}']"l,
-        first: ~x"./*[local-name()='first-name']/text()"s,
-        middle: ~x"./*[local-name()='middle-name']/text()"s,
-        last: ~x"./*[local-name()='last-name']/text()"s,
-        nick: ~x"./*[local-name()='nickname']/text()"s
-      )
-      |> Enum.map(fn p ->
-        case [p.first, p.middle, p.last] |> Enum.map(&clean/1) |> Enum.reject(&is_nil/1) do
-          [] -> clean(p.nick)
-          parts -> Enum.join(parts, " ")
-        end
-      end)
+      |> children(local(tag))
+      |> Enum.map(&person_name/1)
       |> Enum.reject(&is_nil/1)
     end
 
@@ -125,6 +113,15 @@ defmodule Stashix.Media.Fb2 do
     |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
     |> Enum.map(fn {creator, roles} -> %{creator: creator, roles: Enum.uniq(roles)} end)
     |> Enum.sort_by(& &1.creator)
+  end
+
+  defp person_name(person) do
+    part = &(person |> child(local(&1)) |> XML.text() |> clean())
+
+    case ["first-name", "middle-name", "last-name"] |> Enum.map(part) |> Enum.reject(&is_nil/1) do
+      [] -> part.("nickname")
+      parts -> Enum.join(parts, " ")
+    end
   end
 
   @doc "The cover picture's bytes: the `<binary>` the `<coverpage>` points at."

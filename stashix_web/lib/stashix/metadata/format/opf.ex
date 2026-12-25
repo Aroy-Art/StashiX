@@ -17,7 +17,7 @@ defmodule Stashix.Metadata.Format.Opf do
   forms are read.
   """
 
-  import SweetXml, only: [sigil_x: 2, xpath: 2, xpath: 3]
+  import Stashix.Metadata.Format.XML, only: [local: 1, attr: 2, children: 2]
 
   alias Stashix.Calibre.Mapper
   alias Stashix.Metadata.Format.XML
@@ -55,7 +55,7 @@ defmodule Stashix.Metadata.Format.Opf do
   @spec parse(binary()) :: {:ok, map()} | {:error, term()}
   def parse(data) do
     with {:ok, doc} <- XML.parse_document(data) do
-      metadata = xpath(doc, ~x"//*[local-name()='metadata'][1]"o) || doc
+      metadata = XML.find(doc, local("metadata")) || doc
       {:ok, record(metadata)}
     end
   end
@@ -87,43 +87,35 @@ defmodule Stashix.Metadata.Format.Opf do
   # `<meta name="…" content="…"/>` (OPF 2) and `<meta property="…">…</meta>`
   # without `refines` (OPF 3), by name.
   defp named_meta(md) do
-    opf2 =
-      md
-      |> xpath(~x"./*[local-name()='meta'][@name]"l, name: ~x"./@name"s, content: ~x"./@content"s)
-      |> Map.new(&{&1.name, &1.content})
+    metas = children(md, local("meta"))
+
+    opf2 = for m <- metas, attr(m, "name"), into: %{}, do: {attr(m, "name"), attr(m, "content") || ""}
 
     opf3 =
-      md
-      |> xpath(~x"./*[local-name()='meta'][@property and not(@refines)]"l, name: ~x"./@property"s, text: ~x"./text()"s)
-      |> Map.new(&{&1.name, String.trim(&1.text)})
+      for m <- metas, attr(m, "property"), !attr(m, "refines"), into: %{} do
+        {attr(m, "property"), String.trim(XML.text(m))}
+      end
 
     Map.merge(opf3, opf2)
   end
 
   # OPF 3 `<meta refines="#id" property="…">`, as `%{id => %{property => value}}`.
   defp refines(md) do
-    md
-    |> xpath(~x"./*[local-name()='meta'][@refines]"l,
-      id: ~x"./@refines"s,
-      property: ~x"./@property"s,
-      text: ~x"./text()"s
-    )
-    |> Enum.reduce(%{}, fn m, acc ->
-      id = String.trim_leading(m.id, "#")
-      Map.update(acc, id, %{m.property => String.trim(m.text)}, &Map.put_new(&1, m.property, String.trim(m.text)))
-    end)
+    for m <- children(md, local("meta")), attr(m, "refines"), reduce: %{} do
+      acc ->
+        id = m |> attr("refines") |> String.trim_leading("#")
+        property = attr(m, "property") || ""
+        text = String.trim(XML.text(m))
+        Map.update(acc, id, %{property => text}, &Map.put_new(&1, property, text))
+    end
   end
 
   defp credits(md, refines) do
     md
-    |> xpath(~x"./*[local-name()='creator' or local-name()='contributor']"l,
-      name: ~x"./text()"s,
-      id: ~x"./@id"s,
-      role: ~x"./@*[local-name()='role']"s
-    )
+    |> children([local("creator"), local("contributor")])
     |> Enum.flat_map(fn c ->
-      role = XML.blank_to_nil(c.role) || get_in(refines, [c.id, "role"]) || "aut"
-      name = String.trim(c.name)
+      role = XML.blank_to_nil(attr(c, local("role"))) || get_in(refines, [attr(c, "id") || "", "role"]) || "aut"
+      name = String.trim(XML.text(c))
 
       case @roles[String.downcase(role)] do
         nil -> []
@@ -144,12 +136,10 @@ defmodule Stashix.Metadata.Format.Opf do
         # a group read in any order (Standard Ebooks' "Guardian's Best 100
         # Novels" lists), never a series.
         collections =
-          md
-          |> xpath(~x"./*[local-name()='meta'][@property='belongs-to-collection']"l,
-            id: ~x"./@id"s,
-            name: ~x"./text()"s
-          )
-          |> Enum.map(&Map.put(&1, :type, get_in(refines, [&1.id, "collection-type"])))
+          for m <- children(md, local("meta")), attr(m, "property") == "belongs-to-collection" do
+            id = attr(m, "id") || ""
+            %{id: id, name: XML.text(m), type: get_in(refines, [id, "collection-type"])}
+          end
           |> Enum.filter(&XML.blank_to_nil(&1.name))
 
         case Enum.find(collections, &(&1.type == "series")) ||
@@ -174,9 +164,10 @@ defmodule Stashix.Metadata.Format.Opf do
   # `urn:isbn:…`), type lower-case.
   defp identifiers(md) do
     md
-    |> xpath(~x"./*[local-name()='identifier']"l, value: ~x"./text()"s, scheme: ~x"./@*[local-name()='scheme']"s)
-    |> Enum.flat_map(fn %{value: value, scheme: scheme} ->
-      value = String.trim(value)
+    |> children(local("identifier"))
+    |> Enum.flat_map(fn id ->
+      value = String.trim(XML.text(id))
+      scheme = attr(id, local("scheme")) || ""
 
       cond do
         value == "" -> []
@@ -232,8 +223,8 @@ defmodule Stashix.Metadata.Format.Opf do
 
   defp texts(md, name) do
     md
-    |> xpath(~x"./*[local-name()='#{name}']/text()"ls)
-    |> Enum.map(&String.trim/1)
+    |> children(local(name))
+    |> Enum.map(&String.trim(XML.text(&1)))
     |> Enum.reject(&(&1 == ""))
   end
 end
