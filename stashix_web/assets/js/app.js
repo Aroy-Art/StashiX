@@ -337,6 +337,30 @@ Hooks.PushPublishers = {
   }
 }
 
+// Copies the value of the input named by data-target, then tints the button for a moment.
+Hooks.CopyValue = {
+  mounted() {
+    this.el.addEventListener("click", async () => {
+      const input = document.getElementById(this.el.dataset.target)
+      if (!input) return
+      try {
+        await navigator.clipboard.writeText(input.value)
+      } catch {
+        input.select()
+        document.execCommand("copy")
+      }
+      this.el.classList.add("text-ink")
+      this.el.dataset.copied = "true"
+      clearTimeout(this.timer)
+      this.timer = setTimeout(() => {
+        this.el.classList.remove("text-ink")
+        delete this.el.dataset.copied
+      }, 1500)
+    })
+  },
+  destroyed() { clearTimeout(this.timer) }
+}
+
 Hooks.SearchNav = {
   mounted() {
     this.activeIndex = -1

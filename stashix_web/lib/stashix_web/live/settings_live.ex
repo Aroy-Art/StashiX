@@ -521,95 +521,105 @@ defmodule StashixWeb.SettingsLive do
     assigns = assign(assigns, csrf: Plug.CSRFProtection.get_csrf_token())
 
     ~H"""
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-      <.panel class="p-5 sm:p-6">
-        <.display_heading size="panel" class="mb-1">{gettext("Password")}</.display_heading>
-        <p class="mb-5 text-sm text-muted">{gettext("Changing it signs you out on every other device.")}</p>
-        <form id="password-form" method="post" action={~p"/settings/password"} class="space-y-4">
-          <input type="hidden" name="_csrf_token" value={@csrf} />
-          <.field label={gettext("Current password")}>
-            <.text_input type="password" name="current_password" required autocomplete="current-password" />
-          </.field>
-          <.field label={gettext("New password")} hint={gettext("At least 8 characters.")}>
-            <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" />
-          </.field>
-          <.field label={gettext("Repeat new password")}>
-            <.text_input
-              type="password"
-              name="password_confirmation"
-              required
-              minlength="8"
-              autocomplete="new-password"
-            />
-          </.field>
-          <.ink_button type="submit" size="md">{gettext("Change password")}</.ink_button>
-        </form>
-      </.panel>
-
-      <.app_passwords_panel
-        app_passwords={@app_passwords}
-        new_app_password={@new_app_password}
-        opds_url={@opds_url}
-        username={@current_user.username}
-      />
-
-      <div class="space-y-6">
+    <div class="divide-y divide-fg/10">
+      <.settings_row title={gettext("Password")} description={gettext("Changing it signs you out on every other device.")}>
         <.panel class="p-5 sm:p-6">
-          <.display_heading size="panel" class="mb-1">{gettext("Email")}</.display_heading>
-          <p class="mb-5 text-sm text-muted">
-            <.rich_text text={gettext("Currently %{email}.", email: rich_marker("email"))}>
-              <:part name="email"><span class="font-semibold text-fg-soft">{@current_user.email}</span></:part>
-            </.rich_text>
-          </p>
-          <form id="email-form" method="post" action={~p"/settings/email"} class="space-y-4">
+          <form id="password-form" method="post" action={~p"/settings/password"} class="space-y-4">
             <input type="hidden" name="_csrf_token" value={@csrf} />
-            <.field label={gettext("New email")}>
-              <.text_input type="email" name="email" required autocomplete="email" />
-            </.field>
-            <.field label={gettext("Current password")}>
+            <.field label={gettext("Current password")} class="sm:max-w-[calc(50%-0.5rem)]">
               <.text_input type="password" name="current_password" required autocomplete="current-password" />
             </.field>
-            <.ink_button type="submit" size="md">{gettext("Change email")}</.ink_button>
+            <div class="grid gap-4 sm:grid-cols-2">
+              <.field label={gettext("New password")} hint={gettext("At least 8 characters.")}>
+                <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" />
+              </.field>
+              <.field label={gettext("Repeat new password")}>
+                <.text_input
+                  type="password"
+                  name="password_confirmation"
+                  required
+                  minlength="8"
+                  autocomplete="new-password"
+                />
+              </.field>
+            </div>
+            <div class="pt-1">
+              <.ink_button type="submit" size="md">{gettext("Change password")}</.ink_button>
+            </div>
           </form>
         </.panel>
+      </.settings_row>
 
+      <.settings_row title={gettext("Email")}>
+        <:note>
+          <.rich_text text={gettext("Currently %{email}.", email: rich_marker("email"))}>
+            <:part name="email"><span class="font-semibold text-fg-soft break-all">{@current_user.email}</span></:part>
+          </.rich_text>
+        </:note>
         <.panel class="p-5 sm:p-6">
-          <.display_heading size="panel" class="mb-1">{gettext("Sessions")}</.display_heading>
-          <p class="mb-4 text-sm text-muted">{gettext("Where this account is signed in.")}</p>
-          <ul :if={@sessions != []} id="sessions" class="mb-5 border-y border-fg/10 divide-y divide-fg/10">
+          <form id="email-form" method="post" action={~p"/settings/email"} class="space-y-4">
+            <input type="hidden" name="_csrf_token" value={@csrf} />
+            <div class="grid gap-4 sm:grid-cols-2">
+              <.field label={gettext("New email")}>
+                <.text_input type="email" name="email" required autocomplete="email" />
+              </.field>
+              <.field label={gettext("Current password")}>
+                <.text_input type="password" name="current_password" required autocomplete="current-password" />
+              </.field>
+            </div>
+            <div class="pt-1">
+              <.ink_button type="submit" size="md">{gettext("Change email")}</.ink_button>
+            </div>
+          </form>
+        </.panel>
+      </.settings_row>
+
+      <.app_passwords_row app_passwords={@app_passwords} new_app_password={@new_app_password} opds_url={@opds_url} />
+
+      <.connect_row :if={@opds_url} opds_url={@opds_url} username={@current_user.username} />
+
+      <.settings_row title={gettext("Sessions")} description={gettext("Where this account is signed in.")}>
+        <.panel>
+          <ul :if={@sessions != []} id="sessions" class="divide-y divide-fg/10">
             <li
               :for={session <- @sessions}
-              class={["flex items-center justify-between gap-3 py-3", stale?(session) && "opacity-60"]}
+              class={["flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5", stale?(session) && "opacity-60"]}
             >
-              <div class="min-w-0">
-                <p class={[
-                  "font-display font-bold uppercase text-lg leading-tight tracking-wide truncate",
-                  stale?(session) && "text-danger line-through decoration-danger/50",
-                  !stale?(session) && "text-fg"
-                ]}>
-                  {Session.device(session)}
-                </p>
-                <p class="text-xs text-muted">
-                  {last_seen(session)} ·
-                  <.rich_text text={gettext("signed in %{date}", date: rich_marker("date"))}>
-                    <:part name="date">
-                      <.local_time id={"session-#{session.id}-signed-in"} value={session.inserted_at} />
-                    </:part>
-                  </.rich_text>
-                </p>
-                <p :if={session.ip_address} class="text-xs text-muted">
-                  {gettext("IP:")}
-                  <span
-                    class="relative inline-block font-mono align-baseline cursor-pointer"
-                    phx-click={
-                      JS.toggle_class("invisible", to: "#ip-mask-#{session.id}")
-                      |> JS.toggle_class("opacity-0 pointer-events-none", to: "#ip-val-#{session.id}")
-                    }
-                  >
-                    <span id={"ip-mask-#{session.id}"} class="blur-sm select-none">xxx.xxx.xxx.xxx</span>
-                    <span id={"ip-val-#{session.id}"} class="absolute inset-0 opacity-0 pointer-events-none">{session.ip_address}</span>
-                  </span>
-                </p>
+              <div class="flex items-center gap-3.5 min-w-0">
+                <span class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-fg/5 text-fg-soft shrink-0">
+                  <.icon name={session_icon(session)} class="w-4 h-4" />
+                </span>
+                <div class="min-w-0">
+                  <p class={[
+                    "font-display font-bold uppercase text-lg leading-tight tracking-wide truncate",
+                    stale?(session) && "text-danger line-through decoration-danger/50",
+                    !stale?(session) && "text-fg"
+                  ]}>
+                    {Session.device(session)}
+                  </p>
+                  <p class="text-xs text-muted">
+                    {last_seen(session)} ·
+                    <.rich_text text={gettext("signed in %{date}", date: rich_marker("date"))}>
+                      <:part name="date">
+                        <.local_time id={"session-#{session.id}-signed-in"} value={session.inserted_at} />
+                      </:part>
+                    </.rich_text>
+                    <span :if={session.ip_address}>
+                      · {gettext("IP:")}
+                      <span
+                        class="relative inline-block font-mono align-baseline cursor-pointer"
+                        title={gettext("Show")}
+                        phx-click={
+                          JS.toggle_class("invisible", to: "#ip-mask-#{session.id}")
+                          |> JS.toggle_class("opacity-0 pointer-events-none", to: "#ip-val-#{session.id}")
+                        }
+                      >
+                        <span id={"ip-mask-#{session.id}"} class="blur-sm select-none">xxx.xxx.xxx.xxx</span>
+                        <span id={"ip-val-#{session.id}"} class="absolute inset-0 opacity-0 pointer-events-none">{session.ip_address}</span>
+                      </span>
+                    </span>
+                  </p>
+                </div>
               </div>
               <.sticker :if={session.id == @current_session_id} size="xs" tilt={false} class="shrink-0 uppercase">
                 {gettext("This one")}
@@ -627,148 +637,253 @@ defmodule StashixWeb.SettingsLive do
               </.ink_button>
             </li>
           </ul>
-          <p :if={@sessions == []} id="sessions-empty" class="mb-5 text-sm text-faint">
+          <p :if={@sessions == []} id="sessions-empty" class="px-5 sm:px-6 py-5 text-sm text-faint">
             {gettext("None recorded yet. Sign-ins from before this list existed show up once they sign in again.")}
           </p>
-          <p class="mb-5 text-sm text-muted">
-            {gettext("Left a device signed in? This signs the account out of every browser and app except this one.")}
-          </p>
-          <form id="sessions-form" method="post" action={~p"/settings/sessions/revoke"}>
+          <form
+            id="sessions-form"
+            method="post"
+            action={~p"/settings/sessions/revoke"}
+            class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-5 sm:px-6 py-4 border-t border-fg/10 bg-fg/[0.02] rounded-b-lg"
+          >
             <input type="hidden" name="_csrf_token" value={@csrf} />
-            <.ink_button type="submit" size="md" variant="warning">
+            <p class="text-sm text-muted max-w-sm">
+              {gettext("Left a device signed in? This signs the account out of every browser and app except this one.")}
+            </p>
+            <.ink_button type="submit" size="md" variant="warning" class="shrink-0 self-start sm:self-auto">
               <.icon name="lucide-log-out" class="w-4 h-4" /> {gettext("Sign out everywhere else")}
             </.ink_button>
           </form>
         </.panel>
-      </div>
+      </.settings_row>
     </div>
+    """
+  end
+
+  defp session_icon(session) do
+    device = Session.device(session)
+
+    cond do
+      device =~ ~r/android|iphone|ios|mobile/i -> "lucide-smartphone"
+      device =~ ~r/ipad|tablet|kobo|koreader/i -> "lucide-tablet"
+      true -> "lucide-monitor"
+    end
+  end
+
+  # One block of the security tab: heading and explanation on the left, the
+  # controls on the right. Stacks below `lg`.
+  attr :id, :string, default: nil
+  attr :title, :string, required: true
+  attr :description, :string, default: nil
+  slot :note, doc: "rich-text description, used instead of `description`"
+  slot :inner_block, required: true
+
+  defp settings_row(assigns) do
+    ~H"""
+    <section id={@id} class="grid gap-x-10 gap-y-4 py-8 first:pt-2 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div>
+        <.display_heading size="panel" class="mb-2">{@title}</.display_heading>
+        <p :if={@description} class="text-sm text-muted text-pretty">{@description}</p>
+        <p :if={@note != []} class="text-sm text-muted text-pretty">{render_slot(@note)}</p>
+      </div>
+      <div class="min-w-0">{render_slot(@inner_block)}</div>
+    </section>
     """
   end
 
   attr :app_passwords, :list, required: true
   attr :new_app_password, :map, default: nil
   attr :opds_url, :string, default: nil
+
+  defp app_passwords_row(assigns) do
+    ~H"""
+    <.settings_row
+      id="app-passwords"
+      title={gettext("App passwords")}
+      description={
+        gettext(
+          "Reading apps and devices (KOReader, a Kobo, Panels, Chunky and other OPDS readers) sign in with your user name and one of these, never your account password. Make one per app, so you can shut one out alone."
+        )
+      }
+    >
+      <.panel>
+        <div :if={@new_app_password} class="px-5 sm:px-6 pt-5 sm:pt-6">
+          <div id="new-app-password" class="p-4 rounded-md ring-1 ring-ink/60 bg-ink/10">
+            <p class="mb-2 flex items-start gap-2 text-sm text-fg">
+              <.icon name="lucide-key-round" class="w-4 h-4 mt-0.5 shrink-0 text-ink" />
+              {gettext("Password for %{name}. Copy it now: it is not shown again.", name: @new_app_password.name)}
+            </p>
+            <.copy_input id="new-app-password-value" name="new_app_password" value={@new_app_password.password} />
+            <.field
+              :if={@opds_url}
+              label={gettext("For a Kobo")}
+              hint={
+                gettext(
+                  "On the Kobo, set api_endpoint in .kobo/Kobo/Kobo eReader.conf to this, then sync. Your Kobo account keeps working: store calls are passed on to Kobo."
+                )
+              }
+              class="mt-3"
+            >
+              <.copy_input
+                id="new-app-password-kobo"
+                name="kobo_url"
+                value={String.replace_suffix(@opds_url, "/opds/v1.2/catalog", "/kobo/" <> @new_app_password.password)}
+              />
+            </.field>
+          </div>
+        </div>
+
+        <ul :if={@app_passwords != []} id="app-password-list" class="divide-y divide-fg/10">
+          <li
+            :for={p <- @app_passwords}
+            id={"app-password-#{p.id}"}
+            class="flex items-center justify-between gap-3 px-5 sm:px-6 py-3.5"
+          >
+            <div class="flex items-center gap-3.5 min-w-0">
+              <span class="hidden sm:flex items-center justify-center w-9 h-9 rounded-full bg-fg/5 text-fg-soft shrink-0">
+                <.icon name="lucide-key-round" class="w-4 h-4" />
+              </span>
+              <div class="min-w-0">
+                <p class="font-display font-bold uppercase text-lg leading-tight tracking-wide truncate text-fg">
+                  {p.name}
+                </p>
+                <p class="text-xs text-muted">
+                  <.rich_text text={gettext("made %{date}", date: rich_marker("date"))}>
+                    <:part name="date"><.local_time id={"app-password-#{p.id}-made"} value={p.inserted_at} /></:part>
+                  </.rich_text>
+                  ·
+                  <%= if p.last_used_at do %>
+                    <.rich_text text={gettext("last used %{date}", date: rich_marker("date"))}>
+                      <:part name="date"><.local_time id={"app-password-#{p.id}-used"} value={p.last_used_at} /></:part>
+                    </.rich_text>
+                  <% else %>
+                    {gettext("never used")}
+                  <% end %>
+                </p>
+                <p :if={is_nil(p.koreader_key)} class="text-xs text-warn">
+                  {gettext("Made before KOReader sync: make a new one for KOReader.")}
+                </p>
+              </div>
+            </div>
+            <.ink_button
+              variant="ghost"
+              size="md"
+              class="shrink-0"
+              phx-click="delete_app_password"
+              phx-value-id={p.id}
+              data-confirm={gettext("Revoke %{name}? That app will be signed out.", name: p.name)}
+            >
+              {gettext("Revoke")}
+            </.ink_button>
+          </li>
+        </ul>
+
+        <form
+          id="app-password-form"
+          phx-submit="create_app_password"
+          class={[
+            "flex flex-col sm:flex-row sm:items-end gap-3 px-5 sm:px-6 py-5",
+            @app_passwords != [] && "border-t border-fg/10 bg-fg/[0.02] rounded-b-lg"
+          ]}
+        >
+          <.field label={gettext("New app password for")} class="flex-1">
+            <%!-- A new id per password makes LiveView replace the input, so it empties after Create. --%>
+            <.text_input
+              id={"app-password-name-#{length(@app_passwords)}"}
+              name="name"
+              required
+              maxlength="80"
+              placeholder={gettext("e.g. KOReader on Kobo")}
+            />
+          </.field>
+          <.ink_button type="submit" size="md" class="shrink-0 self-start sm:self-auto">
+            <.icon name="lucide-plus" class="w-4 h-4" /> {gettext("Create")}
+          </.ink_button>
+        </form>
+      </.panel>
+    </.settings_row>
+    """
+  end
+
+  attr :opds_url, :string, required: true
   attr :username, :string, required: true
 
-  defp app_passwords_panel(assigns) do
+  defp connect_row(assigns) do
+    assigns =
+      assign(assigns,
+        opds2_url: String.replace_suffix(assigns.opds_url, "/v1.2/catalog", "/v2/catalog"),
+        koreader_url: String.replace_suffix(assigns.opds_url, "/opds/v1.2/catalog", "/koreader")
+      )
+
     ~H"""
-    <.panel id="app-passwords" class="p-5 sm:p-6 lg:col-start-1">
-      <.display_heading size="panel" class="mb-1">{gettext("App passwords")}</.display_heading>
-      <p class="mb-4 text-sm text-muted">
-        {gettext(
-          "Reading apps and devices (KOReader, a Kobo, Panels, Chunky and other OPDS readers) sign in with your user name and one of these, never your account password. Make one per app, so you can shut one out alone."
-        )}
-      </p>
-      <div :if={@opds_url} class="space-y-3">
-        <.field label={gettext("OPDS catalog address")}>
-          <.text_input id="opds-url" name="opds_url" value={@opds_url} readonly onfocus="this.select()" />
-        </.field>
-        <.field label={gettext("OPDS 2.0 catalog address")} hint={gettext("For apps built on Readium, such as Thorium.")}>
-          <.text_input
-            id="opds2-url"
-            name="opds2_url"
-            value={String.replace_suffix(@opds_url, "/v1.2/catalog", "/v2/catalog")}
-            readonly
-            onfocus="this.select()"
-          />
-        </.field>
-        <.field
-          label={gettext("KOReader sync server")}
-          hint={
-            gettext("In KOReader: Progress sync, Custom sync server. Log in with the same user name and an app password.")
-          }
-        >
-          <.text_input
-            id="koreader-url"
-            name="koreader_url"
-            value={String.replace_suffix(@opds_url, "/opds/v1.2/catalog", "/koreader")}
-            readonly
-            onfocus="this.select()"
-          />
-        </.field>
-      </div>
-      <p class="mt-1 mb-5 text-xs text-muted">
-        <.rich_text text={gettext("User name: %{name}", name: rich_marker("name"))}>
-          <:part name="name"><span class="font-mono text-fg-soft">{@username}</span></:part>
-        </.rich_text>
-      </p>
-
-      <div :if={@new_app_password} id="new-app-password" class="mb-5 p-4 rounded-md ring-1 ring-ink/60 bg-ink/10">
-        <p class="mb-2 text-sm text-fg">
-          {gettext("Password for %{name}. Copy it now: it is not shown again.", name: @new_app_password.name)}
-        </p>
-        <.text_input
-          id="new-app-password-value"
-          name="new_app_password"
-          value={@new_app_password.password}
-          readonly
-          onfocus="this.select()"
-          class="font-mono"
-        />
-        <.field
-          :if={@opds_url}
-          label={gettext("For a Kobo")}
-          hint={
-            gettext(
-              "On the Kobo, set api_endpoint in .kobo/Kobo/Kobo eReader.conf to this, then sync. Your Kobo account keeps working: store calls are passed on to Kobo."
-            )
-          }
-          class="mt-3"
-        >
-          <.text_input
-            id="new-app-password-kobo"
-            name="kobo_url"
-            value={String.replace_suffix(@opds_url, "/opds/v1.2/catalog", "/kobo/" <> @new_app_password.password)}
-            readonly
-            onfocus="this.select()"
-            class="font-mono"
-          />
-        </.field>
-      </div>
-
-      <ul :if={@app_passwords != []} id="app-password-list" class="mb-5 border-y border-fg/10 divide-y divide-fg/10">
-        <li :for={p <- @app_passwords} id={"app-password-#{p.id}"} class="flex items-center justify-between gap-3 py-3">
-          <div class="min-w-0">
-            <p class="font-display font-bold uppercase text-lg leading-tight tracking-wide truncate text-fg">
-              {p.name}
-            </p>
-            <p class="text-xs text-muted">
-              <.rich_text text={gettext("made %{date}", date: rich_marker("date"))}>
-                <:part name="date"><.local_time id={"app-password-#{p.id}-made"} value={p.inserted_at} /></:part>
-              </.rich_text>
-              ·
-              <%= if p.last_used_at do %>
-                <.rich_text text={gettext("last used %{date}", date: rich_marker("date"))}>
-                  <:part name="date"><.local_time id={"app-password-#{p.id}-used"} value={p.last_used_at} /></:part>
-                </.rich_text>
-              <% else %>
-                {gettext("never used")}
-              <% end %>
-            </p>
-            <p :if={is_nil(p.koreader_key)} class="text-xs text-muted">
-              {gettext("Made before KOReader sync: make a new one for KOReader.")}
-            </p>
-          </div>
-          <.ink_button
-            variant="ghost"
-            size="md"
-            class="shrink-0"
-            phx-click="delete_app_password"
-            phx-value-id={p.id}
-            data-confirm={gettext("Revoke %{name}? That app will be signed out.", name: p.name)}
+    <.settings_row
+      title={gettext("Connect an app")}
+      description={gettext("Addresses to paste into a reading app. Sign in with your user name and an app password.")}
+    >
+      <.panel>
+        <dl class="divide-y divide-fg/10">
+          <.address_item label={gettext("User name")}>
+            <.copy_input id="account-username" name="username" value={@username} />
+          </.address_item>
+          <.address_item label={gettext("OPDS catalog address")}>
+            <.copy_input id="opds-url" name="opds_url" value={@opds_url} />
+          </.address_item>
+          <.address_item
+            label={gettext("OPDS 2.0 catalog address")}
+            hint={gettext("For apps built on Readium, such as Thorium.")}
           >
-            {gettext("Revoke")}
-          </.ink_button>
-        </li>
-      </ul>
+            <.copy_input id="opds2-url" name="opds2_url" value={@opds2_url} />
+          </.address_item>
+          <.address_item
+            label={gettext("KOReader sync server")}
+            hint={
+              gettext("In KOReader: Progress sync, Custom sync server. Log in with the same user name and an app password.")
+            }
+          >
+            <.copy_input id="koreader-url" name="koreader_url" value={@koreader_url} />
+          </.address_item>
+        </dl>
+      </.panel>
+    </.settings_row>
+    """
+  end
 
-      <form id="app-password-form" phx-submit="create_app_password" class="flex items-end gap-3">
-        <.field label={gettext("New app password for")} class="flex-1">
-          <.text_input name="name" required maxlength="80" placeholder={gettext("e.g. KOReader on Kobo")} />
-        </.field>
-        <.ink_button type="submit" size="md" class="shrink-0">{gettext("Create")}</.ink_button>
-      </form>
-    </.panel>
+  attr :label, :string, required: true
+  attr :hint, :string, default: nil
+  slot :inner_block, required: true
+
+  defp address_item(assigns) do
+    ~H"""
+    <div class="px-5 sm:px-6 py-3.5">
+      <dt class="mb-1.5">
+        <.eyebrow tag="span" size="sm" tone="light">{@label}</.eyebrow>
+      </dt>
+      <dd>
+        {render_slot(@inner_block)}
+        <p :if={@hint} class="mt-1.5 text-xs text-muted">{@hint}</p>
+      </dd>
+    </div>
+    """
+  end
+
+  # Read-only value with a copy button beside it.
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, required: true
+
+  defp copy_input(assigns) do
+    ~H"""
+    <div class="flex items-center gap-2">
+      <.text_input id={@id} name={@name} value={@value} readonly mono onfocus="this.select()" class="flex-1 min-w-0" />
+      <.icon_button
+        id={"#{@id}-copy"}
+        type="button"
+        icon="lucide-copy"
+        label={gettext("Copy")}
+        phx-hook="CopyValue"
+        data-target={@id}
+      />
+    </div>
     """
   end
 
