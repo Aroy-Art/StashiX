@@ -198,6 +198,7 @@ defmodule StashixWeb.CardMenu do
         <%= if @view == :main do %>
           <.link
             navigate={@info.page}
+            role="menuitem"
             data-menu-item
             title={gettext("Open")}
             class="group/head flex gap-3 px-2 pt-1 pb-3 rounded-sm outline-none hover:bg-fg/[0.05] focus-visible:bg-fg/[0.07]"

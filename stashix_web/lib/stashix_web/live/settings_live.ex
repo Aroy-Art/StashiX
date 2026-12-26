@@ -256,6 +256,7 @@ defmodule StashixWeb.SettingsLive do
         extended_book_info: User.ui_setting(assigns.current_user, "extended_book_info"),
         data_saver: User.ui_setting(assigns.current_user, "data_saver"),
         kind_switcher: User.ui_setting(assigns.current_user, "kind_switcher"),
+        card_actions: User.ui_setting(assigns.current_user, "card_actions"),
         collections_sidebar: User.ui_setting(assigns.current_user, "collections_sidebar"),
         home_collections: User.ui_setting(assigns.current_user, "home_collections")
       )
@@ -378,6 +379,53 @@ defmodule StashixWeb.SettingsLive do
                 />
               </div>
               <p class="mt-1 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
+              <p class="mt-1 text-xs text-muted">{blurb}</p>
+              <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
+            </label>
+          </form>
+        </.panel>
+      </.settings_row>
+
+      <.settings_row
+        title={gettext("Card actions")}
+        description={
+          gettext(
+            "How to reach the menu of a book or series card without a long press or a right click: with a button, or with the keyboard alone."
+          )
+        }
+      >
+        <.panel class="p-5 sm:p-6">
+          <form id="ui-settings-card-actions" phx-change="set_ui" class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md">
+            <label
+              :for={
+                {value, name, blurb} <- [
+                  {"button", gettext("Button"),
+                   gettext("A round ⋯ button on the cover, shown when you hover or tab to the card.")},
+                  {"hint", gettext("Keyboard"),
+                   gettext("No button. Screen readers say to press Shift+F10 or the Menu key on a card.")}
+                ]
+              }
+              class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
+            >
+              <input type="radio" name="card_actions" value={value} checked={@card_actions == value} class="sr-only" />
+              <%!-- A tiny cover, with the button in its corner or a key below it. --%>
+              <div class="pointer-events-none flex items-end gap-2 h-16" aria-hidden="true">
+                <div class="relative w-10 h-full rounded-sm bg-canvas ring-1 ring-edge">
+                  <div
+                    :if={value == "button"}
+                    class="absolute top-1 left-1 flex items-center justify-center w-4 h-4 rounded-full bg-raised ring-1 ring-ink"
+                  >
+                    <.icon name="lucide-ellipsis" class="w-3 h-3 text-ink" />
+                  </div>
+                </div>
+                <span
+                  :if={value == "hint"}
+                  class="px-1.5 py-0.5 rounded-sm bg-canvas ring-1 ring-ink font-mono text-[10px] leading-none text-ink"
+                >
+                  ⇧F10
+                </span>
+              </div>
+              <p class="mt-2 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
               <p class="mt-1 text-xs text-muted">{blurb}</p>
               <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
             </label>
@@ -545,27 +593,36 @@ defmodule StashixWeb.SettingsLive do
           >
             <div class="grid gap-4 sm:grid-cols-2">
               <.field
+                :let={f}
                 label={gettext("Display name")}
                 hint={gettext("Shown in the top bar instead of your username.")}
                 error={field_error(@form, :display_name)}
               >
-                <.text_input name="profile[display_name]" value={@form[:display_name].value} autocomplete="name" />
+                <.text_input name="profile[display_name]" value={@form[:display_name].value} autocomplete="name" {f} />
               </.field>
               <.field
+                :let={f}
                 label={gettext("Username")}
                 hint={gettext("What you sign in with.")}
                 required
                 error={field_error(@form, :username)}
               >
-                <.text_input name="profile[username]" value={@form[:username].value} required autocomplete="username" />
+                <.text_input
+                  name="profile[username]"
+                  value={@form[:username].value}
+                  required
+                  autocomplete="username"
+                  {f}
+                />
               </.field>
             </div>
             <.field
+              :let={f}
               label={gettext("Birth date")}
               error={field_error(@form, :birth_date)}
               class="sm:max-w-[calc(50%-0.5rem)]"
             >
-              <.text_input type="date" name="profile[birth_date]" value={@form[:birth_date].value} />
+              <.text_input type="date" name="profile[birth_date]" value={@form[:birth_date].value} {f} />
             </.field>
             <div class="pt-1">
               <.ink_button type="submit" size="md">{gettext("Save profile")}</.ink_button>
@@ -602,8 +659,8 @@ defmodule StashixWeb.SettingsLive do
               <.text_input type="password" name="current_password" required autocomplete="current-password" />
             </.field>
             <div class="grid gap-4 sm:grid-cols-2">
-              <.field label={gettext("New password")} hint={gettext("At least 8 characters.")}>
-                <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" />
+              <.field :let={f} label={gettext("New password")} hint={gettext("At least 8 characters.")}>
+                <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" {f} />
               </.field>
               <.field label={gettext("Repeat new password")}>
                 <.text_input
@@ -793,6 +850,7 @@ defmodule StashixWeb.SettingsLive do
               named
             />
             <.field
+              :let={f}
               :if={@opds_url}
               label={gettext("For a Kobo")}
               hint={
@@ -807,6 +865,7 @@ defmodule StashixWeb.SettingsLive do
                 name="kobo_url"
                 value={String.replace_suffix(@opds_url, "/opds/v1.2/catalog", "/kobo/" <> @new_app_password.password)}
                 label={gettext("Kobo address")}
+                describedby={f["aria-describedby"]}
               />
             </.field>
           </div>
@@ -967,6 +1026,7 @@ defmodule StashixWeb.SettingsLive do
   attr :label, :string, required: true, doc: "what is copied, for the copy button's name"
   attr :hinted, :boolean, default: false, doc: "an address_item hint describes it"
   attr :named, :boolean, default: false, doc: "no visible label: `label` names the box too"
+  attr :describedby, :string, default: nil, doc: "id of the text describing it, e.g. a field's hint"
 
   defp copy_input(assigns) do
     ~H"""
@@ -978,7 +1038,7 @@ defmodule StashixWeb.SettingsLive do
         readonly
         mono
         onfocus="this.select()"
-        aria-describedby={@hinted && "#{@id}-hint"}
+        aria-describedby={@describedby || (@hinted && "#{@id}-hint")}
         aria-label={@named && @label}
         class="flex-1 min-w-0"
       />

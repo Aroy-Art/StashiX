@@ -204,8 +204,8 @@ defmodule StashixWeb.BulkSelect do
           {ngettext("The book or series you picked goes in it.", "The %{count} you picked go in it.", length(@items))}
         </:description>
         <.form for={@creating} id={"#{@id}-new-form"} phx-submit="create" phx-target={@myself} class="space-y-4">
-          <.field label={gettext("Name")} error={field_error(@creating[:name])}>
-            <.text_input name="collection[name]" value={@creating[:name].value} required maxlength="120" autofocus />
+          <.field :let={f} label={gettext("Name")} error={field_error(@creating[:name])}>
+            <.text_input name="collection[name]" value={@creating[:name].value} required maxlength="120" autofocus {f} />
           </.field>
           <.dialog_footer>
             <.ink_button type="button" variant="ghost" size="md" phx-click="cancel_new" phx-target={@myself}>

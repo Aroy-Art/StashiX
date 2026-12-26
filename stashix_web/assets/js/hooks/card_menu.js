@@ -14,6 +14,11 @@
 // is set (BulkSelect ignores clicks then). On wide screens the panel sits
 // at the pointer, kept inside the window; on phones CSS makes it a sheet.
 // Esc, a click outside, scrolling the page or choosing an item closes it.
+//
+// From the keyboard: the card's "⋯" button ([data-card-menu-button], beside
+// the card link in media_card/1), or Shift+F10 / the Menu key on a card. Those
+// move focus to the first item, arrows walk the items, and closing puts focus
+// back where it came from.
 
 const HOLD = 500
 const SLOP = 10
@@ -53,22 +58,43 @@ const CardMenu = {
       const card = this.cardAt(e.target)
       if (!card) return
       e.preventDefault()
-      // Touch browsers send one at the end of their own long press.
+      // Touch browsers send one at the end of their own long press, and the
+      // keyboard one comes after onKey has opened the menu already.
       if (this.key === key(card)) return
       this.cancelHold()
-      if (e.clientX === 0 && e.clientY === 0) {
-        // From the keyboard: under the card's cover.
-        const r = card.getBoundingClientRect()
-        this.open(card, r.left + 12, r.top + Math.min(r.height, 120), true)
-      } else {
-        this.open(card, e.clientX, e.clientY)
-      }
+      if (e.clientX === 0 && e.clientY === 0) this.openUnder(card, card)
+      else this.open(card, e.clientX, e.clientY)
+    }
+    // The "⋯" button: opens its card's menu under itself, or closes it again.
+    this.onButton = (e) => {
+      const button = e.target instanceof Element && e.target.closest("[data-card-menu-button]")
+      const card = button?.parentElement?.querySelector("[data-select-id][data-select-type]")
+      if (!card) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (this.key === key(card)) return this.close(true)
+      if (this.key) this.close()
+      // detail is 0 for Enter or Space: then focus goes into the menu.
+      this.openUnder(card, button, e.detail === 0)
     }
     this.onKey = (e) => {
       if (this.key && e.key === "Escape" && !document.querySelector("dialog[open]")) {
         e.preventDefault()
         this.close(true)
+        return
       }
+      // Shift+F10 and the Menu key on a card or its button. Browsers mostly
+      // turn these into a contextmenu event too, but not all of them do.
+      if (!(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) return
+      const el = document.activeElement
+      const button = el?.closest?.("[data-card-menu-button]")
+      const card = button ? button.parentElement.querySelector("[data-select-id][data-select-type]") : this.cardAt(el)
+      if (!card) return
+      e.preventDefault()
+      if (this.key === key(card)) return
+      if (this.key) this.close()
+      this.cancelHold()
+      this.openUnder(card, button || card)
     }
     // Outside the panel: close, and don't let the click land underneath.
     // The click that ends a long press is swallowed too, but keeps it open.
@@ -97,6 +123,8 @@ const CardMenu = {
     window.addEventListener("pointercancel", this.cancelHold, true)
     window.addEventListener("contextmenu", this.onContextMenu, true)
     window.addEventListener("keydown", this.onKey)
+    // Before onOutside, which would close the menu the button just opened.
+    window.addEventListener("click", this.onButton, true)
     window.addEventListener("click", this.onOutside, true)
     window.addEventListener("scroll", this.onScroll, true)
     window.addEventListener("phx:navigate", this.onNavigate)
@@ -107,11 +135,13 @@ const CardMenu = {
     this.el.addEventListener("click", (e) => {
       const item = e.target.closest("[data-menu-item]")
       // After the item's own phx-click has gone out, which needs the item.
-      if (item && !item.hasAttribute("data-keep-open")) setTimeout(() => this.close())
+      // Keyboard and button users get focus back on the card.
+      if (item && !item.hasAttribute("data-keep-open")) setTimeout(() => this.close(true))
     })
     this.el.addEventListener("input", (e) => {
       if (e.target.matches("[data-menu-filter]")) this.filter(e.target.value)
     })
+    this.el.addEventListener("keydown", (e) => this.walk(e))
   },
 
   updated() {
@@ -128,6 +158,7 @@ const CardMenu = {
     window.removeEventListener("pointercancel", this.cancelHold, true)
     window.removeEventListener("contextmenu", this.onContextMenu, true)
     window.removeEventListener("keydown", this.onKey)
+    window.removeEventListener("click", this.onButton, true)
     window.removeEventListener("click", this.onOutside, true)
     window.removeEventListener("scroll", this.onScroll, true)
     window.removeEventListener("phx:navigate", this.onNavigate)
@@ -144,28 +175,67 @@ const CardMenu = {
     return this.el.querySelector("[data-card-menu-panel]")
   },
 
-  open(card, x, y, keyboard = false) {
+  // Below `anchor` (a card: under its cover), focus going into the menu.
+  openUnder(card, anchor, focus = true) {
+    const r = (anchor === card ? card.querySelector(".media-card-cover") || card : anchor).getBoundingClientRect()
+    const y = anchor === card ? r.top + Math.min(r.height, 120) : r.bottom + 4
+    this.open(card, anchor === card ? r.left + 12 : r.left, y, anchor, focus)
+  },
+
+  // `opener` gets focus back when the menu closes; `focus` moves focus to
+  // the first item once the menu is there.
+  open(card, x, y, opener = null, focus = !!opener) {
     this.key = key(card)
     this.openedAt = performance.now()
     this.point = {x, y}
-    this.opener = keyboard ? card : null
+    this.opener = opener
+    this.focusIn = focus
+    this.buttonOf(card)?.setAttribute("aria-expanded", "true")
     document.documentElement.setAttribute("data-card-menu", "")
     const [type, id] = [card.dataset.selectType, card.dataset.selectId]
     this.pushEventTo(this.el, "open", {type, id}, () => {
       if (this.key !== key(card)) return
       if (!this.panel()) return this.close(false, false)
       this.place()
-      if (this.opener) this.panel().querySelector("[data-menu-item]")?.focus({preventScroll: true})
+      if (this.focusIn) this.panel().querySelector("[data-menu-item]")?.focus({preventScroll: true})
     })
   },
 
   close(restoreFocus = false, push = true) {
     if (!this.key) return
+    const [type, id] = this.key.split(":")
+    const card = document.querySelector(`[data-select-type="${type}"][data-select-id="${id}"]`)
+    if (card) this.buttonOf(card)?.removeAttribute("aria-expanded")
     this.key = null
     document.documentElement.removeAttribute("data-card-menu")
-    if (restoreFocus && this.opener?.isConnected) this.opener.focus()
+    // Back to the button, or to the card once the button has gone (picking).
+    const back = [this.opener, this.opener && card].find((el) => el?.isConnected && el.checkVisibility?.() !== false)
+    if (restoreFocus && back) back.focus()
     this.opener = null
     if (push) this.pushEventTo(this.el, "close", {})
+  },
+
+  buttonOf(card) {
+    return card.parentElement?.querySelector(":scope > [data-card-menu-button]")
+  },
+
+  // Arrows, Home and End move between the menu's items; Tab still works.
+  walk(e) {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return
+    const panel = this.panel()
+    if (!panel?.contains(e.target)) return
+    if (e.target.matches("[data-menu-filter]") && (e.key === "Home" || e.key === "End")) return
+    const items = [...panel.querySelectorAll("[data-menu-item]")].filter((i) => !i.hidden && !i.disabled)
+    if (!items.length) return
+    e.preventDefault()
+    const at = items.indexOf(document.activeElement)
+    const to = {
+      ArrowDown: at + 1,
+      ArrowUp: at < 0 ? items.length - 1 : at - 1,
+      Home: 0,
+      End: items.length - 1,
+    }[e.key]
+    items[(to + items.length) % items.length].focus()
   },
 
   // Next to the pointer, inside the window; phones get the CSS sheet.

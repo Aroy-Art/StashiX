@@ -328,11 +328,11 @@ defmodule StashixWeb.Dev.UiLive do
 
       <.specimen title="Form controls" note="field, text_input, textarea, checkbox, toggle">
         <form phx-change="noop" class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl">
-          <.field label="Name" required hint="Shown on every cover.">
-            <.text_input name="name" value="Ink Patrol" />
+          <.field :let={f} label="Name" required hint="Shown on every cover.">
+            <.text_input name="name" value="Ink Patrol" {f} />
           </.field>
-          <.field label="Year" error="Must be a four-digit year.">
-            <.text_input name="year" value="20x1" inputmode="numeric" />
+          <.field :let={f} label="Year" error="Must be a four-digit year.">
+            <.text_input name="year" value="20x1" inputmode="numeric" {f} />
           </.field>
           <.field label="Summary" class="sm:col-span-2">
             <.textarea name="summary" rows={3} placeholder="Leave blank to inherit…" />

@@ -94,7 +94,8 @@ defmodule Stashix.Accounts.User do
     "library_kind" => "all",
     "kind_switcher" => "sidebar",
     "collections_sidebar" => "off",
-    "home_collections" => "on"
+    "home_collections" => "on",
+    "card_actions" => "button"
   }
   @ui_choices %{
     "library_kind" => ~w(all comics books),
@@ -104,7 +105,8 @@ defmodule Stashix.Accounts.User do
     "read_mark" => ~w(check stamp),
     "extended_book_info" => ~w(on off),
     "data_saver" => ~w(on off),
-    "theme" => ~w(system dark light)
+    "theme" => ~w(system dark light),
+    "card_actions" => ~w(button hint)
   }
 
   @doc "Allowed values per appearance setting."

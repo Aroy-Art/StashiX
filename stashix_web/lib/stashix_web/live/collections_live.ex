@@ -93,11 +93,17 @@ defmodule StashixWeb.CollectionsLive do
         on_close={JS.push("cancel_new")}
       >
         <.form for={@creating} id="new-collection-form" phx-change="validate_new" phx-submit="create" class="space-y-4">
-          <.field label={gettext("Name")} error={field_error(@creating, :name)}>
-            <.text_input name="collection[name]" value={@creating[:name].value} required maxlength="120" autofocus />
+          <.field :let={f} label={gettext("Name")} error={field_error(@creating, :name)}>
+            <.text_input name="collection[name]" value={@creating[:name].value} required maxlength="120" autofocus {f} />
           </.field>
-          <.field label={gettext("Description")} hint={gettext("Optional.")}>
-            <.textarea name="collection[description]" value={@creating[:description].value} rows="3" maxlength="4000" />
+          <.field :let={f} label={gettext("Description")} hint={gettext("Optional.")}>
+            <.textarea
+              name="collection[description]"
+              value={@creating[:description].value}
+              rows="3"
+              maxlength="4000"
+              {f}
+            />
           </.field>
           <.dialog_footer>
             <.ink_button type="button" variant="ghost" size="md" phx-click="cancel_new">{gettext("Cancel")}</.ink_button>

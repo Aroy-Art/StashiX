@@ -8,6 +8,7 @@
   class="flex h-screen h-dvh overflow-hidden bg-canvas text-fg"
   data-read-mark={user && Stashix.Accounts.User.ui_setting(user, "read_mark")}
   data-data-saver={user && Stashix.Accounts.User.ui_setting(user, "data_saver")}
+  data-card-actions={user && Stashix.Accounts.User.ui_setting(user, "card_actions")}
   data-mixed-kinds={assigns[:library_kind] == "all" and length(assigns[:library_kinds] || []) > 1}
 >
   <%!-- First tab stop: jump past the sidebar and top bar. --%>
@@ -278,6 +279,11 @@
               phx-debounce="200"
               phx-blur="navbar_search_clear"
               phx-hook="SearchNav"
+              phx-mounted={JS.ignore_attributes(["aria-activedescendant"])}
+              role="combobox"
+              aria-autocomplete="list"
+              aria-controls="navbar-search-results"
+              aria-expanded={to_string(navbar_query != "" && navbar_results != [])}
               placeholder={gettext("Search titles, series, publishers...")}
               aria-label={gettext("Search the library")}
               aria-keyshortcuts="Control+K Meta+K"
@@ -304,16 +310,25 @@
                 class="ink-menu fixed top-16 mt-2 left-2 right-3 z-50 sm:absolute sm:top-full sm:left-0 sm:right-0 p-1.5 rounded-md bg-raised ring-1 ring-edge"
                 onmousedown="event.preventDefault()"
               >
-                <div class="overflow-y-auto max-h-[480px]">
+                <div
+                  id="navbar-search-results"
+                  role="listbox"
+                  aria-label={gettext("Quick search results")}
+                  class="overflow-y-auto max-h-[480px]"
+                >
                   <%= for result <- navbar_results do %>
                     <.link
+                      id={"navbar-result-#{result.type}-#{result.id}"}
                       data-result
+                      role="option"
+                      tabindex="-1"
+                      phx-mounted={JS.ignore_attributes(["aria-selected"])}
                       navigate={
                         if result.type == :series,
                           do: ~p"/series/#{slug_param(result)}",
                           else: ~p"/book/#{slug_param(result)}"
                       }
-                      class="ink-menu-item flex items-center gap-3 px-2 py-1.5 rounded-sm text-sm text-fg-soft hover:bg-fg/[0.05] focus:bg-fg/[0.07] outline-none transition-colors"
+                      class="ink-menu-item flex items-center gap-3 px-2 py-1.5 rounded-sm text-sm text-fg-soft hover:bg-fg/[0.05] focus:bg-fg/[0.07] aria-selected:bg-fg/[0.08] aria-selected:text-fg outline-none transition-colors"
                     >
                       <div class="w-8 h-11 flex-shrink-0 rounded-sm overflow-hidden bg-raised">
                         <%= if result.cover do %>
@@ -323,6 +338,7 @@
                                 do: ~p"/api/series/#{result.id}/cover",
                                 else: ~p"/api/books/#{result.id}/cover"
                             }
+                            alt=""
                             class="w-full h-full object-cover"
                             loading="lazy"
                           />
@@ -559,5 +575,13 @@
       current_user={@current_user}
       access={@access}
     />
+    <%!-- What every card link is described by when its "⋯" button is off. --%>
+    <p
+      :if={user && Stashix.Accounts.User.ui_setting(user, "card_actions") == "hint"}
+      id="card-actions-hint"
+      class="sr-only"
+    >
+      {gettext("Press Shift+F10 or the Menu key for actions")}
+    </p>
   </div>
 </div>

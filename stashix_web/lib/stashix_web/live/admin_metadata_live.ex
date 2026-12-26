@@ -688,6 +688,7 @@ defmodule StashixWeb.AdminMetadataLive do
     >
       <div class="grid grid-cols-2 gap-4">
         <.field
+          :let={f}
           label={gettext("Auto-match threshold (%)")}
           hint={gettext("Minimum score to apply a match without review.")}
         >
@@ -698,9 +699,11 @@ defmodule StashixWeb.AdminMetadataLive do
             name="settings[auto_match_threshold]"
             phx-debounce="600"
             value={round(@settings["auto_match_threshold"] * 100)}
+            {f}
           />
         </.field>
         <.field
+          :let={f}
           label={gettext("Required lead (%)")}
           hint={gettext("How far ahead of the runner-up the best match must be.")}
         >
@@ -711,6 +714,7 @@ defmodule StashixWeb.AdminMetadataLive do
             name="settings[auto_match_margin]"
             phx-debounce="600"
             value={round(@settings["auto_match_margin"] * 100)}
+            {f}
           />
         </.field>
       </div>
@@ -740,6 +744,7 @@ defmodule StashixWeb.AdminMetadataLive do
             name="settings[cache_search_hours]"
             value={@settings["cache_search_hours"]}
             phx-debounce="600"
+            aria-describedby="settings-cache-hint"
           />
         </.field>
         <.field label={gettext("Cache issue/series details (days)")}>
@@ -749,9 +754,10 @@ defmodule StashixWeb.AdminMetadataLive do
             name="settings[cache_detail_days]"
             value={@settings["cache_detail_days"]}
             phx-debounce="600"
+            aria-describedby="settings-cache-hint"
           />
         </.field>
-        <p class="col-span-2 text-xs text-muted -mt-2">
+        <p id="settings-cache-hint" class="col-span-2 text-xs text-muted -mt-2">
           {gettext("Source responses are cached to save API requests. 0 disables caching.")}
         </p>
       </div>

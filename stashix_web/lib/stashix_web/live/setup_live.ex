@@ -123,26 +123,38 @@ defmodule StashixWeb.SetupLive do
       </:steps>
 
       <form :if={@step == :account} phx-submit="next" class="space-y-4">
-        <.field label={gettext("Email")} error={first_error(@account_errors, :email)}>
-          <.text_input type="email" name="email" value={@account_form[:email].value} required autofocus />
+        <.field :let={f} label={gettext("Email")} error={first_error(@account_errors, :email)}>
+          <.text_input type="email" name="email" value={@account_form[:email].value} required autofocus {f} />
         </.field>
-        <.field label={gettext("Username")} error={first_error(@account_errors, :username)}>
-          <.text_input name="username" value={@account_form[:username].value} required autocomplete="username" />
+        <.field :let={f} label={gettext("Username")} error={first_error(@account_errors, :username)}>
+          <.text_input
+            name="username"
+            value={@account_form[:username].value}
+            required
+            autocomplete="username"
+            {f}
+          />
         </.field>
         <.field
+          :let={f}
           label={gettext("Password")}
           hint={gettext("At least 8 characters.")}
           error={first_error(@account_errors, :password)}
         >
-          <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" />
+          <.text_input type="password" name="password" required minlength="8" autocomplete="new-password" {f} />
         </.field>
-        <.field label={gettext("Confirm password")} error={first_error(@account_errors, :password_confirmation)}>
+        <.field
+          :let={f}
+          label={gettext("Confirm password")}
+          error={first_error(@account_errors, :password_confirmation)}
+        >
           <.text_input
             type="password"
             name="password_confirmation"
             required
             minlength="8"
             autocomplete="new-password"
+            {f}
           />
         </.field>
         <.ink_button type="submit" class="w-full mt-2">
@@ -166,16 +178,18 @@ defmodule StashixWeb.SetupLive do
         <input type="hidden" name="password" value={@account_data["password"]} />
         <input :if={@skip_library} type="hidden" name="skip_library" value="true" />
 
-        <.field label={gettext("Library name")} error={first_error(@library_errors, :library_name)}>
+        <.field :let={f} label={gettext("Library name")} error={first_error(@library_errors, :library_name)}>
           <.text_input
             name="library_name"
             value={@library_form[:library_name].value}
             required
             autofocus
             placeholder={gettext("My Comics")}
+            {f}
           />
         </.field>
         <.field
+          :let={f}
           label={gettext("Library path")}
           hint={gettext("Absolute path to the folder containing your books.")}
           error={first_error(@library_errors, :library_path)}
@@ -187,6 +201,7 @@ defmodule StashixWeb.SetupLive do
             mono
             placeholder="/mnt/comics"
             phx-debounce="300"
+            {f}
           />
         </.field>
         <label

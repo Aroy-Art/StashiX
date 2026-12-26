@@ -17,7 +17,7 @@ defmodule StashixWeb.CoreComponents do
   import StashixWeb.SlugParam
   import StashixWeb.UI.Dialog, only: [dialog: 1, dialog_footer: 1]
   import StashixWeb.UI.Forms, only: [checkbox: 1]
-  import StashixWeb.UI.Ink, only: [eyebrow: 1, ink_button: 1, pill: 1, sticker: 1, progress_bar: 1]
+  import StashixWeb.UI.Ink, only: [eyebrow: 1, icon_button: 1, ink_button: 1, pill: 1, sticker: 1, progress_bar: 1]
   import StashixWeb.UI.Menu, only: [ink_menu: 1, ink_select: 1, menu_item: 1, menu_separator: 1]
 
   alias Phoenix.LiveView.JS
@@ -311,6 +311,12 @@ defmodule StashixWeb.CoreComponents do
     * `library_kind` — `:comics` or `:books`, marked in the top-right corner.
       The mark shows only while the layout carries `data-mixed-kinds`: the
       Comics/Books switcher is on All and both kinds are shown (see ink.css).
+
+  A card with a `select_id` gets a round "⋯" button over the cover's top-left
+  corner, beside the link rather than in it, that opens the card menu
+  (`StashixWeb.CardMenu`). It shows on hover or keyboard focus. With the
+  user's `card_actions` setting on `hint` the layout hides it and adds the
+  shared `#card-actions-hint` that the link is described by.
   """
   attr :navigate, :any, required: true
   attr :title, :string, required: true
@@ -349,120 +355,144 @@ defmodule StashixWeb.CoreComponents do
       |> assign(:read, is_number(assigns.progress) and assigns.progress >= 1.0)
       |> assign(:fallback_icon, if(assigns.type == :series, do: "lucide-book-copy", else: "lucide-book-open"))
       |> assign(:page_count_shown, assigns.type == :book and (assigns.page_count || 0) > 0)
+      |> assign(:badge_said, badge_said?(assigns.badge, [assigns.title, assigns.subtitle]))
 
     ~H"""
-    <.link
-      navigate={@navigate}
-      data-read-mark={@read_mark}
-      data-select-id={@select_id}
-      data-select-type={@select_id && @select_type}
-      class={["media-card group relative block min-w-0", @class]}
-    >
-      <div class="relative">
-        <span
-          :for={{url, depth} <- @stack |> Enum.take(2) |> Enum.with_index(1) |> Enum.reverse()}
-          class="media-card-fan"
-          data-depth={depth}
-          style={"--src: url('#{url}')"}
-          aria-hidden="true"
-        ></span>
-        <div class="media-card-cover @container relative aspect-[2/3] rounded-md overflow-hidden bg-raised ring-1 ring-edge">
-          <%!-- Ticked by the BulkSelect hook; shown only while picking (ink.css) --%>
-          <.checkbox
-            :if={@select_id}
-            form=""
-            class="media-card-tick absolute top-2 left-2 z-10 rounded-sm shadow-[0_1px_3px_rgb(0_0_0/0.45)]"
-            tabindex="-1"
+    <%!-- The actions button sits beside the link, never inside it (ink.css) --%>
+    <div class={["media-card-wrap relative block min-w-0", @class]}>
+      <.link
+        navigate={@navigate}
+        data-read-mark={@read_mark}
+        data-select-id={@select_id}
+        data-select-type={@select_id && @select_type}
+        aria-describedby={@select_id && "card-actions-hint"}
+        class="media-card group relative block min-w-0"
+      >
+        <div class="relative">
+          <span
+            :for={{url, depth} <- @stack |> Enum.take(2) |> Enum.with_index(1) |> Enum.reverse()}
+            class="media-card-fan"
+            data-depth={depth}
+            style={"--src: url('#{url}')"}
             aria-hidden="true"
-          />
-          <%= if @img_src do %>
-            <.blurhash_image
-              id={@cover_id}
-              src={@img_src}
-              alt=""
-              blurhash={@blurhash}
-              class="w-full h-full object-cover"
-              onerror="this.style.display='none';this.nextElementSibling?.style.setProperty('display','flex')"
+          ></span>
+          <div class="media-card-cover @container relative aspect-[2/3] rounded-md overflow-hidden bg-raised ring-1 ring-edge">
+            <%!-- Ticked by the BulkSelect hook; shown only while picking (ink.css) --%>
+            <.checkbox
+              :if={@select_id}
+              form=""
+              class="media-card-tick absolute top-2 left-2 z-10 rounded-sm shadow-[0_1px_3px_rgb(0_0_0/0.45)]"
+              tabindex="-1"
+              aria-hidden="true"
             />
-            <div class="w-full h-full hidden items-center justify-center text-muted">
-              <.icon name={@fallback_icon} class="w-8 h-8" />
+            <%= if @img_src do %>
+              <.blurhash_image
+                id={@cover_id}
+                src={@img_src}
+                alt=""
+                blurhash={@blurhash}
+                class="w-full h-full object-cover"
+                onerror="this.style.display='none';this.nextElementSibling?.style.setProperty('display','flex')"
+              />
+              <div class="w-full h-full hidden items-center justify-center text-muted">
+                <.icon name={@fallback_icon} class="w-8 h-8" />
+              </div>
+            <% else %>
+              <div class="w-full h-full flex items-center justify-center text-muted">
+                <.icon name={@fallback_icon} class="w-8 h-8" />
+              </div>
+            <% end %>
+
+            <div
+              :if={@read}
+              class="read-mark-stamp absolute inset-0 bg-canvas/45 pointer-events-none"
+              aria-hidden="true"
+            >
             </div>
-          <% else %>
-            <div class="w-full h-full flex items-center justify-center text-muted">
-              <.icon name={@fallback_icon} class="w-8 h-8" />
+            <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-gray-950/85 to-transparent pointer-events-none">
             </div>
-          <% end %>
 
-          <div
-            :if={@read}
-            class="read-mark-stamp absolute inset-0 bg-canvas/45 pointer-events-none"
-            aria-hidden="true"
-          >
-          </div>
-          <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-gray-950/85 to-transparent pointer-events-none">
-          </div>
+            <%!-- Hidden when the title already says it ("#2 – Paper Moon") --%>
+            <.sticker
+              :if={@badge}
+              size="xs"
+              tilt={false}
+              aria-hidden={@badge_said && "true"}
+              class={[
+                "absolute bottom-2 left-2 truncate",
+                if(@adult, do: "max-w-[calc(100%-3rem)]", else: "max-w-[calc(100%-1rem)]")
+              ]}
+            >
+              {@badge}
+            </.sticker>
+            <div class="absolute top-2 right-2 flex items-center gap-1">
+              <.page_tally :if={@badge && @page_count_shown} count={@page_count} />
+              <.kind_mark :if={@library_kind} kind={@library_kind} fit />
+            </div>
+            <div
+              :if={@adult or (!@badge && @page_count_shown)}
+              class={["absolute right-2 flex items-center gap-1", if(@adult, do: "bottom-1", else: "bottom-2")]}
+            >
+              <.page_tally :if={!@badge && @page_count_shown} count={@page_count} />
+              <.adult_mark :if={@adult} />
+            </div>
 
-          <.sticker
-            :if={@badge}
-            size="xs"
-            tilt={false}
-            class={[
-              "absolute bottom-2 left-2 truncate",
-              if(@adult, do: "max-w-[calc(100%-3rem)]", else: "max-w-[calc(100%-1rem)]")
-            ]}
-          >
-            {@badge}
-          </.sticker>
-          <div class="absolute top-2 right-2 flex items-center gap-1">
-            <.page_tally :if={@badge && @page_count_shown} count={@page_count} />
-            <.kind_mark :if={@library_kind} kind={@library_kind} fit />
-          </div>
-          <div
-            :if={@adult or (!@badge && @page_count_shown)}
-            class={["absolute right-2 flex items-center gap-1", if(@adult, do: "bottom-1", else: "bottom-2")]}
-          >
-            <.page_tally :if={!@badge && @page_count_shown} count={@page_count} />
-            <.adult_mark :if={@adult} />
-          </div>
+            <span
+              :if={@read}
+              class="read-mark-check absolute top-2 left-2 flex items-center justify-center w-6 h-6 rounded-full bg-green-500 text-white ring-2 ring-canvas/70 shadow-[0_2px_6px_rgb(0_0_0/0.6)]"
+              title={gettext("Read")}
+            >
+              <.icon name="lucide-check" class="w-3.5 h-3.5 stroke-[3]" />
+            </span>
+            <span
+              :if={@read}
+              aria-hidden="true"
+              class="read-mark-stamp read-stamp absolute top-[14%] left-1/2 px-2 pt-0.5 border-[3px] border-ink rounded-sm bg-canvas/60 text-ink font-display font-black uppercase text-xl leading-none"
+            >
+              {gettext("Read")}
+            </span>
 
-          <span
-            :if={@read}
-            class="read-mark-check absolute top-2 left-2 flex items-center justify-center w-6 h-6 rounded-full bg-green-500 text-white ring-2 ring-canvas/70 shadow-[0_2px_6px_rgb(0_0_0/0.6)]"
-            title={gettext("Read")}
-          >
-            <.icon name="lucide-check" class="w-3.5 h-3.5 stroke-[3]" />
-          </span>
-          <span
-            :if={@read}
-            aria-hidden="true"
-            class="read-mark-stamp read-stamp absolute top-[14%] left-1/2 px-2 pt-0.5 border-[3px] border-ink rounded-sm bg-canvas/60 text-ink font-display font-black uppercase text-xl leading-none"
-          >
-            {gettext("Read")}
-          </span>
-
-          <.progress_bar
-            :if={@progress}
-            value={@progress}
-            rounded={false}
-            track="bg-canvas/70"
-            class="absolute bottom-0 inset-x-0 h-1"
-          />
+            <.progress_bar
+              :if={@progress}
+              value={@progress}
+              rounded={false}
+              track="bg-canvas/70"
+              class="absolute bottom-0 inset-x-0 h-1"
+            />
+          </div>
         </div>
-      </div>
-      <div class="pt-2 px-0.5">
-        <p class="text-[13px] leading-snug font-semibold text-fg-soft group-hover:text-fg transition-colors line-clamp-2">
-          {@title}
-        </p>
-        <p :if={@subtitle} class="mt-0.5 text-xs text-muted tabular-nums">{@subtitle}</p>
-        <%!-- The marks on the cover are hidden from screen readers; say it once here --%>
-        <span :if={@read} class="sr-only">{gettext("Read")}</span>
-        <span :if={@progress && !@read && @progress > 0} class="sr-only">
-          {gettext("%{percent}% read", percent: round(@progress * 100))}
-        </span>
-      </div>
-    </.link>
+        <div class="pt-2 px-0.5">
+          <p class="text-[13px] leading-snug font-semibold text-fg-soft group-hover:text-fg transition-colors line-clamp-2">
+            {@title}
+          </p>
+          <p :if={@subtitle} class="mt-0.5 text-xs text-muted tabular-nums">{@subtitle}</p>
+          <%!-- The marks on the cover are hidden from screen readers; say it once here --%>
+          <span :if={@read} class="sr-only">{gettext("Read")}</span>
+          <span :if={@progress && !@read && @progress > 0} class="sr-only">
+            {gettext("%{percent}% read", percent: round(@progress * 100))}
+          </span>
+        </div>
+      </.link>
+      <%!-- Opens the card menu (CardMenu hook). Shows on hover or focus; the
+           layout's data-card-actions="hint" swaps it for a keyboard hint. --%>
+      <.icon_button
+        :if={@select_id}
+        type="button"
+        icon="lucide-ellipsis"
+        label={gettext("Actions for %{title}", title: @title)}
+        aria-haspopup="menu"
+        data-card-menu-button
+        class="media-card-actions absolute top-1 left-1 z-20 !bg-raised/90 hover:!bg-raised ring-1 ring-edge shadow-[0_1px_3px_rgb(0_0_0/0.45)]"
+      />
+    </div>
     """
   end
+
+  # Whether a card's sticker only repeats its title or subtitle.
+  defp badge_said?(badge, texts) when is_binary(badge),
+    do: Enum.any?(texts, &(is_binary(&1) and String.contains?(&1, badge)))
+
+  defp badge_said?(_badge, _texts), do: false
 
   attr :count, :integer, required: true
   attr :class, :string, default: nil

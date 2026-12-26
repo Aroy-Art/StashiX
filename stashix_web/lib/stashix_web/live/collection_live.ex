@@ -324,11 +324,17 @@ defmodule StashixWeb.CollectionLive do
         on_close={JS.push("cancel_edit")}
       >
         <.form for={@editing} id="edit-collection-form" phx-change="validate_edit" phx-submit="save_edit" class="space-y-4">
-          <.field label={gettext("Name")} error={field_error(@editing, :name)}>
-            <.text_input name="collection[name]" value={@editing[:name].value} required maxlength="120" />
+          <.field :let={f} label={gettext("Name")} error={field_error(@editing, :name)}>
+            <.text_input name="collection[name]" value={@editing[:name].value} required maxlength="120" {f} />
           </.field>
-          <.field label={gettext("Description")} hint={gettext("Optional.")}>
-            <.textarea name="collection[description]" value={@editing[:description].value} rows="4" maxlength="4000" />
+          <.field :let={f} label={gettext("Description")} hint={gettext("Optional.")}>
+            <.textarea
+              name="collection[description]"
+              value={@editing[:description].value}
+              rows="4"
+              maxlength="4000"
+              {f}
+            />
           </.field>
           <.field label={gettext("Opens sorted by")}>
             <.ink_select

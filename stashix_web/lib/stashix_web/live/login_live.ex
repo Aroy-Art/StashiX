@@ -54,6 +54,7 @@ defmodule StashixWeb.LoginLive do
     <.cover_page heading={gettext("Sign in")} issue="#1">
       <p
         :if={@error}
+        id="login-error"
         role="alert"
         class="mb-4 px-3 py-2 border-l-4 border-red-500 bg-red-500/10 text-sm font-medium text-danger"
       >
@@ -77,10 +78,19 @@ defmodule StashixWeb.LoginLive do
             autofocus
             autocomplete="username"
             placeholder="you@example.com"
+            aria-invalid={@error && "true"}
+            aria-describedby={@error && "login-error"}
           />
         </.field>
         <.field label={gettext("Password")}>
-          <.text_input type="password" name="password" required autocomplete="current-password" />
+          <.text_input
+            type="password"
+            name="password"
+            required
+            autocomplete="current-password"
+            aria-invalid={@error && "true"}
+            aria-describedby={@error && "login-error"}
+          />
         </.field>
         <.ink_button type="submit" class="w-full mt-2">
           <.icon name="lucide-book-open" class="w-4 h-4" /> {gettext("Open the box")}

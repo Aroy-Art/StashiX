@@ -401,29 +401,39 @@ Hooks.CopyValue = {
   destroyed() { clearTimeout(this.timer) }
 }
 
+// Quick-search combobox (ARIA 1.2 pattern): focus stays in the input, the
+// highlighted option is exposed via aria-activedescendant + aria-selected.
+// aria-expanded is server-rendered; both client-owned attributes are kept out
+// of LiveView patches with JS.ignore_attributes and re-synced on every patch.
 Hooks.SearchNav = {
   mounted() {
-    this.activeIndex = -1
+    this.activeId = null
 
     this.onKeydown = (e) => {
-      const items = Array.from(this.el.parentElement?.querySelectorAll('a[data-result]') ?? [])
+      const items = this.options()
+      const idx = items.findIndex(el => el.id === this.activeId)
 
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         if (items.length === 0) return
         e.preventDefault()
         const next = e.key === 'ArrowDown'
-          ? Math.min(this.activeIndex + 1, items.length - 1)
-          : Math.max(this.activeIndex - 1, -1)
-        this.setActive(next, items)
-      } else if (e.key === 'Enter' && this.activeIndex >= 0 && items[this.activeIndex]) {
+          ? Math.min(idx + 1, items.length - 1)
+          : Math.max(idx - 1, -1)
+        this.setActive(items[next]?.id ?? null)
+      } else if (e.key === 'Enter' && idx >= 0) {
         e.preventDefault()
-        window.location.href = items[this.activeIndex].href
+        // click() so LiveView follows the navigate link without a full reload
+        items[idx].click()
       } else if (e.key === 'Escape') {
-        this.activeIndex = -1
-        this.el.blur()
+        if (idx >= 0) {
+          // first Escape drops the highlight, the next one closes (blur clears)
+          e.preventDefault()
+          this.setActive(null)
+        } else {
+          this.el.blur()
+        }
       } else {
-        this.activeIndex = -1
-        items.forEach(el => this.clearActive(el))
+        this.setActive(null)
       }
     }
 
@@ -441,31 +451,52 @@ Hooks.SearchNav = {
       }
     }
 
+    // The results list is patched as a sibling of the input, which doesn't
+    // fire updated() here, so watch it to drop a highlight that vanished.
+    this.observer = new MutationObserver(() => this.sync())
+    if (this.el.parentElement) {
+      this.observer.observe(this.el.parentElement, { childList: true, subtree: true })
+    }
+
     this.el.addEventListener('keydown', this.onKeydown)
     window.addEventListener('keydown', this.onGlobalKeydown)
   },
 
+  updated() { this.sync() },
+
   destroyed() {
+    this.observer?.disconnect()
     this.el.removeEventListener('keydown', this.onKeydown)
     window.removeEventListener('keydown', this.onGlobalKeydown)
   },
 
-  setActive(idx, items) {
-    items.forEach((el, i) => {
-      if (i === idx) {
-        el.style.backgroundColor = 'rgb(31 41 55)'
-        el.style.color = '#fff'
-      } else {
-        this.clearActive(el)
-      }
-    })
-    this.activeIndex = idx
-    if (idx >= 0 && items[idx]) items[idx].scrollIntoView({ block: 'nearest' })
+  options() {
+    return Array.from(this.el.parentElement?.querySelectorAll('a[data-result]') ?? [])
   },
 
-  clearActive(el) {
-    el.style.backgroundColor = ''
-    el.style.color = ''
+  setActive(id) {
+    this.activeId = id
+    const active = this.sync()
+    if (active) active.scrollIntoView({ block: 'nearest' })
+  },
+
+  // Re-apply the highlight to the current DOM; returns the active option.
+  sync() {
+    const items = this.options()
+    const active = items.find(el => el.id === this.activeId) ?? null
+    if (!active) this.activeId = null
+    items.forEach(el => {
+      const selected = String(el === active)
+      if (el.getAttribute('aria-selected') !== selected) el.setAttribute('aria-selected', selected)
+    })
+    if (active) {
+      if (this.el.getAttribute('aria-activedescendant') !== active.id) {
+        this.el.setAttribute('aria-activedescendant', active.id)
+      }
+    } else if (this.el.hasAttribute('aria-activedescendant')) {
+      this.el.removeAttribute('aria-activedescendant')
+    }
+    return active
   }
 }
 

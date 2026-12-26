@@ -464,6 +464,36 @@
   -webkit-user-drag: none;
 }
 
+/* The card's "⋯" actions button (media_card/1): see-through until the card is
+   hovered or something in it has keyboard focus. Faded, not display:none, so
+   phone screen readers still reach it; a tap on a touch screen's bare corner
+   still opens the card. data-card-actions="hint" on the layout drops it. */
+.media-card-actions {
+  opacity: 0;
+  transition:
+    opacity 120ms ease,
+    background-color 150ms ease;
+}
+.media-card-wrap:hover .media-card-actions,
+.media-card-wrap:has(:focus-visible) .media-card-actions,
+.media-card-actions[aria-expanded="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .media-card-wrap:not(:focus-within) .media-card-actions {
+    pointer-events: none;
+  }
+}
+[data-card-actions="hint"] .media-card-actions,
+html[data-bulk] .media-card-actions {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .media-card-actions {
+    transition: none;
+  }
+}
+
 /* Which read mark shows. A finished card carries both; the user's choice sits
    on the layout as data-read-mark, and a card can force one with its own. */
 .read-mark-stamp {
