@@ -967,42 +967,59 @@ defmodule StashixWeb.SettingsLive do
       )
 
     ~H"""
-    <.panel variant="indicia">
-      <.stat_list class="px-6 py-5">
-        <.stat label={gettext("Version")}>{@version}</.stat>
-        <.stat label={gettext("License")}>AGPL-3.0-or-later</.stat>
-      </.stat_list>
-    </.panel>
+    <div class="divide-y divide-fg/10">
+      <.settings_row title={gettext("This server")} description={gettext("The StashiX build running here.")}>
+        <.panel variant="indicia">
+          <.stat_list class="px-5 sm:px-6 py-5">
+            <.stat label={gettext("Version")}>{@version}</.stat>
+            <.stat label={gettext("License")}>AGPL-3.0-or-later</.stat>
+          </.stat_list>
+        </.panel>
+      </.settings_row>
 
-    <.section title={gettext("Source code")}>
-      <p class="max-w-xl -mt-1 text-sm text-muted">
-        <.rich_text text={
-          gettext(
-            "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}.",
-            license: rich_marker("license"),
-            source: rich_marker("source")
-          )
-        }>
-          <:part name="license">
-            <a
-              href="https://www.gnu.org/licenses/agpl-3.0.html"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="underline underline-offset-4 hover:text-fg"
-            >{gettext("GNU Affero General Public License")}</a>
-          </:part>
-          <:part name="source">
-            <a
-              id="source-link"
-              href={@source_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="underline underline-offset-4 hover:text-fg"
-            >{@source_url}</a>
-          </:part>
-        </.rich_text>
-      </p>
-    </.section>
+      <.settings_row title={gettext("Source code")}>
+        <:note>
+          <.rich_text text={
+            gettext(
+              "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is linked here.",
+              license: rich_marker("license")
+            )
+          }>
+            <:part name="license">
+              <a
+                href="https://www.gnu.org/licenses/agpl-3.0.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline underline-offset-4 decoration-fg/25 hover:text-fg hover:decoration-fg transition-colors"
+              >{gettext("GNU Affero General Public License")}</a>
+            </:part>
+          </.rich_text>
+        </:note>
+        <.panel>
+          <a
+            id="source-link"
+            href={@source_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex items-center gap-3.5 px-5 sm:px-6 py-3.5 rounded-lg hover:bg-fg/5 transition-colors"
+          >
+            <span class="flex items-center justify-center w-9 h-9 rounded-full bg-fg/5 text-fg-soft shrink-0">
+              <.icon name="lucide-code-xml" class="w-4 h-4" />
+            </span>
+            <span class="flex-1 min-w-0">
+              <span class="block font-display font-bold uppercase text-lg leading-tight tracking-wide text-fg">
+                {gettext("Browse the source")}
+              </span>
+              <span class="block text-xs text-muted break-all">{@source_url}</span>
+            </span>
+            <.icon
+              name="lucide-arrow-up-right"
+              class="w-4 h-4 shrink-0 text-muted group-hover:text-fg transition-colors"
+            />
+          </a>
+        </.panel>
+      </.settings_row>
+    </div>
     """
   end
 end
