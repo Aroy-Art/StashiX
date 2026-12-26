@@ -148,16 +148,18 @@ defmodule StashixWeb.DownloadController do
   defp filter_formats(files, nil), do: files
   defp filter_formats(files, formats), do: Enum.filter(files, &(&1.format in formats))
 
+  @doc false
   # A single file is sent as itself, more than one as `zip_name`.zip.
-  defp send_files(conn, [], _zip_name), do: not_found(conn)
+  # Also used by StashixWeb.ShareController.
+  def send_files(conn, [], _zip_name), do: not_found(conn)
 
-  defp send_files(conn, [file], _zip_name) do
+  def send_files(conn, [file], _zip_name) do
     if File.regular?(file.path),
       do: send_download(conn, {:file, file.path}, filename: Path.basename(file.path)),
       else: not_found(conn)
   end
 
-  defp send_files(conn, files, zip_name) do
+  def send_files(conn, files, zip_name) do
     case files |> entry_names() |> ZipStream.plan() do
       [] -> not_found(conn)
       entries -> send_zip(conn, entries, safe_name(zip_name) <> ".zip")

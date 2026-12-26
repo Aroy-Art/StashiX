@@ -27,6 +27,7 @@ import {LiveSocket} from "phoenix_live_view"
 import topbar from "../vendor/topbar"
 import "../vendor/blurhash"
 import InkMenu from "./hooks/ink_menu.js"
+import InkDatePicker from "./hooks/ink_date_picker.js"
 import InkDialog from "./hooks/ink_dialog.js"
 import Shelf from "./hooks/shelf.js"
 import LocalTime from "./hooks/local_time.js"
@@ -40,7 +41,7 @@ import CardMenu from "./hooks/card_menu.js"
 import Lightbox from "./hooks/lightbox.js"
 import {exitReader} from "./reader_exit.js"
 
-let Hooks = { InkMenu, InkDialog, Shelf, LocalTime, ClampText, PdfReader, EpubReader, ImageAnnotations, SortableList, BulkSelect, CardMenu, Lightbox }
+let Hooks = { InkMenu, InkDatePicker, InkDialog, Shelf, LocalTime, ClampText, PdfReader, EpubReader, ImageAnnotations, SortableList, BulkSelect, CardMenu, Lightbox }
 
 // Below lg the sidebar is an off-canvas drawer. While closed it is `inert`, so
 // its links are neither tabbable nor read out; from lg up it is always shown
@@ -1456,7 +1457,8 @@ if (window.__stashixBooted) {
   let csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
   let liveSocket = new LiveSocket("/live", Socket, {
     longPollFallbackMs: 10000,
-    params: {_csrf_token: csrfToken},
+    // tz_offset: minutes east of UTC, for dates picked in the browser (share links).
+    params: {_csrf_token: csrfToken, tz_offset: -new Date().getTimezoneOffset()},
     hooks: Hooks
   })
 

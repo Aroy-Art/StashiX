@@ -73,11 +73,16 @@ defmodule StashixWeb.CollectionPicker do
   def render(assigns) do
     ~H"""
     <div id={@id} class="self-stretch flex">
-      <.ink_menu id={"#{@id}-menu"} align="start" class="self-stretch" panel_class="w-72 max-w-[calc(100vw-2rem)]">
-        <:trigger class={[text_link_class("ink"), "h-full"]} label={gettext("Add to a collection")}>
+      <.ink_menu
+        id={"#{@id}-menu"}
+        align="start"
+        class="self-stretch max-sm:w-full"
+        panel_class="w-72 max-w-[calc(100vw-2rem)]"
+      >
+        <:trigger class={[text_link_class("action"), "h-full"]} label={gettext("Add to a collection")}>
           <.icon name="lucide-gallery-vertical-end" class="w-4 h-4" />
-          <span class="hidden sm:inline">{gettext("Collection")}</span>
-          <.icon name="lucide-chevron-down" class="w-3.5 h-3.5 -ml-1" />
+          <span>{gettext("Collection")}</span>
+          <.icon name="lucide-chevron-down" class="w-3.5 h-3.5 -ml-1 max-sm:hidden" />
         </:trigger>
         <.menu_label>{gettext("Add “%{title}” to…", title: @title)}</.menu_label>
         <.menu_filter :if={@collections != []} placeholder={gettext("Find a collection")} />

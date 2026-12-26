@@ -89,13 +89,16 @@ defmodule StashixWeb.SeriesLive do
        age_ratings: @age_ratings,
        file_formats: Library.series_file_formats(socket.assigns.access, series.id),
        can_download: Stashix.Library.Access.can_download?(socket.assigns.access, series.library_id),
+       can_share: Stashix.Shares.can_share?(socket.assigns.current_user, socket.assigns.access, series),
        download_formats: nil
      )}
   end
 
   @impl true
-  def handle_params(params, _uri, socket) do
+  def handle_params(params, uri, socket) do
     socket = assign(socket, show_edit_dialog: params["edit"] == "true" && socket.assigns.current_user.role == :admin)
+    # Share links use the address the page was opened on.
+    socket = assign(socket, base_url: %{URI.parse(uri) | path: nil, query: nil, fragment: nil} |> URI.to_string())
 
     socket =
       assign(socket,
@@ -826,7 +829,7 @@ defmodule StashixWeb.SeriesLive do
             <%= if @continue_book do %>
               <% has_progress = (@progress_map[@continue_book.id] || 0) > 0 %>
               <%!-- Same shape as the book page: secondary read options live in the split menu --%>
-              <.split_button navigate={~p"/read/#{@continue_book}"}>
+              <.split_button navigate={~p"/read/#{@continue_book}"} class={split_full_on_phone()}>
                 <.icon name="lucide-play" class="w-4 h-4" />
                 {if has_progress, do: gettext("Continue"), else: gettext("Start Reading")}
                 <span :if={lbl = Formatters.book_number_label(@continue_book, volume_counts)} class="text-ink">{lbl}</span>
@@ -849,37 +852,48 @@ defmodule StashixWeb.SeriesLive do
                 </:aside>
               </.split_button>
             <% end %>
-            <%!-- One format downloads straight away; several open a picker --%>
-            <.text_link
-              :if={@can_download && length(@file_formats) == 1}
-              id="series-download"
-              tone="ink"
-              href={~p"/api/series/#{@series.id}/download"}
-              download
-              aria-label={gettext("Download")}
-            >
-              <.icon name="lucide-download" class="w-4 h-4" />
-              <span class="hidden sm:inline">{gettext("Download")}</span>
-            </.text_link>
-            <.text_link
-              :if={@can_download && length(@file_formats) > 1}
-              id="series-download"
-              tone="ink"
-              type="button"
-              phx-click="open_download_dialog"
-              aria-label={gettext("Download…")}
-            >
-              <.icon name="lucide-download" class="w-4 h-4" />
-              <span class="hidden sm:inline">{gettext("Download…")}</span>
-            </.text_link>
-            <.live_component
-              module={StashixWeb.CollectionPicker}
-              id="collection-picker"
-              item={{:series, @series.id}}
-              title={@series.name}
-              current_user={@current_user}
-              access={@access}
-            />
+            <.action_bar>
+              <%!-- One format downloads straight away; several open a picker --%>
+              <.text_link
+                :if={@can_download && length(@file_formats) == 1}
+                id="series-download"
+                tone="action"
+                href={~p"/api/series/#{@series.id}/download"}
+                download
+              >
+                <.icon name="lucide-download" class="w-4 h-4" />
+                {gettext("Download")}
+              </.text_link>
+              <.text_link
+                :if={@can_download && length(@file_formats) > 1}
+                id="series-download"
+                tone="action"
+                type="button"
+                phx-click="open_download_dialog"
+              >
+                <.icon name="lucide-download" class="w-4 h-4" />
+                {gettext("Download…")}
+              </.text_link>
+              <.live_component
+                module={StashixWeb.CollectionPicker}
+                id="collection-picker"
+                item={{:series, @series.id}}
+                title={@series.name}
+                current_user={@current_user}
+                access={@access}
+              />
+              <.live_component
+                :if={@can_share}
+                module={StashixWeb.ShareButton}
+                id="share-button"
+                item={@series}
+                title={@series.name}
+                current_user={@current_user}
+                access={@access}
+                base_url={@base_url}
+                utc_offset={@utc_offset}
+              />
+            </.action_bar>
           </div>
         </div>
       </header>

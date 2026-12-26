@@ -102,6 +102,27 @@ defmodule StashixWeb.UI.Ink do
     """
   end
 
+  @doc """
+  The secondary actions beside a page's `split_button/1`. On a phone the
+  split button takes the full width and these sit in an even row beneath it,
+  icon over label (give each `tone="action"`, or `text_link_class("action")`
+  for a menu trigger). From `sm` up the wrapper vanishes and they flow in the
+  surrounding row as before.
+  """
+  attr :class, :any, default: nil
+  slot :inner_block, required: true
+
+  def action_bar(assigns) do
+    ~H"""
+    <div class={["flex max-sm:w-full max-sm:*:flex-1 max-sm:*:justify-center sm:contents", @class]}>
+      {render_slot(@inner_block)}
+    </div>
+    """
+  end
+
+  @doc "Class for a `split_button/1` in a row with an `action_bar/1`: full width on phones."
+  def split_full_on_phone, do: "max-sm:w-full max-sm:[&>:first-child]:flex-1 max-sm:[&>:first-child]:justify-center"
+
   @doc "Class for the right half of a `split_button/1`."
   def split_aside_class,
     do:
@@ -130,9 +151,12 @@ defmodule StashixWeb.UI.Ink do
   Underlined inline action. `accent` has the heavy violet underline used for
   "Show all" / "Clear all"; `subtle` is a thin white one for secondary links;
   `ink` is a secondary link that should still catch the eye (Download): a
-  heavy aqua bar level with the bottom of the button next to it.
+  heavy aqua bar level with the bottom of the button next to it. `action` is
+  `ink` for the actions beside a page's main button (Download, Collection,
+  Share): inside an `action_bar/1` on a phone it stacks its icon over its
+  label and fills an equal share of the row.
   """
-  attr :tone, :string, default: "accent", values: ~w(accent subtle ink)
+  attr :tone, :string, default: "accent", values: ~w(accent subtle ink action)
   attr :class, :any, default: nil
   attr :rest, :global, include: @link_attrs ++ @button_attrs
   slot :inner_block, required: true
@@ -152,6 +176,12 @@ defmodule StashixWeb.UI.Ink do
   def text_link_class("ink"),
     do:
       "relative inline-flex items-center gap-2 self-stretch mx-3 py-1 text-sm font-medium text-fg-soft hover:text-fg transition-colors after:absolute after:-inset-x-2 after:-bottom-0.5 after:h-1 after:rounded-full after:bg-pop after:transition-[left,right] hover:after:-inset-x-3"
+
+  def text_link_class("action"),
+    do: [
+      text_link_class("ink"),
+      "max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:mx-0 max-sm:w-full max-sm:text-xs"
+    ]
 
   def text_link_class(tone),
     do: [

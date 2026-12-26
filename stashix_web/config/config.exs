@@ -35,7 +35,8 @@ config :stashix, Oban,
     {Oban.Plugins.Cron,
      crontab: [
        {"17 4 * * *", Stashix.Metadata.Workers.PruneCacheWorker},
-       {"27 4 * * *", Stashix.Media.Workers.PruneRenderCacheWorker}
+       {"27 4 * * *", Stashix.Media.Workers.PruneRenderCacheWorker},
+       {"37 4 * * *", Stashix.Shares.PruneWorker}
      ]}
   ]
 

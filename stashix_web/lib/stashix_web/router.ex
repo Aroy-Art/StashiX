@@ -204,6 +204,13 @@ defmodule StashixWeb.Router do
     get "/metadata/image", MetadataImageController, :show
   end
 
+  # The cover and files behind a share link; the token is the permission.
+  scope "/share", StashixWeb do
+    get "/:token/cover", ShareController, :cover
+    get "/:token/files/:file_id", ShareController, :file
+    get "/:token/download", ShareController, :download
+  end
+
   # Posted by a browser form, so it needs the CSRF token.
   scope "/api", StashixWeb do
     pipe_through [:media, :csrf]
@@ -266,6 +273,8 @@ defmodule StashixWeb.Router do
 
     live "/login", LoginLive, :index
     live "/setup", SetupLive, :index
+    # A share link; no account needed (see Stashix.Shares).
+    live "/share/:token", ShareLive, :show
 
     post "/login", SessionController, :create
     post "/setup", SessionController, :setup
@@ -300,6 +309,7 @@ defmodule StashixWeb.Router do
     live "/admin/libraries", AdminLive, :libraries
     live "/admin/cleanup", AdminLive, :cleanup
     live "/admin/publishers", AdminLive, :publishers
+    live "/admin/shares", AdminLive, :shares
     live "/admin/health", AdminHealthLive, :health
     live "/admin/metadata", AdminMetadataLive, :metadata_sources
     live "/admin/metadata/settings", AdminMetadataLive, :metadata_settings

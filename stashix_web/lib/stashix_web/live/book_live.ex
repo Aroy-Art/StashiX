@@ -51,6 +51,7 @@ defmodule StashixWeb.BookLive do
        volume_counts: volume_counts,
        selected_file: selected_file,
        can_download: Stashix.Library.Access.can_download?(socket.assigns.access, book.library_id),
+       can_share: Stashix.Shares.can_share?(socket.assigns.current_user, socket.assigns.access, book),
        scanning: false,
        show_admin_menu: false,
        sources_ready: socket.assigns.current_user.role == :admin && Stashix.Metadata.Sources.any_ready?(),
@@ -71,13 +72,15 @@ defmodule StashixWeb.BookLive do
     do: access |> Library.list_book_covers(book.id) |> cover_slides(~p"/api/books/#{book.id}/covers")
 
   @impl true
-  def handle_params(params, _uri, socket) do
+  def handle_params(params, uri, socket) do
     admin = socket.assigns.current_user.role == :admin
 
     socket =
       assign(socket,
         show_edit_dialog: params["edit"] == "true" && admin,
-        show_identify_dialog: params["identify"] == "true" && admin
+        show_identify_dialog: params["identify"] == "true" && admin,
+        # Share links use the address the page was opened on.
+        base_url: %{URI.parse(uri) | path: nil, query: nil, fragment: nil} |> URI.to_string()
       )
 
     {:noreply, socket}
@@ -434,14 +437,9 @@ defmodule StashixWeb.BookLive do
     assigns = assign(assigns, file: file)
 
     ~H"""
-    <.text_link
-      tone="ink"
-      href={~p"/api/books/#{@book.id}/download?#{[formats: @file.format]}"}
-      download
-      aria-label={gettext("Download")}
-    >
+    <.text_link tone="action" href={~p"/api/books/#{@book.id}/download?#{[formats: @file.format]}"} download>
       <.icon name="lucide-download" class="w-4 h-4" />
-      <span class="hidden sm:inline">{gettext("Download")}</span>
+      {gettext("Download")}
     </.text_link>
     """
   end
@@ -449,10 +447,10 @@ defmodule StashixWeb.BookLive do
   defp download_button(assigns) do
     ~H"""
     <.ink_menu id="download-menu" align="start" class="self-stretch">
-      <:trigger class={[text_link_class("ink"), "h-full"]} label={gettext("Download")}>
+      <:trigger class={[text_link_class("action"), "h-full"]}>
         <.icon name="lucide-download" class="w-4 h-4" />
-        <span class="hidden sm:inline">{gettext("Download")}</span>
-        <.icon name="lucide-chevron-down" class="w-3.5 h-3.5 -ml-1" />
+        {gettext("Download")}
+        <.icon name="lucide-chevron-down" class="w-3.5 h-3.5 -ml-1 max-sm:hidden" />
       </:trigger>
       <.menu_item
         :for={f <- @book.files}
@@ -638,6 +636,7 @@ defmodule StashixWeb.BookLive do
           >
             <.split_button
               :if={@book.page_count > 0 && @selected_file}
+              class={split_full_on_phone()}
               navigate={
                 if @fully_read,
                   do: ~p"/read/#{@book}?#{[page: 0, format: @selected_file.format]}",
@@ -679,15 +678,28 @@ defmodule StashixWeb.BookLive do
                 </.ink_menu>
               </:aside>
             </.split_button>
-            <.download_button :if={@can_download} book={@book} />
-            <.live_component
-              module={StashixWeb.CollectionPicker}
-              id="collection-picker"
-              item={{:book, @book.id}}
-              title={@book.title}
-              current_user={@current_user}
-              access={@access}
-            />
+            <.action_bar>
+              <.download_button :if={@can_download} book={@book} />
+              <.live_component
+                module={StashixWeb.CollectionPicker}
+                id="collection-picker"
+                item={{:book, @book.id}}
+                title={@book.title}
+                current_user={@current_user}
+                access={@access}
+              />
+              <.live_component
+                :if={@can_share}
+                module={StashixWeb.ShareButton}
+                id="share-button"
+                item={@book}
+                title={@book.title}
+                current_user={@current_user}
+                access={@access}
+                base_url={@base_url}
+                utc_offset={@utc_offset}
+              />
+            </.action_bar>
           </div>
         </div>
       </header>

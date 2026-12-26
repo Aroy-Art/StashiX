@@ -5,7 +5,7 @@ defmodule StashixWeb.AdminLive do
   use StashixWeb, :live_view
 
   alias Stashix.{Accounts, Library}
-  alias StashixWeb.AdminLive.{Cleanup, Libraries, Publishers, Users}
+  alias StashixWeb.AdminLive.{Cleanup, Libraries, Publishers, Shares, Users}
 
   on_mount {StashixWeb.Live.Hooks, :require_admin}
 
@@ -48,7 +48,8 @@ defmodule StashixWeb.AdminLive do
        libraries: [],
        selected_perm_user_id: nil,
        user_permissions: %{},
-       saved_permissions: MapSet.new()
+       saved_permissions: MapSet.new(),
+       shares: []
      )}
   end
 
@@ -98,6 +99,12 @@ defmodule StashixWeb.AdminLive do
     |> assign(:publishers, Library.list_publishers(Stashix.Library.Access.all()))
     |> assign(:publishers_with_aliases, Library.list_publishers_with_aliases())
     |> load_vis_publishers()
+  end
+
+  defp apply_action(socket, :shares, _params) do
+    socket
+    |> assign(:page_title, gettext("Admin · Shares"))
+    |> assign(:shares, Stashix.Shares.list_active())
   end
 
   defp load_vis_publishers(socket) do
@@ -442,6 +449,37 @@ defmodule StashixWeb.AdminLive do
      |> put_flash(:info, gettext("Series and its books restored"))}
   end
 
+  def handle_event("set_can_share", %{"user_id" => user_id} = params, socket) do
+    user = Accounts.get_user!(user_id)
+
+    case Accounts.set_can_share(user, params["can_share"] == "true") do
+      {:ok, _} ->
+        key = "#{user_id}-share"
+        Process.send_after(self(), {:clear_saved_perm, key}, 3000)
+
+        {:noreply,
+         socket
+         |> assign(:users, Accounts.list_users())
+         |> update(:saved_permissions, &MapSet.put(&1, key))}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Failed to update permission"))}
+    end
+  end
+
+  def handle_event("revoke_share", %{"id" => id}, socket) do
+    case Stashix.Shares.revoke(socket.assigns.current_user, id) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:shares, Stashix.Shares.list_active())
+         |> put_flash(:info, gettext("Share link revoked"))}
+
+      {:error, _} ->
+        {:noreply, assign(socket, :shares, Stashix.Shares.list_active())}
+    end
+  end
+
   def handle_event("show_user_permissions", %{"id" => id}, socket) do
     if socket.assigns.selected_perm_user_id == id do
       {:noreply, assign(socket, selected_perm_user_id: nil, user_permissions: %{})}
@@ -708,6 +746,7 @@ defmodule StashixWeb.AdminLive do
         publishers={@publishers}
         publishers_with_aliases={@publishers_with_aliases}
       />
+      <Shares.tab :if={@live_action == :shares} shares={@shares} />
     </.page>
     """
   end

@@ -36,7 +36,8 @@ defmodule StashixWeb.Dev.UiLive do
        menu_value: "single",
        dialog: false,
        page: 3,
-       select: %{"sort" => "title_asc", "publisher" => "", "role" => "user"}
+       select: %{"sort" => "title_asc", "publisher" => "", "role" => "user"},
+       date: Date.add(Date.utc_today(), 14)
      )}
   end
 
@@ -53,6 +54,13 @@ defmodule StashixWeb.Dev.UiLive do
 
   def handle_event("set_page", %{"page" => page}, socket), do: {:noreply, assign(socket, page: String.to_integer(page))}
   def handle_event("toggle_dialog", _params, socket), do: {:noreply, assign(socket, dialog: !socket.assigns.dialog)}
+
+  def handle_event("date_changed", %{"date" => date}, socket) do
+    case Date.from_iso8601(date) do
+      {:ok, date} -> {:noreply, assign(socket, date: date)}
+      _ -> {:noreply, socket}
+    end
+  end
 
   def handle_event("select_changed", params, socket),
     do: {:noreply, assign(socket, select: Map.take(params, ~w(sort publisher role)))}
@@ -296,6 +304,25 @@ defmodule StashixWeb.Dev.UiLive do
             />
           </div>
           <code id="ui-select-state" class="text-xs text-muted">{inspect(@select)}</code>
+        </form>
+      </.specimen>
+
+      <.specimen title="Date picker" note="date_picker — min/max grey out days; value arrives through phx-change">
+        <form id="ui-date-form" phx-change="date_changed" class="flex flex-wrap items-center gap-6">
+          <div class="w-64">
+            <.date_picker
+              id="ui-date"
+              name="date"
+              label="Expires"
+              value={@date}
+              min={Date.add(Date.utc_today(), 1)}
+              max={Date.add(Date.utc_today(), 90)}
+            />
+          </div>
+          <div class="w-48">
+            <.date_picker id="ui-date-empty" name="empty" label="Any day" size="sm" />
+          </div>
+          <code id="ui-date-state" class="text-xs text-muted">{inspect(@date)}</code>
         </form>
       </.specimen>
 

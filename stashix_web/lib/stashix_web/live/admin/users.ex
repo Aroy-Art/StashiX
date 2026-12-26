@@ -125,6 +125,7 @@ defmodule StashixWeb.AdminLive.Users do
             <%= if perm_open do %>
               <div class="mt-3 pt-3 border-t border-fg/10">
                 <.permissions_panel
+                  id_scope="mobile"
                   user={user}
                   libraries={@libraries}
                   user_permissions={@user_permissions}
@@ -220,6 +221,7 @@ defmodule StashixWeb.AdminLive.Users do
                 <tr class="border-b border-fg/10 bg-canvas">
                   <td colspan="99" class="px-4 py-4">
                     <.permissions_panel
+                      id_scope="desktop"
                       user={user}
                       libraries={@libraries}
                       user_permissions={@user_permissions}
@@ -239,6 +241,8 @@ defmodule StashixWeb.AdminLive.Users do
   defp role_label(:admin), do: gettext("Admin")
   defp role_label(:user), do: gettext("User")
 
+  # The panel is drawn in both the phone list and the table; ids carry which.
+  attr(:id_scope, :string, required: true)
   attr(:user, :any, required: true)
   attr(:libraries, :any, required: true)
   attr(:user_permissions, :any, required: true)
@@ -252,6 +256,27 @@ defmodule StashixWeb.AdminLive.Users do
       <p class="text-xs font-medium text-muted uppercase tracking-wide mb-3">
         {gettext("Library Access for %{name}", name: @user.username)}
       </p>
+      <form
+        id={"#{@id_scope}-share-permission-form-#{@user.id}"}
+        phx-change="set_can_share"
+        class="flex flex-wrap items-center gap-3 justify-between py-2 px-3 rounded-lg bg-surface border border-edge"
+      >
+        <input type="hidden" name="user_id" value={@user.id} />
+        <div class="min-w-0">
+          <p class="text-sm text-fg">{gettext("Share links")}</p>
+          <p class="text-xs text-muted">
+            {gettext("Temporary download links to books they may download, for people without an account")}
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span :if={MapSet.member?(@saved_permissions, "#{@user.id}-share")} class="text-xs text-success font-medium">
+            ✓ {gettext("Saved")}
+          </span>
+          <.checkbox name="can_share" checked={@user.can_share} class="text-xs! text-muted!">
+            {gettext("Can share")}
+          </.checkbox>
+        </div>
+      </form>
       <%= if @libraries == [] do %>
         <p class="text-sm text-muted">{gettext("No libraries configured.")}</p>
       <% else %>
@@ -261,7 +286,7 @@ defmodule StashixWeb.AdminLive.Users do
           current_rating = if perm, do: perm.max_age_rating, else: :unknown
           rating_opts = Enum.map(@age_ratings, &{Formatters.format_age_rating(&1), &1}) %>
           <form
-            id={"permission-form-#{@user.id}-#{lib.id}"}
+            id={"#{@id_scope}-permission-form-#{@user.id}-#{lib.id}"}
             phx-change="set_permission"
             class="flex flex-wrap items-center gap-3 justify-between py-2 px-3 rounded-lg bg-surface border border-edge"
           >
@@ -295,7 +320,7 @@ defmodule StashixWeb.AdminLive.Users do
               </label>
               <div class="w-40">
                 <.ink_select
-                  id={"rating-#{@user.id}-#{lib.id}"}
+                  id={"#{@id_scope}-rating-#{@user.id}-#{lib.id}"}
                   name="max_age_rating"
                   label={gettext("Maximum age rating")}
                   variant="field"

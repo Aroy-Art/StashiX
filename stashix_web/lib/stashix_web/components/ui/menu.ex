@@ -348,6 +348,107 @@ defmodule StashixWeb.UI.Menu do
     """
   end
 
+  @doc """
+  Date field: a trigger like a `field` select that opens a month calendar in
+  an ink menu panel. Carries the picked day (`YYYY-MM-DD`) in a hidden input
+  named `name` and fires the surrounding form's `phx-change` when it changes.
+
+  Days outside `min`..`max` cannot be picked; the server must still check
+  the value. The calendar is drawn by the `InkDatePicker` hook
+  (`assets/js/hooks/ink_date_picker.js`) in the page language, weeks starting
+  on the locale's first day.
+
+      <.date_picker id="expires" name="expires_on" label="Expires"
+        value={Date.add(today, 14)} min={Date.add(today, 1)} max={Date.add(today, 90)} />
+  """
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :value, Date, default: nil
+  attr :min, Date, default: nil
+  attr :max, Date, default: nil
+  attr :label, :string, default: nil, doc: "accessible name"
+  attr :placeholder, :string, default: nil, doc: "trigger text with no date picked"
+  attr :size, :string, default: "md", values: ~w(sm md)
+  attr :form, :string, default: nil, doc: "id of the form, when the picker sits outside it"
+  attr :class, :any, default: nil
+
+  def date_picker(assigns) do
+    assigns =
+      assign(assigns,
+        iso: assigns.value && Date.to_iso8601(assigns.value),
+        base: @panel_class,
+        placeholder: assigns.placeholder || gettext("Pick a date")
+      )
+
+    ~H"""
+    <div
+      id={@id}
+      phx-hook="InkDatePicker"
+      data-value={@iso}
+      data-min={@min && Date.to_iso8601(@min)}
+      data-max={@max && Date.to_iso8601(@max)}
+      data-placeholder={@placeholder}
+      class={["ink-select relative flex w-full", @class]}
+    >
+      <input type="hidden" name={@name} value={@iso} form={@form} data-date-input />
+      <button
+        type="button"
+        id={"#{@id}-trigger"}
+        data-menu-trigger
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls={"#{@id}-panel"}
+        aria-labelledby={@label && "#{@id}-label #{@id}-value"}
+        class={select_trigger_class("field", @size)}
+      >
+        <span :if={@label} id={"#{@id}-label"} class="sr-only">{@label}</span>
+        <.icon name="lucide-calendar" class="w-4 h-4 flex-shrink-0 text-muted" />
+        <span id={"#{@id}-value"} data-date-label class="flex-1 min-w-0 truncate text-left">
+          {@iso || @placeholder}
+        </span>
+        <.icon name="lucide-chevron-down" class="ink-select-chevron w-3.5 h-3.5 flex-shrink-0 transition-transform" />
+      </button>
+      <div
+        id={"#{@id}-panel"}
+        popover="manual"
+        role="dialog"
+        tabindex="-1"
+        aria-label={@label}
+        data-menu-panel
+        data-align="start"
+        class={[@base, "w-[18rem] max-w-[calc(100vw-1rem)] p-2"]}
+      >
+        <div class="flex items-center justify-between gap-2 pb-2">
+          <button
+            type="button"
+            data-date-nav="-1"
+            aria-label={gettext("Previous month")}
+            class="p-1.5 rounded-sm text-muted hover:text-fg hover:bg-fg/[0.06] transition-colors"
+          >
+            <.icon name="lucide-chevron-left" class="w-4 h-4" />
+          </button>
+          <span
+            id={"#{@id}-month"}
+            phx-update="ignore"
+            data-date-month
+            aria-live="polite"
+            class="font-display font-bold uppercase tracking-[0.07em] text-base text-fg"
+          ></span>
+          <button
+            type="button"
+            data-date-nav="1"
+            aria-label={gettext("Next month")}
+            class="p-1.5 rounded-sm text-muted hover:text-fg hover:bg-fg/[0.06] transition-colors"
+          >
+            <.icon name="lucide-chevron-right" class="w-4 h-4" />
+          </button>
+        </div>
+        <div id={"#{@id}-grid"} phx-update="ignore" data-date-grid></div>
+      </div>
+    </div>
+    """
+  end
+
   # Sort labels carry arrows ("Year ↑"); screen readers get a word instead.
   attr :label, :string, required: true
 

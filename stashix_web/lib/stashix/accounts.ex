@@ -64,6 +64,11 @@ defmodule Stashix.Accounts do
     end
   end
 
+  @doc "Allows or forbids making share links (see `Stashix.Shares`)."
+  def set_can_share(%User{} = user, can_share) do
+    user |> User.can_share_changeset(can_share) |> Repo.update()
+  end
+
   @doc """
   Deletes a user. The last admin cannot be deleted: with no users left, setup
   would be open to anyone again.

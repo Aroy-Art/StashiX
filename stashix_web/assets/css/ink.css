@@ -272,6 +272,17 @@
   transform: rotate(180deg);
 }
 
+/* Date picker days: the picked one is an ink sticker, today has a hairline. */
+.ink-date-day.is-active {
+  background: var(--color-ink);
+  color: var(--color-zinc-950);
+  font-weight: 700;
+}
+.ink-date-day[aria-current="date"]:not(.is-active) {
+  box-shadow: inset 0 0 0 1px var(--color-edge-hover);
+  color: var(--color-fg);
+}
+
 /* Panel backing: an ink-to-violet gradient that shows as a 4px edge
    down the right side of the panel sitting on top of it. */
 .ink-rail {

@@ -22,6 +22,8 @@ defmodule Stashix.Accounts.User do
     # Embedded in issued tokens; bumping it revokes every token issued before.
     field :token_version, :integer, default: 0
     field :last_seen_at, :utc_datetime
+    # Making share links (see Stashix.Shares); admins always can.
+    field :can_share, :boolean, default: false
 
     has_many :library_permissions, Stashix.Library.LibraryPermission
 
@@ -179,6 +181,10 @@ defmodule Stashix.Accounts.User do
     |> maybe_hash_password()
     |> revoke_tokens_on_credential_change()
   end
+
+  @doc "Whether the user may make share links. Set by an admin."
+  # Forced: the struct the caller holds may be stale.
+  def can_share_changeset(user, can_share), do: user |> change() |> force_change(:can_share, can_share == true)
 
   @doc "Revokes every token issued so far without changing anything else."
   def revoke_tokens_changeset(user), do: change(user, token_version: user.token_version + 1)

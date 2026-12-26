@@ -74,7 +74,9 @@ defmodule StashixWeb.Live.Hooks do
         sidebar_health_progress: initial_health,
         sidebar_scan_queue: scan_queue,
         navbar_search_query: "",
-        navbar_search_results: []
+        navbar_search_results: [],
+        # Minutes east of UTC in the browser (app.js sends it); 0 until connected.
+        utc_offset: utc_offset(socket)
       )
       |> attach_hook(:sidebar_scan, :handle_event, &handle_sidebar_scan/3)
       |> attach_hook(:navbar_search, :handle_event, &handle_navbar_search/3)
@@ -96,6 +98,13 @@ defmodule StashixWeb.Live.Hooks do
       end)
 
     {:cont, socket}
+  end
+
+  defp utc_offset(socket) do
+    case connected?(socket) && get_connect_params(socket)["tz_offset"] do
+      offset when is_integer(offset) -> offset
+      _ -> 0
+    end
   end
 
   # Pages that sync the navbar box (assign :navbar_sync_query) handle typing
