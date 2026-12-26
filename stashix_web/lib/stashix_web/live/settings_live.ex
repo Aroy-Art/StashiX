@@ -785,7 +785,13 @@ defmodule StashixWeb.SettingsLive do
               <.icon name="lucide-key-round" class="w-4 h-4 mt-0.5 shrink-0 text-ink" />
               {gettext("Password for %{name}. Copy it now: it is not shown again.", name: @new_app_password.name)}
             </p>
-            <.copy_input id="new-app-password-value" name="new_app_password" value={@new_app_password.password} />
+            <.copy_input
+              id="new-app-password-value"
+              name="new_app_password"
+              value={@new_app_password.password}
+              label={gettext("App password")}
+              named
+            />
             <.field
               :if={@opds_url}
               label={gettext("For a Kobo")}
@@ -800,6 +806,7 @@ defmodule StashixWeb.SettingsLive do
                 id="new-app-password-kobo"
                 name="kobo_url"
                 value={String.replace_suffix(@opds_url, "/opds/v1.2/catalog", "/kobo/" <> @new_app_password.password)}
+                label={gettext("Kobo address")}
               />
             </.field>
           </div>
@@ -894,25 +901,39 @@ defmodule StashixWeb.SettingsLive do
     >
       <.panel>
         <dl class="divide-y divide-fg/10">
-          <.address_item label={gettext("User name")}>
-            <.copy_input id="account-username" name="username" value={@username} />
+          <.address_item for="account-username" label={gettext("User name")}>
+            <.copy_input id="account-username" name="username" value={@username} label={gettext("User name")} />
           </.address_item>
-          <.address_item label={gettext("OPDS catalog address")}>
-            <.copy_input id="opds-url" name="opds_url" value={@opds_url} />
+          <.address_item for="opds-url" label={gettext("OPDS catalog address")}>
+            <.copy_input id="opds-url" name="opds_url" value={@opds_url} label={gettext("OPDS catalog address")} />
           </.address_item>
           <.address_item
+            for="opds2-url"
             label={gettext("OPDS 2.0 catalog address")}
             hint={gettext("For apps built on Readium, such as Thorium.")}
           >
-            <.copy_input id="opds2-url" name="opds2_url" value={@opds2_url} />
+            <.copy_input
+              id="opds2-url"
+              name="opds2_url"
+              value={@opds2_url}
+              label={gettext("OPDS 2.0 catalog address")}
+              hinted
+            />
           </.address_item>
           <.address_item
+            for="koreader-url"
             label={gettext("KOReader sync server")}
             hint={
               gettext("In KOReader: Progress sync, Custom sync server. Log in with the same user name and an app password.")
             }
           >
-            <.copy_input id="koreader-url" name="koreader_url" value={@koreader_url} />
+            <.copy_input
+              id="koreader-url"
+              name="koreader_url"
+              value={@koreader_url}
+              label={gettext("KOReader sync server")}
+              hinted
+            />
           </.address_item>
         </dl>
       </.panel>
@@ -920,6 +941,7 @@ defmodule StashixWeb.SettingsLive do
     """
   end
 
+  attr :for, :string, required: true, doc: "id of the control the label names"
   attr :label, :string, required: true
   attr :hint, :string, default: nil
   slot :inner_block, required: true
@@ -928,11 +950,11 @@ defmodule StashixWeb.SettingsLive do
     ~H"""
     <div class="px-5 sm:px-6 py-3.5">
       <dt class="mb-1.5">
-        <.eyebrow tag="span" size="sm" tone="light">{@label}</.eyebrow>
+        <label for={@for}><.eyebrow tag="span" size="sm" tone="light">{@label}</.eyebrow></label>
       </dt>
       <dd>
         {render_slot(@inner_block)}
-        <p :if={@hint} class="mt-1.5 text-xs text-muted">{@hint}</p>
+        <p :if={@hint} id={"#{@for}-hint"} class="mt-1.5 text-xs text-muted">{@hint}</p>
       </dd>
     </div>
     """
@@ -942,16 +964,29 @@ defmodule StashixWeb.SettingsLive do
   attr :id, :string, required: true
   attr :name, :string, required: true
   attr :value, :string, required: true
+  attr :label, :string, required: true, doc: "what is copied, for the copy button's name"
+  attr :hinted, :boolean, default: false, doc: "an address_item hint describes it"
+  attr :named, :boolean, default: false, doc: "no visible label: `label` names the box too"
 
   defp copy_input(assigns) do
     ~H"""
     <div class="flex items-center gap-2">
-      <.text_input id={@id} name={@name} value={@value} readonly mono onfocus="this.select()" class="flex-1 min-w-0" />
+      <.text_input
+        id={@id}
+        name={@name}
+        value={@value}
+        readonly
+        mono
+        onfocus="this.select()"
+        aria-describedby={@hinted && "#{@id}-hint"}
+        aria-label={@named && @label}
+        class="flex-1 min-w-0"
+      />
       <.icon_button
         id={"#{@id}-copy"}
         type="button"
         icon="lucide-copy"
-        label={gettext("Copy")}
+        label={gettext("Copy %{name}", name: @label)}
         phx-hook="CopyValue"
         data-target={@id}
       />
