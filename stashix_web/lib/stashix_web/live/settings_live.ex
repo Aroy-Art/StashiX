@@ -486,58 +486,100 @@ defmodule StashixWeb.SettingsLive do
 
   defp personal_tab(assigns) do
     ~H"""
-    <.section title={gettext("About you")}>
-      <.form
-        for={@form}
-        id="profile-form"
-        phx-change="validate_profile"
-        phx-submit="save_profile"
-        class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl"
+    <div class="divide-y divide-fg/10">
+      <.settings_row
+        id="account-summary"
+        title={gettext("Account")}
+        description={gettext("Who you are signed in as. An admin sets your role.")}
       >
-        <.field
-          label={gettext("Display name")}
-          hint={gettext("Shown in the top bar instead of your username.")}
-          error={field_error(@form, :display_name)}
-        >
-          <.text_input name="profile[display_name]" value={@form[:display_name].value} autocomplete="name" />
-        </.field>
-        <.field
-          label={gettext("Username")}
-          hint={gettext("What you sign in with.")}
-          required
-          error={field_error(@form, :username)}
-        >
-          <.text_input name="profile[username]" value={@form[:username].value} required autocomplete="username" />
-        </.field>
-        <.field label={gettext("Birth date")} error={field_error(@form, :birth_date)}>
-          <.text_input type="date" name="profile[birth_date]" value={@form[:birth_date].value} />
-        </.field>
-        <div class="sm:col-span-2 flex items-center gap-4 pt-1">
-          <.ink_button type="submit" size="md">{gettext("Save profile")}</.ink_button>
-          <p class="text-xs text-muted">
-            <.rich_text text={gettext("Email and password are under %{security}.", security: rich_marker("security"))}>
-              <:part name="security">
-                <.link
-                  patch={~p"/settings/security"}
-                  class="underline underline-offset-4 hover:text-fg"
-                >{gettext("Security")}</.link>
-              </:part>
-            </.rich_text>
-          </p>
-        </div>
-      </.form>
-    </.section>
+        <.panel variant="indicia">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-5 px-5 sm:px-6 py-5">
+            <div class="flex items-center gap-4 min-w-0 sm:flex-1">
+              <span
+                class="flex items-center justify-center w-12 h-12 rounded-full bg-ink text-paper-ink font-display font-black text-2xl leading-none shrink-0"
+                aria-hidden="true"
+              >
+                {user_initial(@current_user)}
+              </span>
+              <div class="min-w-0">
+                <p class="font-display font-bold uppercase text-2xl leading-tight tracking-wide text-fg truncate">
+                  {@current_user.display_name || @current_user.username}
+                </p>
+                <p class="text-sm text-muted truncate">@{@current_user.username}</p>
+              </div>
+            </div>
+            <.stat_list class="shrink-0 sm:pl-6 sm:border-l sm:border-fg/10">
+              <.stat label={gettext("Role")}>{role_label(@current_user.role)}</.stat>
+              <.stat label={gettext("Member since")}>
+                <.local_time id="member-since" value={@current_user.inserted_at} format="month_short" />
+              </.stat>
+            </.stat_list>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-x-4 gap-y-1.5 px-5 sm:px-6 py-3.5 border-t border-fg/10">
+            <p class="flex items-center gap-2 min-w-0 text-sm text-fg-soft">
+              <.icon name="lucide-mail" class="w-4 h-4 shrink-0 text-muted" />
+              <span class="font-semibold break-all">{@current_user.email}</span>
+            </p>
+            <p class="text-xs text-muted shrink-0">
+              <.rich_text text={gettext("Email and password are under %{security}.", security: rich_marker("security"))}>
+                <:part name="security">
+                  <.link
+                    patch={~p"/settings/security"}
+                    class="underline underline-offset-4 hover:text-fg"
+                  >{gettext("Security")}</.link>
+                </:part>
+              </.rich_text>
+            </p>
+          </div>
+        </.panel>
+      </.settings_row>
 
-    <.panel variant="indicia">
-      <.stat_list class="px-6 py-5">
-        <.stat label={gettext("Role")}>{role_label(@current_user.role)}</.stat>
-        <.stat label={gettext("Email")}>{@current_user.email}</.stat>
-        <.stat label={gettext("Member since")}>
-          <.local_time id="member-since" value={@current_user.inserted_at} format="month_short" />
-        </.stat>
-      </.stat_list>
-    </.panel>
+      <.settings_row title={gettext("About you")} description={gettext("How you appear across Stashix.")}>
+        <.panel class="p-5 sm:p-6">
+          <.form
+            for={@form}
+            id="profile-form"
+            phx-change="validate_profile"
+            phx-submit="save_profile"
+            class="space-y-4"
+          >
+            <div class="grid gap-4 sm:grid-cols-2">
+              <.field
+                label={gettext("Display name")}
+                hint={gettext("Shown in the top bar instead of your username.")}
+                error={field_error(@form, :display_name)}
+              >
+                <.text_input name="profile[display_name]" value={@form[:display_name].value} autocomplete="name" />
+              </.field>
+              <.field
+                label={gettext("Username")}
+                hint={gettext("What you sign in with.")}
+                required
+                error={field_error(@form, :username)}
+              >
+                <.text_input name="profile[username]" value={@form[:username].value} required autocomplete="username" />
+              </.field>
+            </div>
+            <.field
+              label={gettext("Birth date")}
+              error={field_error(@form, :birth_date)}
+              class="sm:max-w-[calc(50%-0.5rem)]"
+            >
+              <.text_input type="date" name="profile[birth_date]" value={@form[:birth_date].value} />
+            </.field>
+            <div class="pt-1">
+              <.ink_button type="submit" size="md">{gettext("Save profile")}</.ink_button>
+            </div>
+          </.form>
+        </.panel>
+      </.settings_row>
+    </div>
     """
+  end
+
+  defp user_initial(user) do
+    name = user.display_name || user.username || ""
+    String.upcase(String.first(name) || "?")
   end
 
   attr :current_user, :map, required: true
