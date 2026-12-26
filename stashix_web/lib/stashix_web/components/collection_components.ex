@@ -283,8 +283,8 @@ defmodule StashixWeb.CollectionComponents do
           </p>
           <dl :if={@stats != []} class="flex flex-col gap-0.5 mt-2.5">
             <div :for={{label, count} <- @stats} class="flex items-baseline gap-2">
-              <span class="text-sm font-bold text-fg tabular-nums">{count}</span>
-              <span class="text-[10px] uppercase tracking-widest text-ink/80 font-semibold">{label}</span>
+              <dt class="order-last text-[10px] uppercase tracking-widest text-ink/80 font-semibold">{label}</dt>
+              <dd class="text-sm font-bold text-fg tabular-nums">{count}</dd>
             </div>
           </dl>
           <p :if={@stats == []} class="mt-1 text-xs text-faint">{gettext("No content")}</p>

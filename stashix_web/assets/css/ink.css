@@ -758,6 +758,13 @@ span.ink-check {
   outline-offset: 2px;
 }
 
+/* Focus targets moved to by script or the skip link (`#main`, a page's h1
+   after live navigation): focus there is for screen readers, not a control. */
+#main:focus,
+#main h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 /* WebSocket offline banner */
 .ws-hazard-stripes {
   background-image: repeating-linear-gradient(

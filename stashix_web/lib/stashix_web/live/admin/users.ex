@@ -153,7 +153,7 @@ defmodule StashixWeb.AdminLive.Users do
               <th class="hidden md:table-cell px-4 py-3 text-left text-[10px] font-bold tracking-[0.18em] uppercase text-muted">
                 {gettext("Last seen")}
               </th>
-              <th class="px-4 py-3"></th>
+              <th class="px-4 py-3"><span class="sr-only">{gettext("Actions")}</span></th>
             </tr>
           </thead>
           <tbody>

@@ -10,6 +10,14 @@
   data-data-saver={user && Stashix.Accounts.User.ui_setting(user, "data_saver")}
   data-mixed-kinds={assigns[:library_kind] == "all" and length(assigns[:library_kinds] || []) > 1}
 >
+  <%!-- First tab stop: jump past the sidebar and top bar. --%>
+  <a
+    href="#main"
+    class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-sm focus:bg-raised focus:text-fg focus:ring-1 focus:ring-edge font-display font-bold uppercase tracking-[0.07em] text-sm"
+  >
+    {gettext("Skip to main content")}
+  </a>
+
   <%!-- Mobile backdrop --%>
   <%= if Map.get(assigns, :current_user) do %>
     <div
@@ -225,7 +233,12 @@
         (Map.get(assigns, :all_libraries) || []) |> Enum.into(%{}, fn l -> {l.id, l.name} end) %>
       <header class="app-bar scheme-dark relative flex items-center h-16 gap-4 px-4 bg-band">
         <button
+          id="sidebar-toggle"
+          type="button"
           onclick="toggleSidebar()"
+          aria-controls="sidebar"
+          aria-expanded="false"
+          phx-mounted={JS.ignore_attributes(["aria-expanded"])}
           class="lg:hidden p-1.5 rounded-md text-muted hover:text-fg hover:bg-fg/10 transition-colors flex-shrink-0"
           aria-label={gettext("Toggle sidebar")}
         >
@@ -265,15 +278,26 @@
               phx-blur="navbar_search_clear"
               phx-hook="SearchNav"
               placeholder={gettext("Search titles, series, publishers...")}
+              aria-label={gettext("Search the library")}
+              aria-keyshortcuts="Control+K Meta+K"
               class="nav-search w-full pl-9 pr-4 sm:pr-20 py-2 text-sm text-fg placeholder-faint"
               autocomplete="off"
             />
             <span
               :if={!navbar_sync_query}
+              aria-hidden="true"
               class="absolute right-2.5 top-1/2 -translate-y-1/2 hidden sm:block group-focus-within:opacity-0 transition-opacity duration-100"
             >
               <.kbd keys={["Ctrl", "K"]} />
             </span>
+            <%!-- Read out how many quick results the dropdown holds. --%>
+            <p id="navbar-search-status" role="status" class="sr-only">
+              {cond do
+                navbar_query == "" -> ""
+                navbar_results == [] -> gettext("No results")
+                true -> ngettext("1 result", "%{count} results", length(navbar_results))
+              end}
+            </p>
             <%= if navbar_query != "" && navbar_results != [] do %>
               <div
                 class="ink-menu fixed top-16 mt-2 left-2 right-3 z-50 sm:absolute sm:top-full sm:left-0 sm:right-0 p-1.5 rounded-md bg-raised ring-1 ring-edge"
@@ -482,10 +506,14 @@
           <%!-- User menu dropdown --%>
           <.ink_menu id="user-menu" class="group">
             <:trigger class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-fg/10 transition-colors">
-              <div class="w-7 h-7 rounded-full bg-violet-700 flex items-center justify-center text-xs font-bold text-white">
+              <div
+                aria-hidden="true"
+                class="w-7 h-7 rounded-full bg-violet-700 flex items-center justify-center text-xs font-bold text-white"
+              >
                 {String.upcase(String.first(@current_user.display_name || @current_user.username || "?"))}
               </div>
-              <span class="hidden sm:block text-sm text-fg-soft">
+              <%!-- Visually hidden on phones, still the trigger's name. --%>
+              <span class="max-sm:sr-only text-sm text-fg-soft">
                 {@current_user.display_name || @current_user.username}
               </span>
               <.icon
@@ -508,7 +536,7 @@
       </header>
     <% end %>
 
-    <main class="flex-1 overflow-auto">
+    <main id="main" tabindex="-1" class="flex-1 overflow-auto">
       <.flash_group flash={@flash} />
       <div class="px-6 py-6 xl:px-12 2xl:px-20">
         {@inner_content}

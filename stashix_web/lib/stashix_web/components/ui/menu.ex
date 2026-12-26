@@ -300,10 +300,13 @@ defmodule StashixWeb.UI.Menu do
         aria-haspopup="listbox"
         aria-expanded="false"
         aria-controls={"#{@id}-panel"}
-        aria-label={@label}
+        aria-labelledby={@label && "#{@id}-label #{@id}-value"}
         class={select_trigger_class(@variant, @size)}
       >
-        <span data-select-label class="flex-1 min-w-0 truncate text-left">{@current}</span>
+        <span :if={@label} id={"#{@id}-label"} class="sr-only">{@label}</span>
+        <span id={"#{@id}-value"} data-select-label class="flex-1 min-w-0 truncate text-left">
+          <.option_text label={@current} />
+        </span>
         <.icon name="lucide-chevron-down" class="ink-select-chevron w-3.5 h-3.5 flex-shrink-0 transition-transform" />
       </button>
       <div
@@ -336,7 +339,7 @@ defmodule StashixWeb.UI.Menu do
             option_value == @value && "is-active"
           ]}
         >
-          <span class="flex-1 min-w-0 truncate">{label}</span>
+          <span data-option-label class="flex-1 min-w-0 truncate"><.option_text label={label} /></span>
           <.icon name="lucide-check" class="ink-menu-check w-3.5 h-3.5 flex-shrink-0 text-ink" />
         </button>
         <p :if={@searchable} data-menu-empty hidden class="px-2 py-2 text-sm text-muted">{gettext("No matches")}</p>
@@ -344,6 +347,28 @@ defmodule StashixWeb.UI.Menu do
     </div>
     """
   end
+
+  # Sort labels carry arrows ("Year ↑"); screen readers get a word instead.
+  attr :label, :string, required: true
+
+  defp option_text(assigns) do
+    assigns = assign(assigns, :parts, String.split(assigns.label, ~r/[↑↓→]/u, include_captures: true, trim: true))
+
+    ~H"""
+    <%= for part <- @parts do %>
+      <%= if word = arrow_word(part) do %>
+        <span aria-hidden="true">{part}</span><span class="sr-only">{word}</span>
+      <% else %>
+        {part}
+      <% end %>
+    <% end %>
+    """
+  end
+
+  defp arrow_word("↑"), do: gettext("ascending")
+  defp arrow_word("↓"), do: gettext("descending")
+  defp arrow_word("→"), do: gettext("to")
+  defp arrow_word(_), do: nil
 
   defp select_trigger_class("pill", size),
     do: [

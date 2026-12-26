@@ -581,7 +581,7 @@ defmodule StashixWeb.BookLive do
           </div>
 
           <.display_heading level={1} size="hero" class="rise" style="--i:2">
-            {book_display_title(@book)}
+            {book_display_title(@book)}<span :if={numbered} class="sr-only">{" " <> number_label}</span>
           </.display_heading>
 
           <div

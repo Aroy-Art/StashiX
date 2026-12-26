@@ -504,8 +504,12 @@ defmodule StashixWeb.StatsLive do
     ~H"""
     <div class="min-w-0">
       <.eyebrow tag="dt" size="sm" tone="ink" class="mb-1">{@label}</.eyebrow>
-      <dd class={["font-display font-black text-4xl leading-none tabular-nums", @tone]}>{render_slot(@inner_block)}</dd>
-      <p :if={@note} class="mt-1 text-xs text-muted tabular-nums">{@note}</p>
+      <dd>
+        <span class={["block font-display font-black text-4xl leading-none tabular-nums", @tone]}>
+          {render_slot(@inner_block)}
+        </span>
+        <span :if={@note} class="block mt-1 text-xs text-muted tabular-nums">{@note}</span>
+      </dd>
     </div>
     """
   end
@@ -576,16 +580,18 @@ defmodule StashixWeb.StatsLive do
               class="min-w-0"
             >
               <.eyebrow tag="dt" size="sm" tone="muted" class="mb-1">{label}</.eyebrow>
-              <dd class="font-display font-black text-3xl leading-none text-fg tabular-nums">
-                {pct(count, @stats.metadata.total)}
+              <dd>
+                <span class="block font-display font-black text-3xl leading-none text-fg tabular-nums">
+                  {pct(count, @stats.metadata.total)}
+                </span>
+                <.progress_bar
+                  value={if @stats.metadata.total > 0, do: count / @stats.metadata.total, else: 0.0}
+                  class="h-1 mt-2"
+                />
+                <span class="block mt-1.5 text-xs text-muted tabular-nums">
+                  {gettext("%{count} of %{total}", count: count, total: @stats.metadata.total)}
+                </span>
               </dd>
-              <.progress_bar
-                value={if @stats.metadata.total > 0, do: count / @stats.metadata.total, else: 0.0}
-                class="h-1 mt-2"
-              />
-              <p class="mt-1.5 text-xs text-muted tabular-nums">
-                {gettext("%{count} of %{total}", count: count, total: @stats.metadata.total)}
-              </p>
             </div>
           </dl>
         </.panel>

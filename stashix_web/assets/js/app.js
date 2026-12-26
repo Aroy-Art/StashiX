@@ -42,23 +42,50 @@ import {exitReader} from "./reader_exit.js"
 
 let Hooks = { InkMenu, InkDialog, Shelf, LocalTime, ClampText, PdfReader, EpubReader, ImageAnnotations, SortableList, BulkSelect, CardMenu, Lightbox }
 
+// Below lg the sidebar is an off-canvas drawer. While closed it is `inert`, so
+// its links are neither tabbable nor read out; from lg up it is always shown
+// and never inert. Opening moves focus into it; closing (backdrop, Escape)
+// returns focus to the toggle button.
 Hooks.Sidebar = {
   mounted() {
     this.isOpen = false
+    this.desktop = window.matchMedia('(min-width: 1024px)')
+    this.onMediaChange = () => this.apply()
+    this.desktop.addEventListener('change', this.onMediaChange)
+
+    this.onKeydown = (e) => {
+      if (e.key === 'Escape' && this.isOpen && !this.desktop.matches) {
+        // A menu open inside the drawer handles Escape itself first.
+        if (e.defaultPrevented) return
+        window.closeSidebar()
+      }
+    }
+    window.addEventListener('keydown', this.onKeydown)
+
     window.toggleSidebar = () => {
       this.isOpen = !this.isOpen
       this.apply()
+      if (this.isOpen) this.focusFirst()
+      else this.focusToggle()
     }
     window.closeSidebar = () => {
+      if (!this.isOpen) return
       this.isOpen = false
       this.apply()
+      this.focusToggle()
     }
+    this.apply()
   },
   updated() {
     this.apply()
   },
+  destroyed() {
+    this.desktop.removeEventListener('change', this.onMediaChange)
+    window.removeEventListener('keydown', this.onKeydown)
+  },
   apply() {
     const backdrop = document.getElementById('sidebar-backdrop')
+    const toggle = document.getElementById('sidebar-toggle')
     if (this.isOpen) {
       this.el.classList.remove('-translate-x-full')
       if (backdrop) backdrop.classList.remove('hidden')
@@ -66,6 +93,18 @@ Hooks.Sidebar = {
       this.el.classList.add('-translate-x-full')
       if (backdrop) backdrop.classList.add('hidden')
     }
+    this.el.inert = !this.isOpen && !this.desktop.matches
+    if (toggle) toggle.setAttribute('aria-expanded', String(this.isOpen))
+  },
+  focusFirst() {
+    if (this.desktop.matches) return
+    this.el.querySelector('a[href], button:not([disabled])')?.focus()
+  },
+  focusToggle() {
+    const toggle = document.getElementById('sidebar-toggle')
+    // Only pull focus back when it was in the drawer (or lost with it).
+    const active = document.activeElement
+    if (toggle && (!active || active === document.body || this.el.contains(active))) toggle.focus()
   }
 }
 
@@ -761,6 +800,9 @@ Hooks.PageSlider = {
     const max = Number(this.el.max) || 0
     const fill = max > 0 ? (Number(this.el.value) / max) * 100 : 100
     this.el.style.setProperty("--fill", `${fill}%`)
+    // "Page N of M" for screen readers, following the thumb the same way.
+    const text = this.el.dataset.valuetext
+    if (text) this.el.setAttribute("aria-valuetext", text.replace("__PAGE__", Number(this.el.value) + 1))
   },
   mounted() {
     this.isDragging = false
@@ -1423,6 +1465,26 @@ if (window.__stashixBooted) {
   window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
   window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+  // A live navigation swaps the whole page but leaves focus on <body>, so a
+  // screen reader says nothing. Move focus to the new page's h1 (or <main>)
+  // so it is announced. Only on navigate ("redirect"): patches, the first load
+  // and reconnects ("initial") keep focus where it is, and so does a page
+  // that already focused something itself (autofocus, a hook).
+  window.addEventListener("phx:page-loading-stop", ({detail}) => {
+    if (detail?.kind !== "redirect") return
+    requestAnimationFrame(() => {
+      const active = document.activeElement
+      if (active && active !== document.body && active.isConnected) return
+      const main = document.getElementById("main")
+      if (!main) return
+      const target = main.querySelector("h1") || main
+      if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1")
+      target.focus({ preventScroll: true })
+      // A hidden h1 cannot take focus; fall back to <main>.
+      if (document.activeElement !== target) main.focus({ preventScroll: true })
+    })
+  })
+
   // Theme: the server pushes the account's choice on connect and on change.
   // The cookie lets the root layout draw the next full page load in the same
   // theme before the socket is up (Layouts.theme_attr/1).
@@ -1452,10 +1514,38 @@ if (window.__stashixBooted) {
   window.addEventListener("stashix:show-modal", (e) => e.target.showModal())
   window.addEventListener("stashix:close-modal", (e) => e.target.closest("dialog")?.close())
 
-  // Success flashes clear themselves; clicking does the same thing sooner.
+  // Success flashes clear themselves after 6 s; clicking does the same thing
+  // sooner. The countdown pauses while the pointer or focus is on the flash,
+  // so it can be read (WCAG 2.2.1). Error flashes never clear themselves.
   window.addEventListener("stashix:flash-shown", (e) => {
     const el = e.target
-    setTimeout(() => el.isConnected && el.offsetParent !== null && el.click(), 6000)
+    if (el.id === "flash-error" || el.classList.contains("flash-caption-error")) return
+    let remaining = 6000
+    let startedAt = 0
+    let timer = null
+    let hovered = false
+    let focused = false
+    const dismiss = () => el.isConnected && el.offsetParent !== null && el.click()
+    const start = () => {
+      if (timer || hovered || focused) return
+      startedAt = Date.now()
+      timer = setTimeout(dismiss, remaining)
+    }
+    const pause = () => {
+      if (!timer) return
+      clearTimeout(timer)
+      timer = null
+      remaining = Math.max(1000, remaining - (Date.now() - startedAt))
+    }
+    el.addEventListener("mouseenter", () => { hovered = true; pause() })
+    el.addEventListener("mouseleave", () => { hovered = false; start() })
+    el.addEventListener("focusin", () => { focused = true; pause() })
+    el.addEventListener("focusout", (ev) => {
+      if (el.contains(ev.relatedTarget)) return
+      focused = false
+      start()
+    })
+    start()
   })
 
   window.addEventListener("stashix:scroll-to", (e) => {

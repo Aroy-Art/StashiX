@@ -463,6 +463,7 @@ defmodule StashixWeb.AdminMetadataLive do
                   target="_blank"
                   rel="noopener noreferrer"
                   class="text-muted hover:text-fg-soft"
+                  aria-label={gettext("%{source} website (opens in new tab)", source: mod.name())}
                 >
                   <.icon name="lucide-external-link" class="w-3.5 h-3.5" />
                 </a>
@@ -513,15 +514,20 @@ defmodule StashixWeb.AdminMetadataLive do
             <input type="hidden" name="key" value={row.source_key} />
             <%= for field <- mod.config_schema() do %>
               <% value = Map.get(values, field.key)
-              has_value = value not in [nil, ""] %>
+              has_value = value not in [nil, ""]
+              input_id = "config-#{mod.key()}-#{field.key}" %>
               <div class={if field.type == :cookies, do: "sm:col-span-2", else: ""}>
-                <label class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft">
+                <label
+                  for={if field.type != :boolean, do: input_id}
+                  class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft"
+                >
                   {field.label}<span :if={Map.get(field, :required)} class="text-accent">*</span>
                 </label>
                 <%= case field.type do %>
                   <% :secret -> %>
                     <input
                       type="password"
+                      id={input_id}
                       name={"config[#{field.key}]"}
                       value=""
                       autocomplete="new-password"
@@ -531,6 +537,7 @@ defmodule StashixWeb.AdminMetadataLive do
                     />
                   <% :cookies -> %>
                     <textarea
+                      id={input_id}
                       name={"config[#{field.key}]"}
                       rows="3"
                       phx-debounce="blur"
@@ -541,7 +548,7 @@ defmodule StashixWeb.AdminMetadataLive do
                     ></textarea>
                   <% :boolean -> %>
                     <.ink_select
-                      id={"config-#{mod.key()}-#{field.key}"}
+                      id={input_id}
                       name={"config[#{field.key}]"}
                       label={field.label}
                       variant="field"
@@ -551,6 +558,7 @@ defmodule StashixWeb.AdminMetadataLive do
                   <% _ -> %>
                     <input
                       type={if field.type == :integer, do: "number", else: "text"}
+                      id={input_id}
                       name={"config[#{field.key}]"}
                       value={value}
                       phx-debounce="600"
@@ -561,13 +569,15 @@ defmodule StashixWeb.AdminMetadataLive do
               </div>
             <% end %>
             <div :if={Sources.spaced?(mod)}>
-              <label class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft">{gettext(
-                "Min. seconds between requests"
-              )}</label>
+              <label
+                for={"request-interval-s-#{row.source_key}"}
+                class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft"
+              >{gettext("Min. seconds between requests")}</label>
               <input
                 type="number"
                 min="0.1"
                 step="0.1"
+                id={"request-interval-s-#{row.source_key}"}
                 name="request_interval_s"
                 value={row.request_interval_ms && row.request_interval_ms / 1000}
                 phx-debounce="600"
@@ -577,12 +587,14 @@ defmodule StashixWeb.AdminMetadataLive do
               <p class="text-xs text-muted mt-1">{gettext("Requests closer together than this risk a temporary block.")}</p>
             </div>
             <div :if={not Sources.spaced?(mod)}>
-              <label class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft">{gettext(
-                "Rate limit (requests / minute)"
-              )}</label>
+              <label
+                for={"rate-limit-per-minute-#{row.source_key}"}
+                class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft"
+              >{gettext("Rate limit (requests / minute)")}</label>
               <input
                 type="number"
                 min="1"
+                id={"rate-limit-per-minute-#{row.source_key}"}
                 name="rate_limit_per_minute"
                 value={row.rate_limit_per_minute}
                 phx-debounce="600"
@@ -591,12 +603,14 @@ defmodule StashixWeb.AdminMetadataLive do
               />
             </div>
             <div :if={Sources.endpoint_limits?(mod)}>
-              <label class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft">{gettext(
-                "Requests per hour, per endpoint"
-              )}</label>
+              <label
+                for={"endpoint-limit-per-hour-#{row.source_key}"}
+                class="block mb-1.5 text-[10px] font-bold tracking-[0.18em] uppercase text-fg-soft"
+              >{gettext("Requests per hour, per endpoint")}</label>
               <input
                 type="number"
                 min="1"
+                id={"endpoint-limit-per-hour-#{row.source_key}"}
                 name="endpoint_limit_per_hour"
                 value={row.endpoint_limit_per_hour}
                 phx-debounce="600"

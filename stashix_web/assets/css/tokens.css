@@ -50,7 +50,9 @@
   --color-fg: light-dark(var(--color-paper-ink), var(--color-white));
   --color-fg-soft: light-dark(var(--color-gray-700), var(--color-gray-300));
   --color-muted: light-dark(var(--color-gray-600), var(--color-gray-400));
-  --color-faint: light-dark(var(--color-gray-500), var(--color-gray-500));
+  /* Between muted and gray-500, dark enough for 4.5:1 on canvas, surface and
+     raised in both themes (light 5.16 / 5.63 / 4.64, dark 6.35 / 5.59 / 4.63). */
+  --color-faint: light-dark(oklch(0.505 0.027 264.364), oklch(0.655 0.025 262));
 
   --color-line: light-dark(oklch(0.8 0.025 80), var(--color-gray-700));
   --color-line-strong: light-dark(oklch(0.6 0.02 70), var(--color-gray-600));
@@ -114,4 +116,8 @@
   --font-display: "Big Shoulders Display", "Haettenschweiler", "Impact", "Arial Narrow", ui-sans-serif, sans-serif;
   /* Secondary highlight on detail pages: sticker, button shadow, "you are here". */
   --color-ink: light-dark(oklch(0.6 0.12 215), oklch(0.87 0.13 195));
+  /* `text-ink` reads --text-color-ink before --color-ink, so type gets a darker
+     ink on paper (5.22:1 canvas, 5.70 surface, 4.70 raised) while fills,
+     borders and shadows (bg-ink, var(--color-ink)) keep the brighter accent. */
+  --text-color-ink: light-dark(oklch(0.48 0.12 215), oklch(0.87 0.13 195));
 }

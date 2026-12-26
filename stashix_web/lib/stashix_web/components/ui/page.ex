@@ -60,15 +60,31 @@ defmodule StashixWeb.UI.Page do
       <.icon_button icon="lucide-arrow-left" label={gettext("Back")} phx-click={JS.dispatch("phx:history-back")} />
       <nav
         aria-label={gettext("Breadcrumb")}
-        class="flex items-center gap-2 flex-1 min-w-0 overflow-hidden font-medium uppercase tracking-[0.12em]"
+        class="flex-1 min-w-0 overflow-hidden font-medium uppercase tracking-[0.12em]"
       >
-        <%= for {{label, path}, idx} <- Enum.with_index(@crumbs) do %>
-          <span :if={idx > 0} class="text-fg/20 flex-shrink-0">/</span>
-          <.link :if={path} navigate={path} class="text-muted hover:text-fg transition-colors flex-shrink-0">
-            {label}
-          </.link>
-          <span :if={!path} class="text-fg-soft truncate min-w-0">{label}</span>
-        <% end %>
+        <ol class="flex items-center gap-2 min-w-0">
+          <li
+            :for={{{label, path}, idx} <- Enum.with_index(@crumbs)}
+            class={["flex items-center gap-2", if(path, do: "flex-shrink-0", else: "min-w-0")]}
+          >
+            <span :if={idx > 0} class="text-fg/20 flex-shrink-0" aria-hidden="true">/</span>
+            <.link
+              :if={path}
+              navigate={path}
+              aria-current={idx == length(@crumbs) - 1 && "page"}
+              class="text-muted hover:text-fg transition-colors"
+            >
+              {label}
+            </.link>
+            <span
+              :if={!path}
+              aria-current={idx == length(@crumbs) - 1 && "page"}
+              class="text-fg-soft truncate min-w-0"
+            >
+              {label}
+            </span>
+          </li>
+        </ol>
       </nav>
       <div :if={@actions != []} class="ml-auto">{render_slot(@actions)}</div>
     </div>

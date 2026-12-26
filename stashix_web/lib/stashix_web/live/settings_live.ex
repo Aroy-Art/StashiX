@@ -366,7 +366,7 @@ defmodule StashixWeb.SettingsLive do
               class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
             >
               <input type="radio" name="read_mark" value={value} checked={@read_mark == value} class="sr-only" />
-              <div class="pointer-events-none" aria-hidden="true">
+              <div class="pointer-events-none" aria-hidden="true" inert>
                 <.media_card
                   navigate="#"
                   title=""

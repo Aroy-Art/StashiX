@@ -61,7 +61,7 @@ defmodule StashixWeb.CoreComponents do
       <button
         type="button"
         class="absolute top-1.5 right-1.5 p-1.5 rounded-sm opacity-60 hover:opacity-100 hover:bg-black/15 transition"
-        aria-label={gettext("close")}
+        aria-label={gettext("Close")}
       >
         <.icon name="lucide-x" class="h-4 w-4" />
       </button>
@@ -379,7 +379,7 @@ defmodule StashixWeb.CoreComponents do
             <.blurhash_image
               id={@cover_id}
               src={@img_src}
-              alt={@title}
+              alt=""
               blurhash={@blurhash}
               class="w-full h-full object-cover"
               onerror="this.style.display='none';this.nextElementSibling?.style.setProperty('display','flex')"
@@ -431,10 +431,10 @@ defmodule StashixWeb.CoreComponents do
             title={gettext("Read")}
           >
             <.icon name="lucide-check" class="w-3.5 h-3.5 stroke-[3]" />
-            <span class="sr-only">{gettext("Read")}</span>
           </span>
           <span
             :if={@read}
+            aria-hidden="true"
             class="read-mark-stamp read-stamp absolute top-[14%] left-1/2 px-2 pt-0.5 border-[3px] border-ink rounded-sm bg-canvas/60 text-ink font-display font-black uppercase text-xl leading-none"
           >
             {gettext("Read")}
@@ -454,6 +454,11 @@ defmodule StashixWeb.CoreComponents do
           {@title}
         </p>
         <p :if={@subtitle} class="mt-0.5 text-xs text-muted tabular-nums">{@subtitle}</p>
+        <%!-- The marks on the cover are hidden from screen readers; say it once here --%>
+        <span :if={@read} class="sr-only">{gettext("Read")}</span>
+        <span :if={@progress && !@read && @progress > 0} class="sr-only">
+          {gettext("%{percent}% read", percent: round(@progress * 100))}
+        </span>
       </div>
     </.link>
     """

@@ -486,6 +486,35 @@ defmodule StashixWeb.ReaderLive do
   defp layout_icon("webtoon"), do: "lucide-gallery-vertical-end"
   defp layout_icon(_single), do: "lucide-rectangle-vertical"
 
+  # Slider value text; the PageSlider hook swaps "__PAGE__" in data-valuetext
+  # while dragging, before the server answers.
+  defp page_valuetext(page, total), do: gettext("Page %{page} of %{total}", page: page, total: total)
+
+  # What the live region says after a page turn.
+  defp page_status(%{at_end: true}), do: gettext("End of issue")
+
+  defp page_status(%{current_page: page, page_count: total} = assigns) do
+    if spread?(assigns),
+      do: gettext("Pages %{first}–%{last} of %{total}", first: page + 1, last: page + 2, total: total),
+      else: page_valuetext(page + 1, total)
+  end
+
+  defp reader_title(book, volume_counts) do
+    label = Formatters.book_number_label(book, volume_counts)
+    series = book.series && book.series.name
+
+    head = [series, label] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" ")
+
+    cond do
+      head == "" -> book.title
+      book.title in [nil, "", series] -> head
+      true -> "#{head}: #{book.title}"
+    end
+  end
+
+  defp direction_label("rtl"), do: gettext("Reading direction: right to left")
+  defp direction_label(_ltr), do: gettext("Reading direction: left to right")
+
   defp slider_fill(_page, count) when count <= 1, do: 100
   defp slider_fill(page, count), do: Float.round(page / (count - 1) * 100, 2)
 
@@ -635,13 +664,20 @@ defmodule StashixWeb.ReaderLive do
       phx-hook="ReaderKeyboard"
     >
       <%!-- Top bar overlay --%>
-      <div
+      <header
+        aria-label={gettext("Reader controls")}
         class={[
           "reader-bar reader-bar-top absolute top-0 left-0 right-0 z-30 flex items-center gap-3 px-3 sm:px-4 transition-transform duration-200",
           if(@overlay_visible, do: "translate-y-0", else: "-translate-y-full")
         ]}
         style="height: 48px;"
       >
+        <h1 class="sr-only">{reader_title(@book, @volume_counts)}</h1>
+        <%!-- Page turns are announced from here; screen readers ignore the
+             first render and only speak when the text changes. --%>
+        <p id="reader-page-status" class="sr-only" aria-live="polite" aria-atomic="true">
+          {page_status(assigns)}
+        </p>
         <%!-- Left: close, always to the book page --%>
         <button
           phx-click="exit"
@@ -676,6 +712,7 @@ defmodule StashixWeb.ReaderLive do
               id="bookmark-toggle"
               icon={if bookmark_here(assigns), do: "lucide-bookmark-check", else: "lucide-bookmark"}
               title={if bookmark_here(assigns), do: gettext("Remove bookmark"), else: gettext("Bookmark this page")}
+              aria-label={gettext("Bookmark this page")}
               active={bookmark_here(assigns) != nil}
               phx-click="toggle_bookmark"
             />
@@ -683,6 +720,7 @@ defmodule StashixWeb.ReaderLive do
               id="mark-toggle"
               icon="lucide-highlighter"
               title={if @marking, do: gettext("Stop marking (Esc)"), else: gettext("Mark a region")}
+              aria-label={gettext("Mark a region")}
               active={@marking}
               phx-click="toggle_mark"
             />
@@ -741,6 +779,7 @@ defmodule StashixWeb.ReaderLive do
                 <.menu_item
                   icon={if @direction == "ltr", do: "lucide-arrow-right", else: "lucide-arrow-left"}
                   phx-click="toggle_direction"
+                  aria-label={direction_label(@direction)}
                 >
                   {if @direction == "ltr", do: gettext("Left to right"), else: gettext("Right to left")}
                 </.menu_item>
@@ -764,6 +803,7 @@ defmodule StashixWeb.ReaderLive do
           <.segmented :if={@page_layout != "webtoon"} class="hidden sm:flex">
             <.segment
               title={gettext("Toggle reading direction (LTR/RTL)")}
+              aria-label={direction_label(@direction)}
               phx-click="toggle_direction"
               class="gap-1 px-2.5 font-display font-bold tracking-wide text-sm"
             >
@@ -785,14 +825,14 @@ defmodule StashixWeb.ReaderLive do
             <% end %>
           </p>
         </div>
-      </div>
+      </header>
 
       <%!-- Webtoon: every page in one vertical strip, scrolled natively. The
            ReaderScroll hook reports the page under the reading line, flags
            the end card scrolling into view, and turns taps into the overlay
            toggle. The strip itself is phx-update="ignore" so patches leave
            the loaded images (and their data-loaded flags) alone. --%>
-      <div
+      <main
         :if={@page_layout == "webtoon"}
         id="webtoon-area"
         class="absolute inset-0 overflow-y-auto overflow-x-hidden overscroll-contain select-none"
@@ -827,10 +867,10 @@ defmodule StashixWeb.ReaderLive do
             volume_counts={@volume_counts}
           />
         </div>
-      </div>
+      </main>
 
       <%!-- Reading area (full viewport) --%>
-      <div
+      <main
         :if={@page_layout != "webtoon"}
         class="absolute inset-0 overflow-hidden select-none"
         id="reading-area"
@@ -973,7 +1013,7 @@ defmodule StashixWeb.ReaderLive do
             <% end %>
           <% end %>
         </div>
-      </div>
+      </main>
 
       <%!-- Region highlights over the pages; takes the pointer in mark mode
            only. Its boxes and the bar are the hook's. --%>
@@ -1012,10 +1052,13 @@ defmodule StashixWeb.ReaderLive do
       </aside>
 
       <%!-- Bottom bar: scrubber --%>
-      <div class={[
-        "reader-bar reader-bar-bottom absolute bottom-0 left-0 right-0 z-30 px-4 py-2.5 transition-transform duration-200",
-        if(@overlay_visible, do: "translate-y-0", else: "translate-y-full")
-      ]}>
+      <nav
+        aria-label={gettext("Page navigation")}
+        class={[
+          "reader-bar reader-bar-bottom absolute bottom-0 left-0 right-0 z-30 px-4 py-2.5 transition-transform duration-200",
+          if(@overlay_visible, do: "translate-y-0", else: "translate-y-full")
+        ]}
+      >
         <div class="flex items-center gap-4">
           <div class="min-w-8 flex items-center justify-end gap-1.5 sm:gap-3">
             <span
@@ -1040,6 +1083,8 @@ defmodule StashixWeb.ReaderLive do
               value={@current_page}
               phx-hook="PageSlider"
               aria-label={gettext("Page")}
+              aria-valuetext={page_valuetext(@current_page + 1, @page_count)}
+              data-valuetext={page_valuetext("__PAGE__", @page_count)}
               class="reader-slider w-full"
               style={"--fill: #{slider_fill(@current_page, @page_count)}%"}
             />
@@ -1049,7 +1094,7 @@ defmodule StashixWeb.ReaderLive do
             {@page_count}
           </span>
         </div>
-      </div>
+      </nav>
     </div>
     """
   end

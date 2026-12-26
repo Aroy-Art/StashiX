@@ -11,35 +11,56 @@ defmodule StashixWeb.UI.Forms do
   import StashixWeb.UI.Ink, only: [eyebrow: 1]
 
   @input_attrs ~w(name value type placeholder required disabled readonly autocomplete autofocus
-                  min max step minlength maxlength pattern inputmode form list)
+                  min max step minlength maxlength pattern inputmode form list
+                  aria-describedby aria-invalid aria-required)
 
   @doc """
   Label, control and the small print under it. Wrap one control:
 
-      <.field label="Name" hint="Shown on the cover.">
-        <.text_input name="series[name]" value={@name} />
+      <.field label="Name" hint="Shown on the cover." required :let={f}>
+        <.text_input name="series[name]" value={@name} {f} />
       </.field>
 
   The label wraps the control, so clicking it focuses the control without ids.
+
+  Spread the `:let` attrs on the control to tie the hint or error to it
+  (`aria-describedby`), mark it invalid while there is an error and carry
+  `required` to it. Give the field an `id` when the same label, hint and
+  error could appear twice on a page; the default id is derived from them.
   """
   attr :label, :string, required: true
   attr :required, :boolean, default: false
   attr :hint, :string, default: nil
   attr :error, :string, default: nil
+  attr :id, :string, default: nil, doc: "base for the id of the hint or error"
   attr :class, :any, default: nil
   slot :inner_block, required: true
 
   def field(assigns) do
+    desc_id =
+      if assigns.hint || assigns.error do
+        base = assigns.id || "field-#{:erlang.phash2({assigns.label, assigns.hint, assigns.error})}"
+        "#{base}-desc"
+      end
+
+    control = %{
+      "aria-describedby" => desc_id,
+      "aria-invalid" => assigns.error && "true",
+      "required" => assigns.required || nil
+    }
+
+    assigns = assign(assigns, desc_id: desc_id, control: control)
+
     ~H"""
     <div class={@class}>
       <label class="block">
         <.eyebrow tag="span" size="sm" tone="light" class="block mb-1.5">
           {@label}<span :if={@required} class="text-ink" aria-hidden="true"> *</span>
         </.eyebrow>
-        {render_slot(@inner_block)}
+        {render_slot(@inner_block, @control)}
       </label>
-      <p :if={@hint && !@error} class="mt-1.5 text-xs text-muted">{@hint}</p>
-      <p :if={@error} class="mt-1.5 text-xs font-medium text-danger">{@error}</p>
+      <p :if={@hint && !@error} id={@desc_id} class="mt-1.5 text-xs text-muted">{@hint}</p>
+      <p :if={@error} id={@desc_id} class="mt-1.5 text-xs font-medium text-danger">{@error}</p>
     </div>
     """
   end

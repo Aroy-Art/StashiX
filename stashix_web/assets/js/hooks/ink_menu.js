@@ -287,10 +287,13 @@ const InkMenu = {
       const active = item.dataset.value === this.value
       item.classList.toggle("is-active", active)
       item.setAttribute("aria-selected", String(active))
-      if (active) label = item.dataset.label
+      if (active) label = item.querySelector("[data-option-label]") || item.dataset.label
     })
     const slot = this.trigger.querySelector("[data-select-label]")
-    if (slot && label !== null) slot.textContent = label
+    // Copy the option's markup, not just its text: it carries the
+    // screen-reader words that stand in for sort arrows.
+    if (slot && label instanceof Element) slot.innerHTML = label.innerHTML
+    else if (slot && label !== null) slot.textContent = label
     // Only a select with a prompt has an "unset" state worth marking.
     this.el.toggleAttribute("data-has-value", this.el.hasAttribute("data-clearable") && this.value !== "")
   },

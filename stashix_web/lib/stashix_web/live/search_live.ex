@@ -633,6 +633,8 @@ defmodule StashixWeb.SearchLive do
         <form id="search-form" phx-change="filter" phx-submit="filter" class="contents">
           <%!-- Hero: the query is the headline, the result count looms behind it --%>
           <header class="relative lg:col-span-2 pt-2">
+            <%!-- The query input is the visual headline; this names the page for screen readers --%>
+            <h1 class="sr-only">{gettext("Search")}</h1>
             <.ghost_numeral :if={@count > 0} class="hidden lg:block absolute top-1 right-0 text-[7rem] xl:text-[8rem]">
               {@count}
             </.ghost_numeral>
@@ -1230,7 +1232,7 @@ defmodule StashixWeb.SearchLive do
           max={@last}
           value={@lo}
           aria-label={gettext("From year")}
-          class="year-range-input absolute inset-0 w-full"
+          class="year-range-input"
         />
         <input
           type="range"
@@ -1239,7 +1241,7 @@ defmodule StashixWeb.SearchLive do
           max={@last}
           value={@hi}
           aria-label={gettext("To year")}
-          class="year-range-input absolute inset-0 w-full"
+          class="year-range-input"
         />
       </div>
 
