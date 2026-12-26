@@ -105,12 +105,27 @@ of 21 pages, except:
   focusable). The skip link focuses `#main`, after which arrow keys scroll.
 - `/dev/ui` light: `text-ink/80` specimen captions, 3.72:1. Dev-only page.
 
-Follow-ups:
+Follow-ups (done 2026-12-27, ff08075):
 
-- C4 `field/1` is opt-in (`:let={f}` + `{f}` on the control); no caller
-  wired yet.
-- A4 navbar results: live count only, no full combobox semantics.
-- Cards still read the issue number twice ("#2 #2 – Paper Moon"): the
-  sticker badge repeats the title's number.
-- Run `mix gettext.extract` for the new strings.
-- Manual Orca pass still to do.
+- [x] `field/1` wired into login, setup, settings, collections, collection
+      picker, bulk select, metadata settings. Not wired: `ink_select`
+      controls (no `@rest`, so no `aria-describedby`); fields with no hint or
+      error.
+- [x] Navbar quick search is an ARIA 1.2 combobox (listbox, options,
+      `aria-activedescendant`).
+- [x] Card numbers no longer read twice (badge `aria-hidden` when the title
+      says it).
+- [x] Card menu: "⋯" button on hover/focus by default; UI setting "Card
+      actions" → hint mode (sr-only "Press Shift+F10 or the Menu key").
+      Shift+F10 / Menu key open it, arrows move, focus returns.
+- [x] gettext strings extracted (in the working tree's `priv/gettext`,
+      alongside the shares strings).
+
+Still open:
+
+- `ink_select` cannot take `aria-describedby`/`aria-invalid`; selects with
+  hints (admin libraries Kind, metadata overwrite mode, ComicInfo version)
+  are not tied to them.
+- Quick search: Escape closes in two steps (clear highlight, then blur);
+  closing while keeping focus needs `hooks.ex` to ignore Escape keyups.
+- Manual Orca pass.
