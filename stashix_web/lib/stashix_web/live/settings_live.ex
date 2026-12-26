@@ -222,22 +222,26 @@ defmodule StashixWeb.SettingsLive do
       )
 
     ~H"""
-    <.section title={gettext("Language")}>
-      <p class="max-w-xl -mt-1 mb-5 text-sm text-muted">
-        {gettext("Automatic follows your browser's language. Saved to your account, so it follows you to other devices.")}
-      </p>
-      <form id="ui-settings-locale" phx-change="set_locale" class="max-w-xs">
-        <.ink_select
-          id="ui-settings-locale-select"
-          name="locale"
-          value={@locale}
-          options={@options}
-          label={gettext("Language")}
-          variant="field"
-          align="start"
-        />
-      </form>
-    </.section>
+    <.settings_row
+      title={gettext("Language")}
+      description={
+        gettext("Automatic follows your browser's language. Saved to your account, so it follows you to other devices.")
+      }
+    >
+      <.panel class="p-5 sm:p-6">
+        <form id="ui-settings-locale" phx-change="set_locale" class="max-w-xs">
+          <.ink_select
+            id="ui-settings-locale-select"
+            name="locale"
+            value={@locale}
+            options={@options}
+            label={gettext("Language")}
+            variant="field"
+            align="start"
+          />
+        </form>
+      </.panel>
+    </.settings_row>
     """
   end
 
@@ -257,196 +261,222 @@ defmodule StashixWeb.SettingsLive do
       )
 
     ~H"""
-    <.language_section current_user={@current_user} />
+    <div class="divide-y divide-fg/10">
+      <.language_section current_user={@current_user} />
 
-    <.section title={gettext("Theme")}>
-      <p class="max-w-xl -mt-1 mb-5 text-sm text-muted">
-        {gettext(
-          "System follows your device's light or dark setting. Saved to your account, so it follows you to other devices."
-        )}
-      </p>
-      <form id="ui-settings-theme" phx-change="set_ui" class="grid grid-cols-3 gap-4 max-w-xl">
-        <label
-          :for={
-            {value, name, icon, scheme} <- [
-              {"system", gettext("System"), "lucide-monitor", "scheme-light-dark"},
-              {"light", gettext("Light"), "lucide-sun", "scheme-light"},
-              {"dark", gettext("Dark"), "lucide-moon", "scheme-dark"}
-            ]
-          }
-          class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
-        >
-          <input type="radio" name="theme" value={value} checked={@theme == value} class="sr-only" />
-          <%!-- A tiny page in that theme: canvas, a card and two lines of text. --%>
-          <div class={[scheme, "pointer-events-none p-2 rounded-sm bg-canvas ring-1 ring-edge"]} aria-hidden="true">
-            <div class="p-2 rounded-sm bg-surface ring-1 ring-edge space-y-1.5">
-              <div class="h-1.5 w-2/3 rounded-full bg-fg"></div>
-              <div class="h-1.5 w-1/2 rounded-full bg-muted"></div>
-              <div class="h-1.5 w-1/3 rounded-full bg-ink"></div>
-            </div>
-          </div>
-          <p class="mt-2 flex items-center gap-1.5 font-display font-black uppercase text-xl leading-none text-fg">
-            <.icon name={icon} class="w-4 h-4 text-muted" />{name}
-          </p>
-          <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
-        </label>
-      </form>
-    </.section>
-
-    <.section title={gettext("Comics / Books switcher")}>
-      <p class="max-w-xl -mt-1 mb-5 text-sm text-muted">
-        {gettext(
-          "Where the switch between comics and books libraries sits. It only shows when you can read libraries of both kinds."
-        )}
-      </p>
-      <form id="ui-settings-kind-switcher" phx-change="set_ui" class="grid grid-cols-2 gap-4 max-w-md">
-        <label
-          :for={
-            {value, name, blurb} <- [
-              {"sidebar", gettext("Sidebar"), gettext("At the top of the sidebar, under the logo.")},
-              {"top", gettext("Top bar"), gettext("A menu next to the search box, always in reach.")}
-            ]
-          }
-          class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
-        >
-          <input type="radio" name="kind_switcher" value={value} checked={@kind_switcher == value} class="sr-only" />
-          <%!-- A tiny app frame with the switcher marked in ink. --%>
-          <div
-            class="pointer-events-none flex h-16 rounded-sm bg-canvas ring-1 ring-edge overflow-hidden"
-            aria-hidden="true"
-          >
-            <div class="w-1/3 p-1.5 space-y-1 border-r border-edge">
-              <div :if={value == "sidebar"} class="h-2 rounded-sm bg-ink"></div>
-              <div class="h-1 w-3/4 rounded-full bg-muted"></div>
-              <div class="h-1 w-2/3 rounded-full bg-muted"></div>
-              <div class="h-1 w-3/4 rounded-full bg-muted"></div>
-            </div>
-            <div class="flex-1">
-              <div class="flex items-center gap-1 h-4 px-1.5 bg-band">
-                <div :if={value == "top"} class="h-2 w-5 rounded-sm bg-ink"></div>
-                <div class="h-1.5 flex-1 rounded-full bg-fg/20"></div>
+      <.settings_row
+        title={gettext("Theme")}
+        description={
+          gettext(
+            "System follows your device's light or dark setting. Saved to your account, so it follows you to other devices."
+          )
+        }
+      >
+        <.panel class="p-5 sm:p-6">
+          <form id="ui-settings-theme" phx-change="set_ui" class="grid grid-cols-3 gap-3 sm:gap-4 max-w-xl">
+            <label
+              :for={
+                {value, name, icon, scheme} <- [
+                  {"system", gettext("System"), "lucide-monitor", "scheme-light-dark"},
+                  {"light", gettext("Light"), "lucide-sun", "scheme-light"},
+                  {"dark", gettext("Dark"), "lucide-moon", "scheme-dark"}
+                ]
+              }
+              class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
+            >
+              <input type="radio" name="theme" value={value} checked={@theme == value} class="sr-only" />
+              <%!-- A tiny page in that theme: canvas, a card and two lines of text. --%>
+              <div class={[scheme, "pointer-events-none p-2 rounded-sm bg-canvas ring-1 ring-edge"]} aria-hidden="true">
+                <div class="p-2 rounded-sm bg-surface ring-1 ring-edge space-y-1.5">
+                  <div class="h-1.5 w-2/3 rounded-full bg-fg"></div>
+                  <div class="h-1.5 w-1/2 rounded-full bg-muted"></div>
+                  <div class="h-1.5 w-1/3 rounded-full bg-ink"></div>
+                </div>
               </div>
-            </div>
-          </div>
-          <p class="mt-2 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
-          <p class="mt-1 text-xs text-muted">{blurb}</p>
-          <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
-        </label>
-      </form>
-    </.section>
+              <p class="mt-2 flex items-center gap-1.5 font-display font-black uppercase text-xl leading-none text-fg">
+                <.icon name={icon} class="w-4 h-4 text-muted" />{name}
+              </p>
+              <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
+            </label>
+          </form>
+        </.panel>
+      </.settings_row>
 
-    <.section title={gettext("Read mark")}>
-      <p class="max-w-xl -mt-1 mb-5 text-sm text-muted">
-        {gettext("How a finished book is marked on its cover. Applies everywhere covers are shown, on this account only.")}
-      </p>
-      <form id="ui-settings" phx-change="set_ui" class="grid grid-cols-2 gap-4 max-w-md">
-        <label
-          :for={
-            {value, name, blurb} <- [
-              {"check", gettext("Tick"), gettext("A small green tick in the corner.")},
-              {"stamp", gettext("Stamp"), gettext("A READ stamp across the cover.")}
-            ]
-          }
-          class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
-        >
-          <input type="radio" name="read_mark" value={value} checked={@read_mark == value} class="sr-only" />
-          <div class="pointer-events-none" aria-hidden="true">
-            <.media_card
-              navigate="#"
-              title=""
-              cover_url={@preview_covers[value]}
-              size="m"
-              progress={1.0}
-              read_mark={value}
-              scope={"preview-#{value}"}
-            />
-          </div>
-          <p class="mt-1 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
-          <p class="mt-1 text-xs text-muted">{blurb}</p>
-          <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
-        </label>
-      </form>
-    </.section>
+      <.settings_row
+        title={gettext("Comics / Books switcher")}
+        description={
+          gettext(
+            "Where the switch between comics and books libraries sits. It only shows when you can read libraries of both kinds."
+          )
+        }
+      >
+        <.panel class="p-5 sm:p-6">
+          <form id="ui-settings-kind-switcher" phx-change="set_ui" class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md">
+            <label
+              :for={
+                {value, name, blurb} <- [
+                  {"sidebar", gettext("Sidebar"), gettext("At the top of the sidebar, under the logo.")},
+                  {"top", gettext("Top bar"), gettext("A menu next to the search box, always in reach.")}
+                ]
+              }
+              class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
+            >
+              <input type="radio" name="kind_switcher" value={value} checked={@kind_switcher == value} class="sr-only" />
+              <%!-- A tiny app frame with the switcher marked in ink. --%>
+              <div
+                class="pointer-events-none flex h-16 rounded-sm bg-canvas ring-1 ring-edge overflow-hidden"
+                aria-hidden="true"
+              >
+                <div class="w-1/3 p-1.5 space-y-1 border-r border-edge">
+                  <div :if={value == "sidebar"} class="h-2 rounded-sm bg-ink"></div>
+                  <div class="h-1 w-3/4 rounded-full bg-muted"></div>
+                  <div class="h-1 w-2/3 rounded-full bg-muted"></div>
+                  <div class="h-1 w-3/4 rounded-full bg-muted"></div>
+                </div>
+                <div class="flex-1">
+                  <div class="flex items-center gap-1 h-4 px-1.5 bg-band">
+                    <div :if={value == "top"} class="h-2 w-5 rounded-sm bg-ink"></div>
+                    <div class="h-1.5 flex-1 rounded-full bg-fg/20"></div>
+                  </div>
+                </div>
+              </div>
+              <p class="mt-2 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
+              <p class="mt-1 text-xs text-muted">{blurb}</p>
+              <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
+            </label>
+          </form>
+        </.panel>
+      </.settings_row>
 
-    <.section title={gettext("Book info")}>
-      <p class="max-w-xl -mt-1 mb-5 text-sm text-muted">
-        {gettext("Show file size and format on book and series pages. Off by default.")}
-      </p>
-      <form id="ui-settings-extended" phx-change="set_ui" class="flex flex-col gap-5 max-w-xl">
-        <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-          <input type="hidden" name="extended_book_info" value="off" />
-          <input
-            type="checkbox"
+      <.settings_row
+        title={gettext("Read mark")}
+        description={
+          gettext("How a finished book is marked on its cover. Applies everywhere covers are shown, on this account only.")
+        }
+      >
+        <.panel class="p-5 sm:p-6">
+          <form id="ui-settings" phx-change="set_ui" class="grid grid-cols-2 gap-3 sm:gap-4 max-w-md">
+            <label
+              :for={
+                {value, name, blurb} <- [
+                  {"check", gettext("Tick"), gettext("A small green tick in the corner.")},
+                  {"stamp", gettext("Stamp"), gettext("A READ stamp across the cover.")}
+                ]
+              }
+              class="choice-card group relative block p-3 rounded-md bg-surface ring-1 ring-edge cursor-pointer transition-shadow"
+            >
+              <input type="radio" name="read_mark" value={value} checked={@read_mark == value} class="sr-only" />
+              <div class="pointer-events-none" aria-hidden="true">
+                <.media_card
+                  navigate="#"
+                  title=""
+                  cover_url={@preview_covers[value]}
+                  size="m"
+                  progress={1.0}
+                  read_mark={value}
+                  scope={"preview-#{value}"}
+                />
+              </div>
+              <p class="mt-1 font-display font-black uppercase text-xl leading-none text-fg">{name}</p>
+              <p class="mt-1 text-xs text-muted">{blurb}</p>
+              <.sticker size="xs" tilt={false} class="choice-card-on absolute top-2 right-2">{gettext("On")}</.sticker>
+            </label>
+          </form>
+        </.panel>
+      </.settings_row>
+
+      <.settings_row
+        title={gettext("Book info")}
+        description={gettext("Show file size and format on book and series pages. Off by default.")}
+      >
+        <.panel>
+          <.setting_toggle
+            id="ui-settings-extended"
             name="extended_book_info"
-            value="on"
             checked={@extended_book_info == "on"}
-            class="sr-only peer"
+            label={gettext("Show extended book info")}
+            hint={gettext("Adds Format and Size to the facts under the title.")}
           />
-          <span class="relative w-10 h-6 rounded-full bg-strong ring-1 ring-edge peer-checked:bg-violet-600 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
-          <span class="text-sm text-fg-soft">{gettext("Show extended book info")}</span>
-        </label>
-        <.indicia>
-          <:item label={gettext("Publisher")}>Image Comics</:item>
-          <:item label={gettext("Format")} show={@extended_book_info == "on"}>CBZ</:item>
-          <:item label={gettext("Size")} show={@extended_book_info == "on"}>47.3 MB</:item>
-          <:item label={gettext("Language")}>{gettext("English")}</:item>
-          <:item label={gettext("Age Rating")}>{gettext("Mature")}</:item>
-        </.indicia>
-      </form>
-    </.section>
+          <div class="px-5 sm:px-6 py-4 border-t border-fg/10 bg-fg/[0.02] rounded-b-lg">
+            <.eyebrow tone="muted" size="sm" class="mb-3">{gettext("Preview")}</.eyebrow>
+            <.indicia>
+              <:item label={gettext("Publisher")}>Image Comics</:item>
+              <:item label={gettext("Format")} show={@extended_book_info == "on"}>CBZ</:item>
+              <:item label={gettext("Size")} show={@extended_book_info == "on"}>47.3 MB</:item>
+              <:item label={gettext("Language")}>{gettext("English")}</:item>
+              <:item label={gettext("Age Rating")}>{gettext("Mature")}</:item>
+            </.indicia>
+          </div>
+        </.panel>
+      </.settings_row>
 
-    <form id="ui-settings-collections-sidebar" phx-change="set_ui" class="max-w-xl mb-10">
-      <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-        <input type="hidden" name="collections_sidebar" value="off" />
-        <input
-          type="checkbox"
-          name="collections_sidebar"
-          value="on"
-          checked={@collections_sidebar == "on"}
-          class="sr-only peer"
-        />
-        <span class="relative w-10 h-6 rounded-full bg-strong ring-1 ring-edge peer-checked:bg-violet-600 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
-        <span class="font-display font-black uppercase text-xl leading-none text-fg">
-          {gettext("Collections in the sidebar")}
+      <.settings_row
+        title={gettext("Collections")}
+        description={gettext("Where your collections show up besides their own page.")}
+      >
+        <.panel class="divide-y divide-fg/10">
+          <.setting_toggle
+            id="ui-settings-collections-sidebar"
+            name="collections_sidebar"
+            checked={@collections_sidebar == "on"}
+            label={gettext("Collections in the sidebar")}
+            hint={gettext("Lists your collections by name under Libraries, one click away.")}
+          />
+          <.setting_toggle
+            id="ui-settings-home-collections"
+            name="home_collections"
+            checked={@home_collections == "on"}
+            label={gettext("Collections on the home page")}
+            hint={gettext("A shelf of your collections, most recently changed first. On by default.")}
+          />
+        </.panel>
+      </.settings_row>
+
+      <.settings_row title={gettext("Data saver")} description={gettext("For slow or metered connections.")}>
+        <.panel>
+          <.setting_toggle
+            id="ui-settings-data-saver"
+            name="data_saver"
+            checked={@data_saver == "on"}
+            label={gettext("Data saver")}
+            hint={
+              gettext(
+                "Minimizes data usage by preventing automatic prefetching (e.g., upcoming reader pages and covers on hover)."
+              )
+            }
+          />
+        </.panel>
+      </.settings_row>
+    </div>
+    """
+  end
+
+  # One on/off setting as a full-bleed panel row: label and hint on the left,
+  # the checkbox on the right, the whole row clickable. Its own form, so each
+  # change saves at once through `set_ui` with "on" or "off".
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :checked, :boolean, required: true
+  attr :label, :string, required: true
+  attr :hint, :string, default: nil
+
+  defp setting_toggle(assigns) do
+    ~H"""
+    <form id={@id} phx-change="set_ui">
+      <.checkbox
+        name={@name}
+        value="on"
+        unchecked_value="off"
+        checked={@checked}
+        class="w-full flex-row-reverse justify-between gap-6 px-5 sm:px-6 py-3.5 hover:bg-fg/[0.02] transition-colors"
+      >
+        <span class="block min-w-0">
+          <span class="block font-display font-bold uppercase text-lg leading-tight tracking-wide text-fg">
+            {@label}
+          </span>
+          <span :if={@hint} class="block mt-0.5 text-sm text-muted text-pretty">{@hint}</span>
         </span>
-      </label>
-      <p class="mt-3 text-sm text-muted">
-        {gettext("Lists your collections by name under Libraries, one click away.")}
-      </p>
-    </form>
-
-    <form id="ui-settings-home-collections" phx-change="set_ui" class="max-w-xl mb-10">
-      <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-        <input type="hidden" name="home_collections" value="off" />
-        <input
-          type="checkbox"
-          name="home_collections"
-          value="on"
-          checked={@home_collections == "on"}
-          class="sr-only peer"
-        />
-        <span class="relative w-10 h-6 rounded-full bg-strong ring-1 ring-edge peer-checked:bg-violet-600 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
-        <span class="font-display font-black uppercase text-xl leading-none text-fg">
-          {gettext("Collections on the home page")}
-        </span>
-      </label>
-      <p class="mt-3 text-sm text-muted">
-        {gettext("A shelf of your collections, most recently changed first. On by default.")}
-      </p>
-    </form>
-
-    <form id="ui-settings-data-saver" phx-change="set_ui" class="max-w-xl">
-      <label class="inline-flex items-center gap-3 cursor-pointer select-none">
-        <input type="hidden" name="data_saver" value="off" />
-        <input type="checkbox" name="data_saver" value="on" checked={@data_saver == "on"} class="sr-only peer" />
-        <span class="relative w-10 h-6 rounded-full bg-strong ring-1 ring-edge peer-checked:bg-violet-600 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4"></span>
-        <span class="font-display font-black uppercase text-xl leading-none text-fg">{gettext("Data saver")}</span>
-      </label>
-      <p class="mt-3 text-sm text-muted">
-        {gettext(
-          "Minimizes data usage by preventing automatic prefetching (e.g., upcoming reader pages and covers on hover)."
-        )}
-      </p>
+      </.checkbox>
     </form>
     """
   end
