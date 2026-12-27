@@ -137,6 +137,26 @@ defmodule Stashix.SharesTest do
     assert {:ok, _} = Shares.revoke(admin, share.id)
   end
 
+  test "the maker or an admin turns downloads on or off; on needs download permission", %{
+    user: user,
+    other: other,
+    admin: admin,
+    lib: lib,
+    book: book
+  } do
+    {:ok, share} = Shares.create(user, Access.for_user(user), book)
+    assert {:error, :not_found} = Shares.set_allow_download(other, share.id, false)
+    assert {:ok, %Share{allow_download: false}} = Shares.set_allow_download(user, share.id, false)
+    assert {:ok, _, %{downloadable: false}} = Shares.fetch(Shares.token(share))
+    assert {:ok, %Share{allow_download: true}} = Shares.set_allow_download(admin, share.id, true)
+
+    {:ok, _} =
+      Library.set_library_permission(%{user_id: user.id, library_id: lib.id, can_read: true, can_download: false})
+
+    assert {:ok, %Share{allow_download: false}} = Shares.set_allow_download(user, share.id, false)
+    assert {:error, :forbidden} = Shares.set_allow_download(admin, share.id, true)
+  end
+
   test "lists active links with who made them", %{user: user, other: other, book: book} do
     {:ok, share} = Shares.create(user, Access.for_user(user), book)
     assert [%Share{user: %{username: "sharer"}, book: %{title: "Dune"}}] = Shares.list_active()

@@ -119,6 +119,13 @@ defmodule StashixWeb.ShareLiveTest do
     assert [share] = Shares.list_for(user, book)
     assert DateTime.to_date(share.expires_at) == expires_on
     assert render(view) =~ Shares.token(share)
+    # The new link is copied to the clipboard.
+    assert_push_event(view, "copy", %{id: id})
+    assert id == "share-button-copy-#{share.id}"
+
+    view |> element("#share-button-download-#{share.id}") |> render_click()
+    assert [%{allow_download: allow}] = Shares.list_for(user, book)
+    assert allow == not share.allow_download
   end
 
   test "admins see active shares and revoke them", %{conn: conn, admin: admin, user: user, book: book} do
@@ -130,6 +137,9 @@ defmodule StashixWeb.ShareLiveTest do
     assert html =~ "reader"
     # The link, to copy or open again.
     assert html =~ "/share/#{Shares.token(share)}"
+
+    view |> element("#share-download-#{share.id}") |> render_click()
+    assert [%{allow_download: false}] = Shares.list_active()
 
     render_click(view, "revoke_share", %{"id" => share.id})
     assert Shares.list_active() == []

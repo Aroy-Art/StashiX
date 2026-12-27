@@ -377,29 +377,63 @@ Hooks.PushPublishers = {
   }
 }
 
-// Copies the value of the input named by data-target, then tints the button for a moment.
+// Copies the value of the input named by data-target. On success the button
+// shows a check and a "Copied" bubble (data-copied-label, announced as a
+// status) for a moment; when the browser refuses, the text is selected so
+// Ctrl+C copies it. The server can trigger a copy with
+// push_event("copy", %{id: button_id}) (a new share link).
+const CHECK_ICON = '<svg class="inline-block align-middle w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+
 Hooks.CopyValue = {
   mounted() {
-    this.el.addEventListener("click", async () => {
-      const input = document.getElementById(this.el.dataset.target)
-      if (!input) return
+    this.el.addEventListener("click", () => this.copy())
+    this.el.addEventListener("stx:copy", () => this.copy())
+  },
+  async copy() {
+    const input = document.getElementById(this.el.dataset.target)
+    if (!input) return
+    let ok = false
+    try {
+      await navigator.clipboard.writeText(input.value)
+      ok = true
+    } catch {
       try {
-        await navigator.clipboard.writeText(input.value)
-      } catch {
         input.select()
-        document.execCommand("copy")
-      }
-      this.el.classList.add("text-ink")
-      this.el.dataset.copied = "true"
-      clearTimeout(this.timer)
-      this.timer = setTimeout(() => {
-        this.el.classList.remove("text-ink")
-        delete this.el.dataset.copied
-      }, 1500)
-    })
+        ok = document.execCommand("copy")
+      } catch { ok = false }
+    }
+    if (ok) this.showCopied()
+    else if (input.type !== "hidden") { input.focus(); input.select() }
+  },
+  showCopied() {
+    const el = this.el
+    if (!el.dataset.copied) this.icon = el.innerHTML
+    el.dataset.copied = "true"
+    el.classList.add("relative", "text-success!")
+    el.innerHTML = CHECK_ICON
+    const label = el.dataset.copiedLabel
+    if (label) {
+      const bubble = document.createElement("span")
+      bubble.setAttribute("role", "status")
+      bubble.className = "absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 px-2 py-0.5 rounded-md bg-fg text-canvas text-xs font-medium whitespace-nowrap pointer-events-none"
+      bubble.textContent = label
+      el.appendChild(bubble)
+    }
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.reset(), 1500)
+  },
+  reset() {
+    if (!this.el.dataset.copied) return
+    this.el.innerHTML = this.icon
+    this.el.classList.remove("relative", "text-success!")
+    delete this.el.dataset.copied
   },
   destroyed() { clearTimeout(this.timer) }
 }
+
+window.addEventListener("phx:copy", ({detail}) => {
+  document.getElementById(detail.id)?.dispatchEvent(new Event("stx:copy"))
+})
 
 // Quick-search combobox (ARIA 1.2 pattern): focus stays in the input, the
 // highlighted option is exposed via aria-activedescendant + aria-selected.

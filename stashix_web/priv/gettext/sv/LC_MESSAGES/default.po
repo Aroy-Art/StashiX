@@ -6248,6 +6248,7 @@ msgstr ""
 msgid "Admin · Shares"
 msgstr ""
 
+#: lib/stashix_web/live/admin/shares.ex
 #: lib/stashix_web/live/share_button.ex
 #, elixir-autogen, elixir-format
 msgid "Allow downloads"
@@ -6471,7 +6472,6 @@ msgid "Quick search results"
 msgstr ""
 
 #: lib/stashix_web/live/admin/shares.ex
-#: lib/stashix_web/live/share_button.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "Read only"
 msgstr ""
@@ -6600,4 +6600,26 @@ msgstr ""
 #: lib/stashix_web/components/ui/menu.ex
 #, elixir-autogen, elixir-format
 msgid "to"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Copied"
+msgstr ""
+
+#: lib/stashix_web/live/admin_live.ex
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Could not change the link"
+msgstr ""
+
+#: lib/stashix_web/live/admin_live.ex
+#, elixir-autogen, elixir-format
+msgid "The link's creator can't download from this library."
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "You can't download from this library."
 msgstr ""

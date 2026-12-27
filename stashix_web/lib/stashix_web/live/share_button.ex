@@ -5,8 +5,9 @@ defmodule StashixWeb.ShareButton do
   @moduledoc """
   The Share button on book and series pages: a dialog that makes a share link
   (see `Stashix.Shares`) ending on a picked day, 14 days away unless changed,
-  with or without downloads, and lists the user's links to the item that are
-  still good, to copy or revoke. Pages show it only to users who may share the item.
+  with or without downloads, and copies a new link to the clipboard. It lists
+  the user's links to the item that are still good, to copy, turn downloads on
+  or off, or revoke. Pages show it only to users who may share the item.
 
       <.live_component module={StashixWeb.ShareButton} id="share-button"
         item={@book} title={@book.title}
@@ -40,10 +41,18 @@ defmodule StashixWeb.ShareButton do
     opts = [utc_offset: socket.assigns.utc_offset, allow_download: params["allow_download"] == "true"]
 
     with {:ok, expires_on} <- Date.from_iso8601(params["expires_on"] || ""),
-         {:ok, _share} <- Shares.create(user, access, item, [expires_on: expires_on] ++ opts) do
-      {:noreply, load(socket)}
+         {:ok, share} <- Shares.create(user, access, item, [expires_on: expires_on] ++ opts) do
+      # The new link's copy button copies it to the clipboard right away.
+      {:noreply, socket |> load() |> push_event("copy", %{id: "#{socket.assigns.id}-copy-#{share.id}"})}
     else
       _ -> {:noreply, socket |> assign(open: false) |> put_flash(:error, gettext("Could not create the link"))}
+    end
+  end
+
+  def handle_event("set_download", %{"id" => id, "allow" => allow}, socket) do
+    case Shares.set_allow_download(socket.assigns.current_user, id, allow == "true") do
+      {:ok, _} -> {:noreply, load(socket)}
+      {:error, _} -> {:noreply, socket |> load() |> put_flash(:error, gettext("Could not change the link"))}
     end
   end
 
@@ -102,6 +111,7 @@ defmodule StashixWeb.ShareButton do
                 label={gettext("Copy")}
                 phx-hook="CopyValue"
                 data-target={"#{@id}-url-#{share.id}"}
+                data-copied-label={gettext("Copied")}
               />
               <.icon_button
                 type="button"
@@ -112,12 +122,30 @@ defmodule StashixWeb.ShareButton do
                 phx-target={@myself}
               />
             </div>
-            <p class="text-xs text-muted">
-              {gettext("Expires")}
-              <.local_time id={"#{@id}-expires-#{share.id}"} value={share.expires_at} format="datetime" />
-              · {ngettext("1 download", "%{count} downloads", share.download_count)}
-              <span :if={!share.allow_download}>· {gettext("Read only")}</span>
-            </p>
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <p class="text-xs text-muted">
+                {gettext("Expires")}
+                <.local_time id={"#{@id}-expires-#{share.id}"} value={share.expires_at} format="datetime" />
+                <span :if={share.allow_download}>
+                  · {ngettext("1 download", "%{count} downloads", share.download_count)}
+                </span>
+              </p>
+              <.toggle
+                id={"#{@id}-download-#{share.id}"}
+                on={share.allow_download}
+                disabled={!share.allow_download and !@can_download}
+                title={
+                  if !share.allow_download and !@can_download,
+                    do: gettext("You can't download from this library.")
+                }
+                phx-click="set_download"
+                phx-value-id={share.id}
+                phx-value-allow={to_string(!share.allow_download)}
+                phx-target={@myself}
+              >
+                {gettext("Allow downloads")}
+              </.toggle>
+            </div>
           </li>
         </ul>
 

@@ -482,6 +482,22 @@ defmodule StashixWeb.AdminLive do
     end
   end
 
+  def handle_event("set_share_download", %{"id" => id, "allow" => allow}, socket) do
+    socket =
+      case Stashix.Shares.set_allow_download(socket.assigns.current_user, id, allow == "true") do
+        {:ok, _} ->
+          socket
+
+        {:error, :forbidden} ->
+          put_flash(socket, :error, gettext("The link's creator can't download from this library."))
+
+        {:error, _} ->
+          put_flash(socket, :error, gettext("Could not change the link"))
+      end
+
+    {:noreply, assign(socket, :shares, Stashix.Shares.list_active())}
+  end
+
   def handle_event("show_user_permissions", %{"id" => id}, socket) do
     if socket.assigns.selected_perm_user_id == id do
       {:noreply, assign(socket, selected_perm_user_id: nil, user_permissions: %{})}

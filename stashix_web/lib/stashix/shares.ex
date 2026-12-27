@@ -131,6 +131,25 @@ defmodule Stashix.Shares do
   end
 
   @doc """
+  Turns downloads on or off for a link that is still good. Admins may change
+  anyone's; others only their own. Turning them on needs the link's maker to
+  have download permission on the library, as when the link was made.
+  """
+  def set_allow_download(%User{} = user, id, allow) when is_boolean(allow) do
+    with {:ok, id} <- Ecto.UUID.cast(id),
+         %Share{} = share <- Repo.one(from s in active(), where: s.id == ^id, preload: [:user, :book, :series]),
+         true <- user.role == :admin or share.user_id == user.id do
+      if allow and not can_share_downloads?(Access.for_user(share.user), share.book || share.series) do
+        {:error, :forbidden}
+      else
+        share |> Ecto.Changeset.change(allow_download: allow) |> Repo.update()
+      end
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  @doc """
   What a token opens, when the link is still good:
 
       {:ok, share, %{kind: :book | :series, title: _, subtitle: _, year: _,
