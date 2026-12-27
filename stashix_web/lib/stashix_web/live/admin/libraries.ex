@@ -79,7 +79,13 @@ defmodule StashixWeb.AdminLive.Libraries do
                 </span>
               </span>
             </label>
-            <.field :if={!@library_form_calibre} label={gettext("Kind")} hint={kind_hint()}>
+            <.field
+              :let={f}
+              :if={!@library_form_calibre}
+              id="new-library-kind-field"
+              label={gettext("Kind")}
+              hint={kind_hint()}
+            >
               <.ink_select
                 id="new-library-kind"
                 name="kind"
@@ -87,6 +93,7 @@ defmodule StashixWeb.AdminLive.Libraries do
                 variant="field"
                 label={gettext("Kind")}
                 options={kind_options()}
+                {f}
               />
             </.field>
             <div class="flex gap-2 justify-end">
@@ -190,7 +197,7 @@ defmodule StashixWeb.AdminLive.Libraries do
               <div class="border-t border-fg/10 p-4 bg-canvas">
                 <form phx-submit="save_standalone_folders" class="space-y-3">
                   <input type="hidden" name="_id" value={lib.id} />
-                  <.field label={gettext("Kind")} hint={kind_hint()}>
+                  <.field :let={f} id={"library-kind-#{lib.id}-field"} label={gettext("Kind")} hint={kind_hint()}>
                     <.ink_select
                       id={"library-kind-#{lib.id}"}
                       name="kind"
@@ -198,6 +205,7 @@ defmodule StashixWeb.AdminLive.Libraries do
                       variant="field"
                       label={gettext("Kind")}
                       options={kind_options()}
+                      {f}
                     />
                   </.field>
                   <div>

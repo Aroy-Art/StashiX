@@ -425,13 +425,18 @@ Hooks.SearchNav = {
         // click() so LiveView follows the navigate link without a full reload
         items[idx].click()
       } else if (e.key === 'Escape') {
-        if (idx >= 0) {
-          // first Escape drops the highlight, the next one closes (blur clears)
+        if (this.el.getAttribute('aria-expanded') === 'true') {
+          // Close the list but keep focus and text. preventDefault stops the
+          // native type=search clear; the keyup must not reach phx-keyup, or
+          // the unchanged text would search again and reopen the list.
           e.preventDefault()
           this.setActive(null)
-        } else {
+          this.swallowEscapeUp = true
+          this.pushEvent('navbar_search_clear', {})
+        } else if (this.el.value === '') {
           this.el.blur()
         }
+        // closed with text: the browser clears it, keyup sends the empty query
       } else {
         this.setActive(null)
       }
@@ -458,7 +463,15 @@ Hooks.SearchNav = {
       this.observer.observe(this.el.parentElement, { childList: true, subtree: true })
     }
 
+    this.onKeyup = (e) => {
+      if (e.key === 'Escape' && this.swallowEscapeUp) {
+        this.swallowEscapeUp = false
+        e.stopPropagation()
+      }
+    }
+
     this.el.addEventListener('keydown', this.onKeydown)
+    this.el.addEventListener('keyup', this.onKeyup)
     window.addEventListener('keydown', this.onGlobalKeydown)
   },
 
@@ -467,6 +480,7 @@ Hooks.SearchNav = {
   destroyed() {
     this.observer?.disconnect()
     this.el.removeEventListener('keydown', this.onKeydown)
+    this.el.removeEventListener('keyup', this.onKeyup)
     window.removeEventListener('keydown', this.onGlobalKeydown)
   },
 

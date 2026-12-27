@@ -720,14 +720,17 @@ defmodule StashixWeb.AdminMetadataLive do
       </div>
 
       <.field
+        :let={f}
         label={gettext("When applying a match automatically")}
         hint={gettext("In the Identify dialog you can pick exactly which fields to overwrite.")}
+        id="settings-overwrite-mode-field"
       >
         <.ink_select
           id="settings-overwrite-mode"
           name="settings[overwrite_mode]"
           label={gettext("When applying a match automatically")}
           variant="field"
+          {f}
           value={@settings["overwrite_mode"]}
           options={[
             {gettext("Only fill empty fields"), "fill"},
@@ -802,16 +805,19 @@ defmodule StashixWeb.AdminMetadataLive do
           </span>
         </label>
         <.field
+          :let={f}
           label={gettext("ComicInfo version")}
           hint={
             gettext("2.1 is a draft that adds Translator, Tags, story arc numbers and GTIN; some readers only accept 2.0.")
           }
+          id="settings-comicinfo-version-field"
         >
           <.ink_select
             id="settings-comicinfo-version"
             name="settings[comicinfo_version]"
             label={gettext("ComicInfo version")}
             variant="field"
+            {f}
             value={@settings["comicinfo_version"]}
             options={[{gettext("2.0 (stable)"), "2.0"}, {gettext("2.1 (draft)"), "2.1"}, {"1.0", "1.0"}]}
           />

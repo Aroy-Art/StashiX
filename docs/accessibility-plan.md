@@ -121,11 +121,17 @@ Follow-ups (done 2026-12-27, ff08075):
 - [x] gettext strings extracted (in the working tree's `priv/gettext`,
       alongside the shares strings).
 
+Done 2026-12-27 (second pass):
+
+- [x] `ink_select` and `date_picker` take global attrs on the trigger
+      button, so `field/1`'s `:let` map reaches them. Wired: admin libraries
+      Kind (new + per library), metadata overwrite mode, ComicInfo version.
+- [x] Quick search Escape: first press closes the list and keeps focus and
+      text (the keyup is kept from `phx-keyup`), second clears the text
+      (native `type=search`), third leaves the box.
+
 Still open:
 
-- `ink_select` cannot take `aria-describedby`/`aria-invalid`; selects with
-  hints (admin libraries Kind, metadata overwrite mode, ComicInfo version)
-  are not tied to them.
-- Quick search: Escape closes in two steps (clear highlight, then blur);
-  closing while keeping focus needs `hooks.ex` to ignore Escape keyups.
+- Share dialog expiry `date_picker` (`share_button.ex`) has a hint but does
+  not pass `:let={f}` yet.
 - Manual Orca pass.

@@ -268,6 +268,8 @@ defmodule StashixWeb.UI.Menu do
   attr :form, :string, default: nil, doc: "id of the form, when the select sits outside it"
   attr :class, :any, default: nil
 
+  attr :rest, :global, doc: "extra attributes for the trigger button, e.g. the aria attrs `field/1` yields"
+
   def ink_select(assigns) do
     value = to_string(assigns.value || "")
 
@@ -302,6 +304,7 @@ defmodule StashixWeb.UI.Menu do
         aria-controls={"#{@id}-panel"}
         aria-labelledby={@label && "#{@id}-label #{@id}-value"}
         class={select_trigger_class(@variant, @size)}
+        {@rest}
       >
         <span :if={@label} id={"#{@id}-label"} class="sr-only">{@label}</span>
         <span id={"#{@id}-value"} data-select-label class="flex-1 min-w-0 truncate text-left">
@@ -372,6 +375,8 @@ defmodule StashixWeb.UI.Menu do
   attr :form, :string, default: nil, doc: "id of the form, when the picker sits outside it"
   attr :class, :any, default: nil
 
+  attr :rest, :global, doc: "extra attributes for the trigger button, e.g. the aria attrs `field/1` yields"
+
   def date_picker(assigns) do
     assigns =
       assign(assigns,
@@ -400,6 +405,7 @@ defmodule StashixWeb.UI.Menu do
         aria-controls={"#{@id}-panel"}
         aria-labelledby={@label && "#{@id}-label #{@id}-value"}
         class={select_trigger_class("field", @size)}
+        {@rest}
       >
         <span :if={@label} id={"#{@id}-label"} class="sr-only">{@label}</span>
         <.icon name="lucide-calendar" class="w-4 h-4 flex-shrink-0 text-muted" />
