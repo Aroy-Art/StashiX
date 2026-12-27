@@ -666,6 +666,8 @@ const PdfReader = {
   // A selection in one page's text: the bar for a new highlight. Only the
   // part on the page it starts on counts.
   selected() {
+    // A share link's guest reads only: no highlight bar.
+    if (this.el.dataset.readonly === "true") return
     const sel = window.getSelection()
     if (!sel || sel.isCollapsed || !sel.rangeCount) return
     const range = sel.getRangeAt(0)

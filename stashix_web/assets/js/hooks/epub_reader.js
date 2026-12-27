@@ -702,6 +702,8 @@ const EpubReader = {
 
   // Selected text in a section: the bar for a new highlight.
   selected(doc, index) {
+    // A share link's guest reads only: no highlight bar.
+    if (this.el.dataset.readonly === "true") return
     const sel = doc.getSelection()
     if (!sel || sel.isCollapsed || !sel.rangeCount) return
     const range = sel.getRangeAt(0)

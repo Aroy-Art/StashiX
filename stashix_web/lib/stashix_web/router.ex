@@ -273,8 +273,11 @@ defmodule StashixWeb.Router do
 
     live "/login", LoginLive, :index
     live "/setup", SetupLive, :index
-    # A share link; no account needed (see Stashix.Shares).
+    # A share link; no account needed (see Stashix.Shares). Reading through
+    # it: `open` notes the link in the session, then the guest reader.
     live "/share/:token", ShareLive, :show
+    get "/share/:token/open/:book_id", ShareController, :open
+    live "/share/:token/read/:id", ReaderLive, :share
 
     post "/login", SessionController, :create
     post "/setup", SessionController, :setup
@@ -335,6 +338,7 @@ defmodule StashixWeb.Router do
 
     live_session :text_reader do
       live "/read/:id/text", TextReaderLive, :show
+      live "/share/:token/read/:id/text", TextReaderLive, :share
     end
   end
 

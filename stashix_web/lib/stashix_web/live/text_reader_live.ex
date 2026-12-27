@@ -34,7 +34,9 @@ defmodule StashixWeb.TextReaderLive do
   alias StashixWeb.Live.{CanonicalUrl, ReaderAnnotations}
   alias StashixWeb.ReaderLive
 
-  on_mount {StashixWeb.Live.Hooks, :require_auth}
+  # Signed in, or a share link's guest (see Hooks :reader and ReaderLive):
+  # nothing saved, no annotations, links stay under /share/:token.
+  on_mount {StashixWeb.Live.Hooks, :reader}
 
   @progress_debounce_ms 2_000
   @layouts ~w(scroll paged spread)
@@ -48,6 +50,8 @@ defmodule StashixWeb.TextReaderLive do
   @panels ~w(contents search notes)
   @tts_rates [0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
   @annotation_events ~w(annotate annotation_color annotation_edit annotation_note annotation_cancel annotation_delete)
+  # What a share link's guest may not do: everything that writes as a user.
+  @guest_blocked @annotation_events ++ ~w(toggle_bookmark annotation_goto)
 
   @impl true
   def mount(%{"id" => param} = params, _session, socket) do
@@ -58,11 +62,10 @@ defmodule StashixWeb.TextReaderLive do
     case Library.text_book_file(book, format) do
       nil ->
         # Opens as pages after all (override changed, file gone): comic reader.
+        query = Map.take(params, ["page", "at", "panel", "incognito", "pos"])
+
         {:ok,
-         push_navigate(socket,
-           to: ~p"/read/#{param}?#{Map.take(params, ["page", "at", "panel", "incognito", "pos"])}",
-           replace: true
-         )}
+         push_navigate(socket, to: ReaderLive.read_path(socket.assigns.share, param, query, :pages), replace: true)}
 
       book_file ->
         # Trapping exits is what makes terminate/2 run when the tab closes or
@@ -74,7 +77,10 @@ defmodule StashixWeb.TextReaderLive do
 
   defp mount_text(socket, book, book_file, params) do
     user = socket.assigns.current_user
-    progress = Library.get_progress(user.id, book.id)
+    guest = socket.assigns.share != nil
+    # A guest always reads incognito, and has no annotations to open at.
+    params = if guest, do: params |> Map.put("incognito", "1") |> Map.delete("at"), else: params
+    progress = if !guest, do: Library.get_progress(user.id, book.id)
 
     # ?page=0 starts over; ?at=<annotation> opens at one of the user's
     # highlights; else resume where the server has this reader.
@@ -134,7 +140,8 @@ defmodule StashixWeb.TextReaderLive do
       at_end: false,
       next_book: next_book,
       volume_counts: Library.series_volume_counts(socket.assigns.access, book),
-      next_href: next_book && ReaderLive.next_href(user.id, next_book, params["incognito"] == "1"),
+      next_href:
+        next_book && ReaderLive.next_href(socket.assigns.share, user.id, next_book, params["incognito"] == "1"),
       # ?incognito=1: read without saving progress (see save_progress/1).
       incognito: params["incognito"] == "1",
       view_layout:
@@ -154,7 +161,7 @@ defmodule StashixWeb.TextReaderLive do
       # The open panel and the search query live in the URL (?panel=, ?q=;
       # see sync_url/1), so a reload comes back to them. A restored query is
       # run once the hook has the book open (see "loaded").
-      panel: if(params["panel"] in @panels, do: params["panel"]),
+      panel: if(params["panel"] in @panels and not (guest and params["panel"] == "notes"), do: params["panel"]),
       outline: nil,
       search_query: restored_query,
       search_results: [],
@@ -204,7 +211,7 @@ defmodule StashixWeb.TextReaderLive do
       ]
       |> Enum.reject(&(elem(&1, 1) in [nil, false]))
 
-    push_patch(socket, to: ~p"/read/#{book}/text?#{query}", replace: true)
+    push_patch(socket, to: ReaderLive.read_path(socket.assigns.share, book, query, :text), replace: true)
   end
 
   defp run_search(socket, query) do
@@ -344,6 +351,14 @@ defmodule StashixWeb.TextReaderLive do
   end
 
   ## Annotations (see `StashixWeb.Live.ReaderAnnotations`)
+
+  # A share link's guest writes nothing; the controls are hidden, this drops
+  # the events if sent anyway (keyboard shortcuts).
+  def handle_event(event, _params, %{assigns: %{share: %{}}} = socket) when event in @guest_blocked,
+    do: {:noreply, socket}
+
+  def handle_event("open_panel", %{"panel" => "notes"}, %{assigns: %{share: %{}}} = socket),
+    do: {:noreply, socket}
 
   def handle_event(event, params, socket) when event in @annotation_events do
     panel = socket.assigns.panel
@@ -524,7 +539,7 @@ defmodule StashixWeb.TextReaderLive do
   # Leaving is an event rather than a plain link so the pending save lands
   # first (see ReaderLive).
   def handle_event("exit", %{"to" => to}, socket) when to in ["book", "series"] do
-    path = ReaderLive.exit_path(socket.assigns.book, to)
+    path = ReaderLive.exit_path(socket.assigns.share, socket.assigns.book, to)
     {:noreply, socket |> flush_progress() |> push_event("reader:exit", %{to: path})}
   end
 
@@ -653,6 +668,8 @@ defmodule StashixWeb.TextReaderLive do
 
   # Saved on top of the settings saved so far this visit, not the ones read
   # at mount.
+  defp save_settings(%{assigns: %{share: %{}}} = socket, _settings), do: socket
+
   defp save_settings(socket, settings) do
     case Accounts.save_reader_settings(socket.assigns.current_user, settings) do
       {:ok, user} -> assign(socket, :current_user, user)
@@ -912,6 +929,7 @@ defmodule StashixWeb.TextReaderLive do
               phx-value-panel="search"
             />
             <.segment
+              :if={!@share}
               icon="lucide-notebook-pen"
               title={gettext("Notes")}
               active={@panel == "notes"}
@@ -930,6 +948,7 @@ defmodule StashixWeb.TextReaderLive do
               phx-click="tts_toggle"
             />
             <.segment
+              :if={!@share}
               id="bookmark-toggle"
               icon={if @bookmark_here, do: "lucide-bookmark-check", else: "lucide-bookmark"}
               title={if @bookmark_here, do: gettext("Remove bookmark"), else: gettext("Bookmark this page")}
@@ -1057,6 +1076,7 @@ defmodule StashixWeb.TextReaderLive do
           class="epub-reader"
           phx-hook="EpubReader"
           phx-update="ignore"
+          data-readonly={to_string(@share != nil)}
           data-url={@file_url}
           data-format={@format}
           data-start={@current_page}
@@ -1079,6 +1099,7 @@ defmodule StashixWeb.TextReaderLive do
           phx-hook="PdfReader"
           phx-update="ignore"
           tabindex="-1"
+          data-readonly={to_string(@share != nil)}
           data-url={@file_url}
           data-start={@current_page}
           data-layout={@view_layout}
@@ -1140,6 +1161,7 @@ defmodule StashixWeb.TextReaderLive do
         engine={@engine}
         annotations={@annotations}
         editing_note={@editing_note}
+        notes={@share == nil}
         book={@book}
         query={@search_query}
         results={@search_results}
@@ -1181,6 +1203,7 @@ defmodule StashixWeb.TextReaderLive do
         next_book={@next_book}
         next_href={@next_href}
         volume_counts={@volume_counts}
+        guest={@share != nil}
       />
 
       <%!-- Read-aloud controls, above the scrubber --%>
@@ -1251,7 +1274,7 @@ defmodule StashixWeb.TextReaderLive do
         <div class="flex items-center gap-4">
           <div class="min-w-10 flex items-center justify-end gap-1.5 sm:gap-3">
             <span
-              :if={@incognito}
+              :if={@incognito && !@share}
               id="reader-incognito"
               title={gettext("Incognito: progress is not saved")}
               class="text-ink"
@@ -1350,6 +1373,7 @@ defmodule StashixWeb.TextReaderLive do
   attr :engine, :atom, required: true
   attr :annotations, :list, required: true
   attr :editing_note, :string, default: nil
+  attr :notes, :boolean, default: true, doc: "offer the Notes tab (not to a share link's guest)"
   attr :book, :map, required: true
   attr :query, :string, required: true
   attr :results, :list, required: true
@@ -1376,7 +1400,9 @@ defmodule StashixWeb.TextReaderLive do
       <div class="flex items-center gap-1 px-2 pt-2 border-b border-fg/10">
         <button
           :for={
-            {tab, label} <- [{"contents", gettext("Contents")}, {"search", gettext("Search")}, {"notes", gettext("Notes")}]
+            {tab, label} <-
+              [{"contents", gettext("Contents")}, {"search", gettext("Search")}] ++
+                if(@notes, do: [{"notes", gettext("Notes")}], else: [])
           }
           phx-click="open_panel"
           phx-value-panel={tab}

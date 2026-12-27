@@ -25,7 +25,7 @@ defmodule StashixWeb.ShareLiveTest do
     {:ok, book} = Library.create_book(%{title: "Dune", library_id: lib.id, type: "standalone"})
     path = Path.join(tmp, "Dune.epub")
     File.write!(path, "epub bytes")
-    file = Repo.insert!(%BookFile{book_id: book.id, path: path, format: :epub, file_size: 10})
+    file = Repo.insert!(%BookFile{book_id: book.id, path: path, format: :epub, file_size: 10, content_kind: :text})
 
     %{admin: admin, user: user, book: book, epub: file}
   end
@@ -49,6 +49,52 @@ defmodule StashixWeb.ShareLiveTest do
     assert [%{download_count: 1}] = Shares.list_active()
 
     assert get(build_conn(), ~p"/share/#{token}/files/#{Ecto.UUID.generate()}").status == 404
+  end
+
+  test "a read-only link opens the reader as a guest, with no downloads", %{
+    conn: conn,
+    admin: admin,
+    book: book,
+    epub: file
+  } do
+    {:ok, share} = Shares.create(admin, Access.all(), book, allow_download: false)
+    token = Shares.token(share)
+
+    {:ok, view, html} = live(conn, ~p"/share/#{token}")
+    assert html =~ "Read"
+    refute has_element?(view, ~s(a[href="/share/#{token}/files/#{file.id}"]))
+    assert get(build_conn(), ~p"/share/#{token}/files/#{file.id}").status == 404
+    assert get(build_conn(), ~p"/share/#{token}/download").status == 404
+
+    # Read: the link goes into the session, then the guest reader.
+    conn = get(build_conn(), ~p"/share/#{token}/open/#{book.id}")
+    assert redirected_to(conn) == ~p"/share/#{token}/read/#{book}"
+    assert get_session(conn, "share_grants") == [token]
+
+    session = %{"share_grants" => [token]}
+
+    # The page reader moves an EPUB to the text reader, under the link.
+    assert {:error, {:live_redirect, %{to: to}}} =
+             build_conn() |> Plug.Test.init_test_session(session) |> live(~p"/share/#{token}/read/#{book}")
+
+    assert to == ~p"/share/#{token}/read/#{book}/text"
+    {:ok, reader, _html} = build_conn() |> Plug.Test.init_test_session(session) |> live(to)
+    refute has_element?(reader, "#bookmark-toggle")
+    assert has_element?(reader, ~s(#epub-reader[data-readonly="true"]))
+
+    # The grant opens the book's file for the reader, not the download.
+    media = build_conn() |> Plug.Test.init_test_session(session)
+    assert get(media, ~p"/api/books/#{book.id}/file?format=epub").status == 200
+    assert get(media, ~p"/api/books/#{book.id}/download").status == 401
+    assert build_conn() |> get(~p"/api/books/#{book.id}/file?format=epub") |> Map.get(:status) == 401
+  end
+
+  test "the guest reader without the grant goes through the link first", %{conn: conn, admin: admin, book: book} do
+    {:ok, share} = Shares.create(admin, Access.all(), book)
+    token = Shares.token(share)
+
+    assert {:error, {:redirect, %{to: to}}} = live(conn, ~p"/share/#{token}/read/#{book}/text")
+    assert to == "/share/#{token}/open/#{Phoenix.Param.to_param(book)}"
   end
 
   test "a revoked link shows it has expired", %{conn: conn, admin: admin, book: book, epub: file} do
@@ -82,6 +128,8 @@ defmodule StashixWeb.ShareLiveTest do
     {:ok, view, html} = conn |> log_in(admin) |> live(~p"/admin/shares")
     assert html =~ "Dune"
     assert html =~ "reader"
+    # The link, to copy or open again.
+    assert html =~ "/share/#{Shares.token(share)}"
 
     render_click(view, "revoke_share", %{"id" => share.id})
     assert Shares.list_active() == []

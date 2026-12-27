@@ -4,13 +4,14 @@
 defmodule StashixWeb.AdminLive.Shares do
   @moduledoc """
   Shares tab: every share link still good (see `Stashix.Shares`), who made
-  it and when it ends, with a button to revoke it.
+  it and when it ends, with buttons to copy or open the link and to revoke it.
 
   Markup only: `StashixWeb.AdminLive` owns the state and handles every event.
   """
   use StashixWeb, :html
 
   attr(:shares, :list, required: true)
+  attr(:base_url, :string, required: true)
 
   def tab(assigns) do
     ~H"""
@@ -43,8 +44,30 @@ defmodule StashixWeb.AdminLive.Shares do
         <:col :let={share} label={gettext("Expires")} class="whitespace-nowrap">
           <.local_time id={"share-expires-#{share.id}"} value={share.expires_at} format="datetime" />
         </:col>
-        <:col :let={share} label={gettext("Downloads")} align="right">{share.download_count}</:col>
+        <:col :let={share} label={gettext("Downloads")} align="right">
+          <span :if={share.allow_download}>{share.download_count}</span>
+          <span :if={!share.allow_download} class="text-xs text-muted">{gettext("Read only")}</span>
+        </:col>
         <:action :let={share}>
+          <% url = @base_url <> ~p"/share/#{Stashix.Shares.token(share)}" %>
+          <input type="hidden" id={"share-url-#{share.id}"} value={url} />
+          <.icon_button
+            id={"share-copy-#{share.id}"}
+            type="button"
+            icon="lucide-copy"
+            label={gettext("Copy link")}
+            title={gettext("Copy link")}
+            phx-hook="CopyValue"
+            data-target={"share-url-#{share.id}"}
+          />
+          <.icon_button
+            icon="lucide-external-link"
+            label={gettext("Open link")}
+            title={gettext("Open link")}
+            href={url}
+            target="_blank"
+            rel="noopener"
+          />
           <.ink_button
             variant="danger"
             size="md"

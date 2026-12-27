@@ -26,9 +26,26 @@ defmodule StashixWeb.ShareController do
     end
   end
 
+  @doc """
+  Opens the reader on a shared book: notes the link in the session (so the
+  book's pages and file load, see `StashixWeb.Plugs.MediaAuth`) and goes to
+  the guest reader.
+  """
+  def open(conn, %{"token" => token, "book_id" => book_id}) do
+    with {:ok, _share, content} <- Shares.fetch(token),
+         # The id, or the slug the reader's URL carries.
+         %{} = book <- Enum.find(content.books, &(book_id in [&1.id, Phoenix.Param.to_param(&1)])) do
+      conn
+      |> put_session("share_grants", Shares.grant(get_session(conn, "share_grants"), token))
+      |> redirect(to: ~p"/share/#{token}/read/#{book}")
+    else
+      _ -> redirect(conn, to: ~p"/share/#{token}")
+    end
+  end
+
   @doc "One file of the shared book or series."
   def file(conn, %{"token" => token, "file_id" => file_id}) do
-    with {:ok, share, content} <- Shares.fetch(token),
+    with {:ok, share, %{downloadable: true} = content} <- Shares.fetch(token),
          %{} = file <- Enum.find(content.files, &(&1.id == file_id)) do
       Shares.record_download(share)
       DownloadController.send_files(conn, [file], "")
@@ -40,7 +57,7 @@ defmodule StashixWeb.ShareController do
   @doc "Every file, as a ZIP (one file is sent as itself)."
   def download(conn, %{"token" => token}) do
     case Shares.fetch(token) do
-      {:ok, share, %{files: [_ | _] = files, title: title}} ->
+      {:ok, share, %{downloadable: true, files: [_ | _] = files, title: title}} ->
         Shares.record_download(share)
         DownloadController.send_files(conn, files, title)
 

@@ -32,7 +32,9 @@ defmodule StashixWeb.Live.ReaderAnnotations do
   @doc "The annotation assigns, for mount."
   def init(socket) do
     %{current_user: user, book: book} = socket.assigns
-    assign(socket, annotations: Annotations.list(user.id, book.id), editing_note: nil)
+    # A share link's guest (no id) has none and makes none.
+    annotations = if user.id, do: Annotations.list(user.id, book.id), else: []
+    assign(socket, annotations: annotations, editing_note: nil)
   end
 
   @doc "Sends every annotation to the hook (once it has the book open)."

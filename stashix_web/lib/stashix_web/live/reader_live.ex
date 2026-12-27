@@ -7,10 +7,15 @@ defmodule StashixWeb.ReaderLive do
   alias Stashix.{Accounts, Formatters, Library, Media.Extractor, Slug}
   alias StashixWeb.Live.{CanonicalUrl, ReaderAnnotations}
 
-  on_mount {StashixWeb.Live.Hooks, :require_auth}
+  # Signed in, or a share link's guest (see Hooks :reader): `@share` is then
+  # %{token: _}, progress is never saved, annotations are off and every link
+  # stays under /share/:token.
+  on_mount {StashixWeb.Live.Hooks, :reader}
 
   @progress_debounce_ms 2_000
   @annotation_events ~w(annotate annotation_color annotation_edit annotation_note annotation_cancel annotation_delete)
+  # What a share link's guest may not do: everything that writes as a user.
+  @guest_blocked @annotation_events ++ ~w(toggle_mark toggle_bookmark open_panel annotation_goto)
 
   @impl true
   def mount(%{"id" => param} = params, _session, socket) do
@@ -20,12 +25,8 @@ defmodule StashixWeb.ReaderLive do
 
     # Text books open in the text reader; this one only shows pages.
     if Library.text_book_file(book, format) do
-      {:ok,
-       push_navigate(socket,
-         to:
-           ~p"/read/#{param}/text?#{Map.take(params, ["format", "page", "at", "panel", "q", "incognito", "pos", "cfi"])}",
-         replace: true
-       )}
+      query = Map.take(params, ["format", "page", "at", "panel", "q", "incognito", "pos", "cfi"])
+      {:ok, push_navigate(socket, to: read_path(socket.assigns.share, param, query, :text), replace: true)}
     else
       mount_pages(book, format, params, socket)
     end
@@ -49,12 +50,14 @@ defmodule StashixWeb.ReaderLive do
     book_format = book_file && to_string(book_file.format)
 
     user = socket.assigns.current_user
-    progress = Library.get_progress(user.id, id)
+    guest = socket.assigns.share != nil
+    progress = if !guest, do: Library.get_progress(user.id, id)
 
     # ?page=0 starts over; ?at=<annotation> opens on its page; incognito
     # keeps its place in the URL (?pos=, see sync_url/1) rather than saving it.
-    at = params["at"] && Stashix.Annotations.get(user.id, params["at"])
-    incognito = params["incognito"] == "1"
+    # A guest always reads incognito.
+    at = !guest && params["at"] && Stashix.Annotations.get(user.id, params["at"])
+    incognito = guest or params["incognito"] == "1"
     incognito_pos = incognito && parse_pos(params["pos"])
 
     current_page =
@@ -87,7 +90,7 @@ defmodule StashixWeb.ReaderLive do
        at_end: false,
        next_book: next_book,
        volume_counts: volume_counts,
-       next_href: next_book && next_href(user.id, next_book, incognito),
+       next_href: next_book && next_href(socket.assigns.share, user.id, next_book, incognito),
        # ?incognito=1: read without saving progress (see save_progress/1).
        incognito: incognito,
        page_layout: page_layout,
@@ -126,10 +129,31 @@ defmodule StashixWeb.ReaderLive do
         &(elem(&1, 1) in [nil, false])
       )
 
-    push_patch(socket, to: ~p"/read/#{book}?#{query}", replace: true)
+    push_patch(socket, to: read_path(socket.assigns.share, book, query, :pages), replace: true)
+  end
+
+  @doc """
+  A reader's path: `/read/...` when signed in, `/share/:token/read/...` for
+  a share link's guest. `kind` is `:pages` or `:text`. Shared with
+  TextReaderLive.
+  """
+  def read_path(share, book, query, kind) do
+    base =
+      case share do
+        nil -> ~p"/read/#{book}"
+        %{token: token} -> ~p"/share/#{token}/read/#{book}"
+      end
+
+    base = if kind == :text, do: base <> "/text", else: base
+    if query == [] or query == %{}, do: base, else: base <> "?" <> Plug.Conn.Query.encode(query)
   end
 
   @impl true
+  # A share link's guest writes nothing; the controls are hidden, this drops
+  # the events if sent anyway (keyboard shortcuts).
+  def handle_event(event, _params, %{assigns: %{share: %{}}} = socket) when event in @guest_blocked,
+    do: {:noreply, socket}
+
   # Annotations (see `StashixWeb.Live.ReaderAnnotations`): regions on a page.
   def handle_event(event, params, socket) when event in @annotation_events do
     locator = fn p -> %{"type" => "image", "page" => p["page"], "rect" => p["rect"]} end
@@ -260,7 +284,7 @@ defmodule StashixWeb.ReaderLive do
   # the next page loads and reads it. The client picks how to get there (see the
   # "reader:exit" handler in app.js) so the reader never stays in the history.
   def handle_event("exit", %{"to" => to}, socket) when to in ["book", "series"] do
-    path = exit_path(socket.assigns.book, to)
+    path = exit_path(socket.assigns.share, socket.assigns.book, to)
     {:noreply, socket |> flush_progress() |> push_event("reader:exit", %{to: path})}
   end
 
@@ -392,15 +416,20 @@ defmodule StashixWeb.ReaderLive do
   end
 
   @doc "Where the reader's exit button leads: the book's page, or its series'."
-  def exit_path(book, "series") when book.series_id != nil, do: ~p"/series/#{book.series}"
-  def exit_path(book, _to), do: ~p"/book/#{book}"
+  # A share link's guest goes back to the link's page.
+  def exit_path(%{token: token}, _book, _to), do: ~p"/share/#{token}"
+  def exit_path(nil, book, "series") when book.series_id != nil, do: ~p"/series/#{book.series}"
+  def exit_path(nil, book, _to), do: ~p"/book/#{book}"
 
   @doc """
   The link to read `next_book` after this one. A finished next book would
   resume on its last page, so it starts over instead; incognito carries on.
   Shared with TextReaderLive.
   """
-  def next_href(user_id, next_book, incognito) do
+  def next_href(%{} = share, _user_id, next_book, _incognito),
+    do: read_path(share, slug_param(next_book), [], :pages)
+
+  def next_href(nil, user_id, next_book, incognito) do
     progress = Library.get_progress(user_id, next_book.id)
     finished = progress && progress.progression >= 1
     query = Enum.reject([page: finished && 0, incognito: incognito && 1], &(elem(&1, 1) in [nil, false]))
@@ -426,6 +455,9 @@ defmodule StashixWeb.ReaderLive do
   defp preload_offsets("double"), do: [2, 3, 4, -2]
   defp preload_offsets("cover"), do: [2, 3, 4, -2]
   defp preload_offsets(_single), do: [1, 2, -1]
+
+  # A guest's choices last as long as the page.
+  defp save_reader_settings(%{assigns: %{share: %{}}}), do: :ok
 
   defp save_reader_settings(socket) do
     user = socket.assigns.current_user
@@ -522,6 +554,7 @@ defmodule StashixWeb.ReaderLive do
   attr :next_book, :map, default: nil
   attr :next_href, :string, default: nil
   attr :volume_counts, :map, default: %{}
+  attr :guest, :boolean, default: false, doc: "a share link's guest: one way back, to the link"
 
   # The "ghost page" past the last one. It is pointer-events-none so the click
   # zones underneath keep working (left steps back, right carries on); only the
@@ -603,11 +636,26 @@ defmodule StashixWeb.ReaderLive do
               {gettext("Next issue")} <span class="text-ink">{@next_label}</span>
               <.icon name="lucide-arrow-right" class="w-4 h-4" />
             </.ink_button>
-            <.ink_button variant="ghost" phx-click="exit" phx-value-to="book" class="reader-end-alt pointer-events-auto">
+            <.ink_button
+              :if={@guest}
+              variant={if @next_book, do: "ghost", else: "primary"}
+              phx-click="exit"
+              phx-value-to="book"
+              class={["pointer-events-auto", if(@next_book, do: "reader-end-alt", else: "order-first")]}
+            >
+              <.icon name="lucide-arrow-left" class="w-4 h-4" /> {gettext("Back to the shared page")}
+            </.ink_button>
+            <.ink_button
+              :if={!@guest}
+              variant="ghost"
+              phx-click="exit"
+              phx-value-to="book"
+              class="reader-end-alt pointer-events-auto"
+            >
               <.icon name="lucide-book-open" class="w-4 h-4" /> {gettext("Issue page")}
             </.ink_button>
             <.ink_button
-              :if={@book.series}
+              :if={@book.series && !@guest}
               variant={if @next_book, do: "ghost", else: "primary"}
               phx-click="exit"
               phx-value-to="series"
@@ -699,8 +747,8 @@ defmodule StashixWeb.ReaderLive do
 
         <%!-- Right: controls + page counter --%>
         <div class="flex items-center gap-2 flex-shrink-0">
-          <%!-- Notes, bookmark, mark mode --%>
-          <.segmented>
+          <%!-- Notes, bookmark, mark mode; not for a share link's guest --%>
+          <.segmented :if={!@share}>
             <.segment
               icon="lucide-notebook-pen"
               title={gettext("Notes")}
@@ -865,6 +913,7 @@ defmodule StashixWeb.ReaderLive do
             next_book={@next_book}
             next_href={@next_href}
             volume_counts={@volume_counts}
+            guest={@share != nil}
           />
         </div>
       </main>
@@ -998,7 +1047,14 @@ defmodule StashixWeb.ReaderLive do
           <% end %>
         </div>
 
-        <.end_card :if={@at_end} book={@book} next_book={@next_book} next_href={@next_href} volume_counts={@volume_counts} />
+        <.end_card
+          :if={@at_end}
+          book={@book}
+          next_book={@next_book}
+          next_href={@next_href}
+          volume_counts={@volume_counts}
+          guest={@share != nil}
+        />
 
         <%!-- Preload adjacent pages, unless the reader is saving data --%>
         <div :if={!@data_saver} id="reader-preload" class="hidden" aria-hidden="true">
@@ -1062,7 +1118,7 @@ defmodule StashixWeb.ReaderLive do
         <div class="flex items-center gap-4">
           <div class="min-w-8 flex items-center justify-end gap-1.5 sm:gap-3">
             <span
-              :if={@incognito}
+              :if={@incognito && !@share}
               id="reader-incognito"
               title={gettext("Incognito: progress is not saved")}
               class="text-ink"

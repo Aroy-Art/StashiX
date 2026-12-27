@@ -34,11 +34,32 @@ defmodule Stashix.SharesTest do
     assert {:ok, _} = Shares.create(admin, Access.all(), book)
   end
 
-  test "sharing needs download permission", %{user: user, lib: lib, book: book} do
+  test "links with downloads need download permission; read-only ones don't", %{user: user, lib: lib, book: book} do
     {:ok, _} =
       Library.set_library_permission(%{user_id: user.id, library_id: lib.id, can_read: true, can_download: false})
 
-    assert {:error, :forbidden} = Shares.create(user, Access.for_user(user), book)
+    access = Access.for_user(user)
+    assert {:error, :forbidden} = Shares.create(user, access, book)
+    assert {:ok, share} = Shares.create(user, access, book, allow_download: false)
+    assert {:ok, _, %{downloadable: false, books: [%{title: "Dune"}]}} = Shares.fetch(Shares.token(share))
+  end
+
+  test "a guest sees only the shared books, downloading only when allowed", %{user: user, lib: lib, book: book} do
+    {:ok, other} = Library.create_book(%{title: "Emma", library_id: lib.id, type: "standalone"})
+    {:ok, share} = Shares.create(user, Access.for_user(user), book, allow_download: false)
+    {:ok, share, content} = Shares.fetch(Shares.token(share))
+
+    access = Shares.guest_access(share, content)
+    assert [%{id: id}] = Repo.all(Access.books(access))
+    assert id == book.id
+    refute Access.can_download?(access, lib.id)
+    refute other.id in Enum.map(Repo.all(Access.books(access)), & &1.id)
+
+    token = Shares.token(share)
+    assert Shares.granted_access([token], book.id)
+    refute Shares.granted_access([token], other.id)
+    refute Shares.granted_access(["nonsense"], book.id)
+    assert Shares.grant([token], token) == [token]
   end
 
   test "links last 14 days by default, at most 90", %{user: user, book: book} do
@@ -47,20 +68,20 @@ defmodule Stashix.SharesTest do
     assert DateTime.diff(share.expires_at, DateTime.utc_now(), :day) in 13..14
 
     today = Date.utc_today()
-    {:ok, share} = Shares.create(user, access, book, Date.add(today, 90))
+    {:ok, share} = Shares.create(user, access, book, expires_on: Date.add(today, 90))
     assert Date.diff(DateTime.to_date(share.expires_at), today) == 90
 
-    assert {:error, :invalid_expiry} = Shares.create(user, access, book, Date.add(today, 91))
+    assert {:error, :invalid_expiry} = Shares.create(user, access, book, expires_on: Date.add(today, 91))
 
     # The picked day ends at midnight in the maker's time zone (UTC+2 here).
     day = Date.add(Shares.local_today(120), 3)
-    {:ok, share} = Shares.create(user, access, book, day, 120)
+    {:ok, share} = Shares.create(user, access, book, expires_on: day, utc_offset: 120)
     assert share.expires_at == DateTime.new!(day, ~T[21:59:59], "Etc/UTC")
-    assert {:error, :invalid_expiry} = Shares.create(user, access, book, today)
+    assert {:error, :invalid_expiry} = Shares.create(user, access, book, expires_on: today)
   end
 
   test "a token opens its share; a tampered one does not", %{user: user, book: book} do
-    {:ok, share} = Shares.create(user, Access.for_user(user), book, Date.add(Date.utc_today(), 7))
+    {:ok, share} = Shares.create(user, Access.for_user(user), book, expires_on: Date.add(Date.utc_today(), 7))
     token = Shares.token(share)
 
     assert {:ok, %Share{id: id}, %{kind: :book, title: "Dune"}} = Shares.fetch(token)
@@ -72,7 +93,11 @@ defmodule Stashix.SharesTest do
     assert :error = Shares.fetch("nonsense")
   end
 
-  test "expired, revoked or no longer allowed links stop working", %{user: user, lib: lib, book: book} do
+  test "expired, revoked or no longer allowed links stop working; lost downloads make them read-only", %{
+    user: user,
+    lib: lib,
+    book: book
+  } do
     access = Access.for_user(user)
 
     {:ok, expired} = Shares.create(user, access, book)
@@ -97,6 +122,11 @@ defmodule Stashix.SharesTest do
 
     {:ok, _} =
       Library.set_library_permission(%{user_id: user.id, library_id: lib.id, can_read: true, can_download: false})
+
+    assert {:ok, _, %{downloadable: false}} = Shares.fetch(Shares.token(share))
+
+    {:ok, _} =
+      Library.set_library_permission(%{user_id: user.id, library_id: lib.id, can_read: false, can_download: false})
 
     assert :error = Shares.fetch(Shares.token(share))
   end

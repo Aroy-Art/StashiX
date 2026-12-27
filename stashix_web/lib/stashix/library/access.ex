@@ -25,10 +25,17 @@ defmodule Stashix.Library.Access do
   # Ascending; :unknown is not a rating but "unrated".
   @rating_order [:everyone, :teen, :teen_plus, :mature, :adult, :explicit]
 
-  defstruct all?: false, rules: [], downloads: []
+  # only_books: when a list, nothing outside those book ids is visible (a
+  # share link's guest; see Stashix.Shares), whatever the rules allow.
+  defstruct all?: false, rules: [], downloads: [], only_books: nil
 
   @type rule :: {library_id :: String.t(), ratings :: :all | [atom()], unrated? :: boolean()}
-  @type t :: %__MODULE__{all?: boolean(), rules: [rule()], downloads: [String.t()]}
+  @type t :: %__MODULE__{
+          all?: boolean(),
+          rules: [rule()],
+          downloads: [String.t()],
+          only_books: [String.t()] | nil
+        }
 
   @doc "Unrestricted access, for admins and internal callers."
   def all, do: %__MODULE__{all?: true}
@@ -77,15 +84,28 @@ defmodule Stashix.Library.Access do
   def can_read_library?(access, library_id), do: library_id in library_ids(access)
 
   @doc "Whether the user may download files from the library's books."
+  def can_download?(%__MODULE__{only_books: ids, downloads: downloads}, library_id) when is_list(ids),
+    do: library_id in downloads
+
   def can_download?(%__MODULE__{all?: true}, _library_id), do: true
   def can_download?(%__MODULE__{downloads: downloads}, library_id), do: library_id in downloads
 
+  @doc """
+  The same access limited to `book_ids`, downloading only from
+  `download_library_ids` (a share link's guest; see `Stashix.Shares`).
+  """
+  def only_books(%__MODULE__{} = access, book_ids, download_library_ids),
+    do: %{access | only_books: book_ids, downloads: download_library_ids}
+
   @doc "Books the user may see (deleted ones included; callers filter those)."
+  def books(%__MODULE__{only_books: ids} = access) when is_list(ids),
+    do: from(b in books(%{access | only_books: nil}), where: b.id in ^ids)
+
   def books(%__MODULE__{all?: true}), do: from(b in Book)
   def books(access), do: from(b in Book, where: ^book_condition(access))
 
   @doc "Series the user may see."
-  def series(%__MODULE__{all?: true}), do: from(s in Series)
+  def series(%__MODULE__{all?: true, only_books: nil}), do: from(s in Series)
 
   def series(access) do
     visible_series_ids =

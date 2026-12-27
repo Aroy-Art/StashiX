@@ -54,8 +54,10 @@ defmodule StashixWeb.AdminLive do
   end
 
   @impl true
-  def handle_params(params, _uri, socket) do
-    {:noreply, apply_action(socket, socket.assigns.live_action, params)}
+  def handle_params(params, uri, socket) do
+    # Share links (Shares tab) use the address the page was opened on.
+    base_url = %{URI.parse(uri) | path: nil, query: nil, fragment: nil} |> URI.to_string()
+    {:noreply, socket |> assign(:base_url, base_url) |> apply_action(socket.assigns.live_action, params)}
   end
 
   defp apply_action(socket, :index, _params) do
@@ -746,7 +748,7 @@ defmodule StashixWeb.AdminLive do
         publishers={@publishers}
         publishers_with_aliases={@publishers_with_aliases}
       />
-      <Shares.tab :if={@live_action == :shares} shares={@shares} />
+      <Shares.tab :if={@live_action == :shares} shares={@shares} base_url={@base_url} />
     </.page>
     """
   end

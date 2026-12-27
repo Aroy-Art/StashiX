@@ -81,11 +81,6 @@ msgstr ""
 msgid "We can't find the internet"
 msgstr ""
 
-#: lib/stashix_web/components/core_components.ex
-#, elixir-autogen, elixir-format
-msgid "close"
-msgstr ""
-
 #: lib/stashix_web/components/layouts/app.html.heex
 #, elixir-autogen, elixir-format
 msgid "%{done} / %{total} files"
@@ -145,12 +140,15 @@ msgstr[1] ""
 msgid "Absolute path to the folder containing your books."
 msgstr ""
 
+#: lib/stashix_web/live/settings_live.ex
 #: lib/stashix_web/live/setup_live.ex
 #, elixir-autogen, elixir-format
 msgid "Account"
 msgstr ""
 
 #: lib/stashix_web/components/ui/data.ex
+#: lib/stashix_web/live/admin/cleanup.ex
+#: lib/stashix_web/live/admin/users.ex
 #, elixir-autogen, elixir-format
 msgid "Actions"
 msgstr ""
@@ -284,10 +282,12 @@ msgstr ""
 msgid "Cleanup"
 msgstr ""
 
+#: lib/stashix_web/components/core_components.ex
 #: lib/stashix_web/components/ui/dialog.ex
 #: lib/stashix_web/live/admin_health_live.ex
 #: lib/stashix_web/live/admin_metadata_live.ex
 #: lib/stashix_web/live/reader_live.ex
+#: lib/stashix_web/live/share_button.ex
 #: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format
 msgid "Close"
@@ -711,6 +711,7 @@ msgstr ""
 #: lib/stashix_web/live/card_menu.ex
 #: lib/stashix_web/live/reader_live.ex
 #: lib/stashix_web/live/search_live.ex
+#: lib/stashix_web/live/share_live.ex
 #, elixir-autogen, elixir-format
 msgid "Read"
 msgstr ""
@@ -1022,6 +1023,7 @@ msgstr[1] ""
 msgid "%{library} scan progress"
 msgstr ""
 
+#: lib/stashix_web/components/core_components.ex
 #: lib/stashix_web/live/card_menu.ex
 #: lib/stashix_web/live/collection_live.ex
 #: lib/stashix_web/live/series_live.ex
@@ -1649,6 +1651,7 @@ msgid "Page %{page} of %{count}"
 msgstr ""
 
 #: lib/stashix_web/live/series_live.ex
+#: lib/stashix_web/live/settings_live.ex
 #, elixir-autogen, elixir-format
 msgid "Preview"
 msgstr ""
@@ -1862,6 +1865,7 @@ msgid "Start Reading"
 msgstr ""
 
 #: lib/stashix_web/live/home_live.ex
+#: lib/stashix_web/live/share_live.ex
 #, elixir-autogen, elixir-format
 msgid "Start reading"
 msgstr ""
@@ -2076,6 +2080,7 @@ msgstr ""
 #: lib/stashix_web/controllers/opds_controller.ex
 #: lib/stashix_web/live/admin/libraries.ex
 #: lib/stashix_web/live/search_live.ex
+#: lib/stashix_web/live/share_live.ex
 #, elixir-autogen, elixir-format
 msgid "1 book"
 msgid_plural "%{count} books"
@@ -4034,6 +4039,7 @@ msgid "Series permanently deleted"
 msgstr ""
 
 #: lib/stashix_web/live/admin/publishers.ex
+#: lib/stashix_web/live/settings_live.ex
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr ""
@@ -5247,6 +5253,7 @@ msgstr ""
 msgid "Open external link?"
 msgstr ""
 
+#: lib/stashix_web/live/admin/shares.ex
 #: lib/stashix_web/live/text_reader_live.ex
 #, elixir-autogen, elixir-format
 msgid "Open link"
@@ -5293,7 +5300,9 @@ msgstr ""
 msgid "Remove bookmark"
 msgstr ""
 
+#: lib/stashix_web/live/admin/shares.ex
 #: lib/stashix_web/live/settings_live.ex
+#: lib/stashix_web/live/share_button.ex
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
@@ -5386,11 +5395,6 @@ msgstr ""
 #: lib/stashix_web/live/settings_live.ex
 #, elixir-autogen, elixir-format
 msgid "Top bar"
-msgstr ""
-
-#: lib/stashix_web/live/settings_live.ex
-#, elixir-autogen, elixir-format
-msgid "User name: %{name}"
 msgstr ""
 
 #: lib/stashix_web/live/text_reader_live.ex
@@ -5572,6 +5576,7 @@ msgstr ""
 #: lib/stashix_web/live/book_live.ex
 #: lib/stashix_web/live/collections_live.ex
 #: lib/stashix_web/live/search_live.ex
+#: lib/stashix_web/live/settings_live.ex
 #, elixir-autogen, elixir-format
 msgid "Collections"
 msgstr ""
@@ -5753,6 +5758,7 @@ msgid "Shared"
 msgstr ""
 
 #: lib/stashix_web/live/collections_live.ex
+#: lib/stashix_web/live/share_live.ex
 #, elixir-autogen, elixir-format
 msgid "Shared with you"
 msgstr ""
@@ -5787,6 +5793,7 @@ msgstr ""
 msgid "Use the Collection button on a book or series page to add it here."
 msgstr ""
 
+#: lib/stashix_web/live/admin/shares.ex
 #: lib/stashix_web/live/collection_live.ex
 #, elixir-autogen, elixir-format
 msgid "Whole series"
@@ -6012,11 +6019,6 @@ msgstr ""
 msgid "StashiX home"
 msgstr ""
 
-#: lib/stashix_web/live/settings_live.ex
-#, elixir-autogen, elixir-format, fuzzy
-msgid "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is at %{source}."
-msgstr ""
-
 #: lib/stashix_web/live/book_edit_component.ex
 #, elixir-autogen, elixir-format, fuzzy
 msgid "This book comes from a Calibre library. Fields marked Calibre are edited in Calibre and come back on every sync; the rest are kept in StashiX only."
@@ -6194,4 +6196,407 @@ msgstr[1] ""
 #: lib/stashix_web/live/admin/cleanup.ex
 #, elixir-autogen, elixir-format
 msgid "Unused cover thumbnails"
+msgstr ""
+
+#: lib/stashix_web/live/admin_metadata_live.ex
+#, elixir-autogen, elixir-format
+msgid "%{source} website (opens in new tab)"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "1 download"
+msgid_plural "%{count} downloads"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "1 result"
+msgid_plural "%{count} results"
+msgstr[0] ""
+msgstr[1] ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "A round ⋯ button on the cover, shown when you hover or tab to the card."
+msgstr ""
+
+#: lib/stashix_web/components/core_components.ex
+#, elixir-autogen, elixir-format
+msgid "Actions for %{title}"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format
+msgid "Active share links. Who may make them is set per user under Users → Permissions."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Addresses to paste into a reading app. Sign in with your user name and an app password."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Adds Format and Size to the facts under the title."
+msgstr ""
+
+#: lib/stashix_web/live/admin_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Admin · Shares"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Allow downloads"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Anyone with the link can read “%{title}” without an account until it expires."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "App password"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "At most %{count} days from now."
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Back to the shared page"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Book or series"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Browse the source"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Button"
+msgstr ""
+
+#: lib/stashix_web/live/admin/users.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Can share"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Card actions"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Connect an app"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Copy"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Copy %{name}"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format
+msgid "Copy link"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Could not create the link"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Create another link"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Create link"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Created"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Created by"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format
+msgid "Download %{title} as %{format}"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Download all"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Downloads"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Expires"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "For slow or metered connections."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "How to reach the menu of a book or series card without a long press or a right click: with a button, or with the keyboard alone."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "How you appear across Stashix."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Keyboard"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Kobo address"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link expired"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format
+msgid "Link expires"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/root.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Loading"
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format
+msgid "Next month"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format
+msgid "No active share links."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "No button. Screen readers say to press Shift+F10 or the Menu key on a card."
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "No results"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Nothing to read here."
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Off: the link only opens the reader."
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Page %{page} of %{total}"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Page navigation"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Pages %{first}–%{last} of %{total}"
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format
+msgid "Pick a date"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format
+msgid "Press Shift+F10 or the Menu key for actions"
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Previous month"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format
+msgid "Quick search results"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Read only"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reader controls"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reading direction: left to right"
+msgstr ""
+
+#: lib/stashix_web/live/reader_live.ex
+#, elixir-autogen, elixir-format
+msgid "Reading direction: right to left"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Revoke link"
+msgstr ""
+
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format
+msgid "Revoke the link to \"%{title}\"? Anyone holding it loses access."
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Search the library"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Share"
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "Share link"
+msgstr ""
+
+#: lib/stashix_web/live/admin_live.ex
+#, elixir-autogen, elixir-format
+msgid "Share link revoked"
+msgstr ""
+
+#: lib/stashix_web/live/admin/users.ex
+#, elixir-autogen, elixir-format
+msgid "Share links"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format
+msgid "Shared by %{name}"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#: lib/stashix_web/live/admin/shares.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "Shares"
+msgstr ""
+
+#: lib/stashix_web/components/layouts/app.html.heex
+#, elixir-autogen, elixir-format
+msgid "Skip to main content"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "StashiX is free software: you can redistribute and modify it under the terms of the %{license}, version 3 or later. The source code for this server is linked here."
+msgstr ""
+
+#: lib/stashix_web/live/admin/users.ex
+#, elixir-autogen, elixir-format
+msgid "Temporary download links to books they may download, for people without an account"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "The StashiX build running here."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "This server"
+msgstr ""
+
+#: lib/stashix_web/live/share_live.ex
+#, elixir-autogen, elixir-format
+msgid "This share link has expired or was revoked. Ask whoever sent it for a new one."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format, fuzzy
+msgid "User name"
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Where your collections show up besides their own page."
+msgstr ""
+
+#: lib/stashix_web/live/settings_live.ex
+#, elixir-autogen, elixir-format
+msgid "Who you are signed in as. An admin sets your role."
+msgstr ""
+
+#: lib/stashix_web/live/share_button.ex
+#, elixir-autogen, elixir-format
+msgid "You can't download from this library, so the link only opens the reader."
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format
+msgid "ascending"
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format
+msgid "descending"
+msgstr ""
+
+#: lib/stashix_web/components/ui/menu.ex
+#, elixir-autogen, elixir-format
+msgid "to"
 msgstr ""

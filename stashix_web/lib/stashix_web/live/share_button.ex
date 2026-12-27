@@ -5,8 +5,8 @@ defmodule StashixWeb.ShareButton do
   @moduledoc """
   The Share button on book and series pages: a dialog that makes a share link
   (see `Stashix.Shares`) ending on a picked day, 14 days away unless changed,
-  and lists the user's links to the item that are still good, to copy or
-  revoke. Pages show it only to users who may share the item.
+  with or without downloads, and lists the user's links to the item that are
+  still good, to copy or revoke. Pages show it only to users who may share the item.
 
       <.live_component module={StashixWeb.ShareButton} id="share-button"
         item={@book} title={@book.title}
@@ -37,8 +37,10 @@ defmodule StashixWeb.ShareButton do
   def handle_event("create", params, socket) do
     %{current_user: user, access: access, item: item} = socket.assigns
 
+    opts = [utc_offset: socket.assigns.utc_offset, allow_download: params["allow_download"] == "true"]
+
     with {:ok, expires_on} <- Date.from_iso8601(params["expires_on"] || ""),
-         {:ok, _share} <- Shares.create(user, access, item, expires_on, socket.assigns.utc_offset) do
+         {:ok, _share} <- Shares.create(user, access, item, [expires_on: expires_on] ++ opts) do
       {:noreply, load(socket)}
     else
       _ -> {:noreply, socket |> assign(open: false) |> put_flash(:error, gettext("Could not create the link"))}
@@ -63,7 +65,8 @@ defmodule StashixWeb.ShareButton do
       assign(assigns,
         default: Date.add(today, Shares.default_days()),
         min: Date.add(today, 1),
-        max: Date.add(today, Shares.max_days())
+        max: Date.add(today, Shares.max_days()),
+        can_download: Shares.can_share_downloads?(assigns.access, assigns.item)
       )
 
     ~H"""
@@ -75,7 +78,7 @@ defmodule StashixWeb.ShareButton do
 
       <.dialog :if={@open} id={"#{@id}-dialog"} title={gettext("Share link")} on_close={JS.push("close", target: @myself)}>
         <:description>
-          {gettext("Anyone with the link can download “%{title}” without an account until it expires.",
+          {gettext("Anyone with the link can read “%{title}” without an account until it expires.",
             title: @title
           )}
         </:description>
@@ -113,6 +116,7 @@ defmodule StashixWeb.ShareButton do
               {gettext("Expires")}
               <.local_time id={"#{@id}-expires-#{share.id}"} value={share.expires_at} format="datetime" />
               · {ngettext("1 download", "%{count} downloads", share.download_count)}
+              <span :if={!share.allow_download}>· {gettext("Read only")}</span>
             </p>
           </li>
         </ul>
@@ -131,6 +135,22 @@ defmodule StashixWeb.ShareButton do
               max={@max}
             />
           </.field>
+          <div>
+            <.checkbox
+              id={"#{@id}-allow-download"}
+              name="allow_download"
+              unchecked_value="false"
+              checked={@can_download}
+              disabled={!@can_download}
+            >
+              {gettext("Allow downloads")}
+            </.checkbox>
+            <p class="mt-1 text-xs text-muted">
+              {if @can_download,
+                do: gettext("Off: the link only opens the reader."),
+                else: gettext("You can't download from this library, so the link only opens the reader.")}
+            </p>
+          </div>
           <.dialog_footer>
             <.ink_button type="button" variant="ghost" size="md" phx-click="close" phx-target={@myself}>
               {gettext("Close")}

@@ -18,6 +18,8 @@ defmodule Stashix.Shares.Share do
     field :expires_at, :utc_datetime
     field :download_count, :integer, default: 0
     field :last_used_at, :utc_datetime
+    # Off: the link only opens the reader (see Stashix.Shares).
+    field :allow_download, :boolean, default: true
 
     # One of the two is set.
     belongs_to :book, Stashix.Library.Book

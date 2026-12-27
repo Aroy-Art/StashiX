@@ -18,6 +18,36 @@ defmodule StashixWeb.Live.Hooks do
     end
   end
 
+  # The readers: signed in as usual, or, on a share link's route
+  # (/share/:token/read/...), as its guest: a stand-in user and access
+  # limited to the shared books (see Stashix.Shares). `:share` holds the
+  # token for the reader's links; nil when signed in.
+  def on_mount(:reader, %{"token" => token} = params, session, socket) do
+    case Stashix.Shares.fetch(token) do
+      {:ok, share, content} ->
+        if token in List.wrap(session["share_grants"]) do
+          {:cont,
+           assign(socket,
+             current_user: Stashix.Shares.guest_user(),
+             access: Stashix.Shares.guest_access(share, content),
+             share: %{token: token}
+           )}
+        else
+          # Opened without going through the link's page: note it first, so
+          # the book's media loads.
+          {:halt, redirect(socket, to: "/share/#{token}/open/#{params["id"]}")}
+        end
+
+      :error ->
+        {:halt, redirect(socket, to: "/share/#{token}")}
+    end
+  end
+
+  def on_mount(:reader, params, session, socket) do
+    with {:cont, socket} <- on_mount(:require_auth, params, session, socket),
+         do: {:cont, assign(socket, :share, nil)}
+  end
+
   def on_mount(:require_admin, _params, session, socket) do
     case authenticate_from_session(session) do
       {:ok, user} when user.role == :admin -> mount_shell(socket, user, session)

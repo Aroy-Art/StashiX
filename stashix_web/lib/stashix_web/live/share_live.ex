@@ -4,8 +4,9 @@
 defmodule StashixWeb.ShareLive do
   @moduledoc """
   What a share link opens (see `Stashix.Shares`): the cover and title of the
-  book or series and its files to download. No account needed. The files come
-  from `StashixWeb.ShareController`.
+  book or series, a Read button into the guest reader (through
+  `StashixWeb.ShareController.open/2`), and, when the link allows it, the
+  files to download. No account needed.
   """
   use StashixWeb, :live_view
 
@@ -73,43 +74,62 @@ defmodule StashixWeb.ShareLive do
         </div>
       </div>
 
-      <p :if={@content.files == []} class="mt-6 text-sm text-muted">{gettext("No files to download.")}</p>
+      <p :if={@content.books == []} class="mt-6 text-sm text-muted">{gettext("Nothing to read here.")}</p>
 
-      <%!-- One book: a button per format. --%>
-      <div :if={@content.kind == :book} class="mt-6 space-y-2">
-        <.ink_button
-          :for={file <- @content.files}
-          href={~p"/share/#{@token}/files/#{file.id}"}
-          download
-          size="md"
-          class="w-full justify-between! gap-3"
-        >
-          <span class="inline-flex items-center gap-2">
-            <.icon name="lucide-download" class="w-4 h-4" />
-            {gettext("Download %{format}", format: String.upcase(to_string(file.format)))}
-          </span>
-          <span :if={file.file_size > 0} class="font-sans font-normal normal-case tracking-normal text-xs opacity-80">
-            {Format.file_size(file.file_size)}
-          </span>
+      <%!-- One book: read it; downloads, when the link offers them, below. --%>
+      <div :if={@content.kind == :book and @content.books != []} class="mt-6 space-y-3">
+        <.ink_button href={~p"/share/#{@token}/open/#{hd(@content.books).id}"} class="w-full">
+          <.icon name="lucide-book-open" class="w-4 h-4" /> {gettext("Read")}
         </.ink_button>
+        <div :if={@content.downloadable} class="flex flex-wrap gap-2">
+          <.ink_button
+            :for={file <- @content.files}
+            variant="ghost"
+            size="md"
+            href={~p"/share/#{@token}/files/#{file.id}"}
+            download
+            class="flex-1 gap-2"
+          >
+            <.icon name="lucide-download" class="w-4 h-4" />
+            {String.upcase(to_string(file.format))}
+            <span :if={file.file_size > 0} class="font-sans font-normal normal-case tracking-normal text-xs opacity-80">
+              {Format.file_size(file.file_size)}
+            </span>
+          </.ink_button>
+        </div>
       </div>
 
-      <%!-- A series: everything as one ZIP, or book by book. --%>
-      <div :if={@content.kind == :series and @content.files != []} class="mt-6 space-y-4">
-        <.ink_button href={~p"/share/#{@token}/download"} download size="md" class="w-full justify-between! gap-3">
-          <span class="inline-flex items-center gap-2">
+      <%!-- A series: start reading, or pick a book; everything as one ZIP when allowed. --%>
+      <div :if={@content.kind == :series and @content.books != []} class="mt-6 space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <.ink_button href={~p"/share/#{@token}/open/#{hd(@content.books).id}"} class="flex-1">
+            <.icon name="lucide-book-open" class="w-4 h-4" /> {gettext("Start reading")}
+          </.ink_button>
+          <.ink_button
+            :if={@content.downloadable}
+            variant="ghost"
+            href={~p"/share/#{@token}/download"}
+            download
+            class="gap-2"
+          >
             <.icon name="lucide-file-archive" class="w-4 h-4" />
             {gettext("Download all")}
-          </span>
-          <span :if={@total_size > 0} class="font-sans font-normal normal-case tracking-normal text-xs opacity-80">
-            {Format.file_size(@total_size)}
-          </span>
-        </.ink_button>
+            <span :if={@total_size > 0} class="font-sans font-normal normal-case tracking-normal text-xs opacity-80">
+              {Format.file_size(@total_size)}
+            </span>
+          </.ink_button>
+        </div>
 
         <ul class="divide-y divide-fg/10 border-y border-fg/10 max-h-[50dvh] overflow-y-auto">
           <li :for={{book, files} <- @books} class="flex items-center justify-between gap-3 py-2">
-            <span class="min-w-0 truncate text-sm text-fg-soft">{book.title}</span>
-            <span class="flex shrink-0 gap-1.5">
+            <a
+              href={~p"/share/#{@token}/open/#{book.id}"}
+              class="min-w-0 flex items-center gap-2 text-sm text-fg-soft hover:text-fg transition-colors"
+            >
+              <.icon name="lucide-book-open" class="w-4 h-4 shrink-0 text-muted" />
+              <span class="truncate">{book.title}</span>
+            </a>
+            <span :if={@content.downloadable} class="flex shrink-0 gap-1.5">
               <a
                 :for={file <- files}
                 href={~p"/share/#{@token}/files/#{file.id}"}

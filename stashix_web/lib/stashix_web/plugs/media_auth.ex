@@ -11,6 +11,27 @@ defmodule StashixWeb.Plugs.MediaAuth do
   def call(conn, _opts) do
     session = get_session(conn)
 
+    case guest_access(conn, session) do
+      nil -> authenticate_user(conn, session)
+      access -> assign(conn, :access, access)
+    end
+  end
+
+  # A share link's reader (see Stashix.Shares): the session holds the tokens
+  # of links whose reader was opened here; they open the shared books' cover,
+  # pages and file, nothing else. Checked before the account so a signed-in
+  # user reading someone else's link sees the shared book too.
+  defp guest_access(%{path_info: ["api", "books", book_id, part | _]}, %{"share_grants" => [_ | _] = grants})
+       when part in ~w(cover page file epub) do
+    case Ecto.UUID.cast(book_id) do
+      {:ok, id} -> Stashix.Shares.granted_access(grants, id)
+      :error -> nil
+    end
+  end
+
+  defp guest_access(_conn, _session), do: nil
+
+  defp authenticate_user(conn, session) do
     case authenticate(session) do
       {:ok, user} ->
         assign(conn, :current_user, user)
