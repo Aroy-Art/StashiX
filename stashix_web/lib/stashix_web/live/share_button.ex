@@ -123,8 +123,10 @@ defmodule StashixWeb.ShareButton do
 
         <form id={"#{@id}-form"} phx-submit="create" phx-target={@myself} class="space-y-4">
           <.field
+            :let={f}
             label={gettext("Link expires")}
             hint={gettext("At most %{count} days from now.", count: Shares.max_days())}
+            id={"#{@id}-expires-field"}
           >
             <.date_picker
               id={"#{@id}-expires"}
@@ -133,6 +135,7 @@ defmodule StashixWeb.ShareButton do
               value={@default}
               min={@min}
               max={@max}
+              {f}
             />
           </.field>
           <div>

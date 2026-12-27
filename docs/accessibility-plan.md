@@ -125,13 +125,12 @@ Done 2026-12-27 (second pass):
 
 - [x] `ink_select` and `date_picker` take global attrs on the trigger
       button, so `field/1`'s `:let` map reaches them. Wired: admin libraries
-      Kind (new + per library), metadata overwrite mode, ComicInfo version.
+      Kind (new + per library), metadata overwrite mode, ComicInfo version,
+      share dialog expiry date.
 - [x] Quick search Escape: first press closes the list and keeps focus and
       text (the keyup is kept from `phx-keyup`), second clears the text
       (native `type=search`), third leaves the box.
 
 Still open:
 
-- Share dialog expiry `date_picker` (`share_button.ex`) has a hint but does
-  not pass `:let={f}` yet.
 - Manual Orca pass.
