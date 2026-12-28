@@ -111,6 +111,16 @@ if path_overrides != [] do
   config :stashix, path_overrides
 end
 
+# Source link (Settings → About, User-Agent) and the User-Agent itself. AGPL
+# section 13: forks running modified code point STASHIX_SOURCE_URL at their own.
+if source_url = env_path.("STASHIX_SOURCE_URL") do
+  config :stashix, source_url: source_url
+end
+
+if user_agent = env_path.("STASHIX_USER_AGENT") do
+  config :stashix, user_agent: user_agent
+end
+
 # Kobo sync passes the device's other store calls on to Kobo (Stashix.Kobo.Store).
 if System.get_env("KOBO_PROXY") in ~w(false 0 no off) do
   config :stashix, kobo_proxy: false

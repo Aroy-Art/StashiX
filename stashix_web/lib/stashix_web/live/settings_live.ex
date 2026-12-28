@@ -1058,7 +1058,7 @@ defmodule StashixWeb.SettingsLive do
     assigns =
       assign(assigns,
         version: Application.spec(:stashix, :vsn),
-        source_url: Application.fetch_env!(:stashix, :source_url)
+        source_url: Stashix.source_url()
       )
 
     ~H"""

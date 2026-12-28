@@ -10,8 +10,6 @@ defmodule Stashix.Metadata.HTTP do
   """
   alias Stashix.Metadata.{RateLimiter, Sources}
 
-  @version Mix.Project.config()[:version]
-
   @doc """
   Runtime context for a `%{module: mod, config: %SourceConfig{}}` entry.
 
@@ -27,7 +25,7 @@ defmodule Stashix.Metadata.HTTP do
 
     req =
       Req.new(
-        user_agent: "Stashix/#{@version} (+https://git.aroy-art.com/Aroy/Stashix)",
+        user_agent: Stashix.user_agent(),
         retry: :transient,
         max_retries: 2,
         retry_delay: fn n -> min(Integer.pow(2, n) * 1_000, 10_000) end,

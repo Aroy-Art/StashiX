@@ -31,7 +31,7 @@ defmodule StashixWeb.Layouts do
 
   @doc "The running app version (`dev` in a dev build) and where its source lives, for the sidebar foot."
   def app_version, do: if(@dev_build, do: "dev", else: "v#{Application.spec(:stashix, :vsn)}")
-  def source_url, do: Application.fetch_env!(:stashix, :source_url)
+  def source_url, do: Stashix.source_url()
 
   @doc """
   Sidebar link. The current page carries the same ink bar as the active item

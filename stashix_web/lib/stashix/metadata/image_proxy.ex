@@ -94,7 +94,7 @@ defmodule Stashix.Metadata.ImageProxy do
         retry: :transient,
         max_retries: 1,
         receive_timeout: 15_000,
-        user_agent: "Stashix (+https://git.aroy-art.com/Aroy/Stashix)"
+        user_agent: Stashix.user_agent()
       )
       |> Req.merge(Application.get_env(:stashix, :metadata_req_options, []))
 

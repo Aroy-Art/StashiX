@@ -21,9 +21,13 @@ config :stashix,
   image_cache_dir: Path.join(repo_tmp, "cache/images/resized"),
   page_cache_dir: Path.join(repo_tmp, "cache/pages"),
   metadata_image_dir: Path.join(repo_tmp, "cache/images/metadata"),
-  # Shown on Settings → About. AGPL section 13: point this at your own source
-  # if you run a modified version.
-  source_url: "https://git.aroy-art.com/Aroy/Stashix"
+  # Shown on Settings → About and sent in the User-Agent. AGPL section 13:
+  # point this at your own source if you run a modified version. Overridden at
+  # runtime by STASHIX_SOURCE_URL (config/runtime.exs).
+  source_url: "https://github.com/Aroy-Art/StashiX",
+  # User-Agent for metadata sources and image hosts. nil builds it from the
+  # version and source_url (Stashix.user_agent/0); STASHIX_USER_AGENT overrides.
+  user_agent: nil
 
 config :stashix, Oban,
   engine: Oban.Engines.Basic,
