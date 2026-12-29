@@ -829,7 +829,7 @@ defmodule StashixWeb.SeriesLive do
             <%= if @continue_book do %>
               <% has_progress = (@progress_map[@continue_book.id] || 0) > 0 %>
               <%!-- Same shape as the book page: secondary read options live in the split menu --%>
-              <.split_button navigate={~p"/read/#{@continue_book}"} class={split_full_on_phone()}>
+              <.split_button navigate={~p"/read/#{@continue_book}"}>
                 <.icon name="lucide-play" class="w-4 h-4" />
                 {if has_progress, do: gettext("Continue"), else: gettext("Start Reading")}
                 <span :if={lbl = Formatters.book_number_label(@continue_book, volume_counts)} class="text-ink">{lbl}</span>

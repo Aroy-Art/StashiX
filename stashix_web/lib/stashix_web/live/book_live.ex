@@ -636,7 +636,6 @@ defmodule StashixWeb.BookLive do
           >
             <.split_button
               :if={@book.page_count > 0 && @selected_file}
-              class={split_full_on_phone()}
               navigate={
                 if @fully_read,
                   do: ~p"/read/#{@book}?#{[page: 0, format: @selected_file.format]}",
